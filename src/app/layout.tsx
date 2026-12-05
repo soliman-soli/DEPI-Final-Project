@@ -1,8 +1,21 @@
 import type { Metadata } from "next";
-import { Inter, IBM_Plex_Sans_Arabic, JetBrains_Mono } from "next/font/google";
+import {
+  Barlow_Condensed,
+  Cairo,
+  Inter,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PortalShell } from "@/components/layout/portal-shell";
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  style: ["normal", "italic"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 const inter = Inter({
   subsets: ["latin"],
@@ -10,9 +23,9 @@ const inter = Inter({
   display: "swap",
 });
 
-const ibmArabic = IBM_Plex_Sans_Arabic({
+const cairo = Cairo({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "600", "700", "800"],
   variable: "--font-arabic",
   display: "swap",
 });
@@ -26,7 +39,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Match-Day Studio Portal | Esports Content & Sponsor Compliance",
   description:
-    "n8n-powered multi-agent esports media studio with bilingual EN/AR-EG generation, RAG sponsor compliance, fact grounding, and human approval gates.",
+    "n8n-powered multi-agent esports broadcast media studio with bilingual EN/AR-EG generation, RAG sponsor compliance, fact grounding, and VAR human sign-off.",
 };
 
 export default function RootLayout({
@@ -39,7 +52,7 @@ export default function RootLayout({
       lang="en"
       dir="ltr"
       suppressHydrationWarning
-      className={`${inter.variable} ${ibmArabic.variable} ${jetbrainsMono.variable}`}
+      className={`${barlowCondensed.variable} ${inter.variable} ${cairo.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased">
         <Providers>

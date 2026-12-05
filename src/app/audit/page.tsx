@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StudioMascot } from "@/components/sport/studio-mascot";
 import type { AuditLogRecord } from "@/lib/supabase/types";
 
 export default function AuditPage() {
@@ -38,7 +39,7 @@ export default function AuditPage() {
       const json = await res.json();
       setLogs(json.items ?? []);
     } catch {
-      toast.error("Failed to load audit log");
+      toast.error("Failed to load match report ledger");
     } finally {
       setLoading(false);
     }
@@ -64,7 +65,7 @@ export default function AuditPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+        <h1 className="font-display text-3xl uppercase tracking-tight text-[var(--text)] sm:text-4xl">
           {t.audit.title}
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">{t.audit.subtitle}</p>
@@ -72,7 +73,7 @@ export default function AuditPage() {
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="font-display flex items-center gap-2 text-xl uppercase tracking-wide">
             <ScrollText className="h-5 w-5 text-[var(--primary)]" />
             <span>audit_log</span>
           </CardTitle>
@@ -88,7 +89,7 @@ export default function AuditPage() {
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
               aria-label={t.audit.filterEntity}
-              className="flex h-10 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)]"
+              className="flex h-10 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)]"
             >
               {entities.map((ent) => (
                 <option key={ent} value={ent}>
@@ -101,11 +102,12 @@ export default function AuditPage() {
 
         <CardContent>
           {loading ? (
-            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-64 w-full rounded-[14px]" />
           ) : logs.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--muted)]">
-              {t.common.empty}
-            </p>
+            <div className="flex flex-col items-center py-10 text-center">
+              <StudioMascot size={96} mood="calm" />
+              <p className="mt-3 text-sm text-[var(--muted)]">{t.common.empty}</p>
+            </div>
           ) : (
             <Table>
               <TableHeader>
@@ -132,7 +134,7 @@ export default function AuditPage() {
                     <TableCell className="max-w-xs truncate font-mono text-xs text-[var(--muted)]">
                       {JSON.stringify(row.meta)}
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-[var(--muted)]">
+                    <TableCell className="font-mono text-xs tabular-nums text-[var(--muted)]">
                       {new Date(row.at).toLocaleString()}
                     </TableCell>
                   </TableRow>

@@ -94,7 +94,7 @@ export default function PackageDetailPage() {
               <span>{t.common.back}</span>
             </Link>
           </Button>
-          <h1 className="text-2xl font-bold text-[var(--text)]">
+          <h1 className="font-display text-3xl uppercase tracking-tight text-[var(--text)]">
             {t.pkg.title}: {data.match.payload.teams.home.tag} vs{" "}
             {data.match.payload.teams.away.tag}
           </h1>

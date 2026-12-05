@@ -79,7 +79,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+        <h1 className="font-display text-3xl uppercase tracking-tight text-[var(--text)] sm:text-4xl">
           {t.reports.title}
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">{t.reports.subtitle}</p>

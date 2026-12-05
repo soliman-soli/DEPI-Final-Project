@@ -33,7 +33,7 @@ export function MagicBentoCard({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--primary)] emerald-glow",
+        "group relative overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--primary)] emerald-glow",
         className
       )}
       {...props}

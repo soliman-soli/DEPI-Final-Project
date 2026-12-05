@@ -11,7 +11,7 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
 export function SpotlightCard({
   children,
   className,
-  spotlightColor = "color-mix(in srgb, var(--primary) 16%, transparent)",
+  spotlightColor = "color-mix(in srgb, var(--primary) 18%, transparent)",
   ...props
 }: SpotlightCardProps) {
   const divRef = useRef<HTMLDivElement>(null);
@@ -31,7 +31,7 @@ export function SpotlightCard({
       onMouseEnter={() => setOpacity(1)}
       onMouseLeave={() => setOpacity(0)}
       className={cn(
-        "relative overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--primary)_45%,var(--border))]",
+        "relative overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[0_10px_28px_-18px_color-mix(in_srgb,var(--text)_20%,transparent)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--primary)_50%,var(--border))]",
         className
       )}
       {...props}
