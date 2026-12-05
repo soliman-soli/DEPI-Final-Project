@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import { useInView, useReducedMotion } from "framer-motion";
 
 interface CountUpProps {
   to: number;
@@ -17,10 +17,12 @@ export function CountUp({
   decimals = 0,
   suffix = "",
   prefix = "",
-  durationMs = 800,
+  durationMs = 600,
   className,
 }: CountUpProps) {
   const prefersReduced = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.2 });
   const [value, setValue] = useState<number>(prefersReduced ? to : 0);
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function CountUp({
       setValue(to);
       return;
     }
+    if (!inView) return;
 
     let rafId = 0;
     const start = performance.now();
@@ -45,13 +48,13 @@ export function CountUp({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [to, durationMs, prefersReduced]);
+  }, [to, durationMs, prefersReduced, inView]);
 
   const formatted =
     decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString();
 
   return (
-    <span className={className}>
+    <span ref={ref} className={className}>
       {prefix}
       {formatted}
       {suffix}

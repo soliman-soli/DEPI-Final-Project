@@ -1,45 +1,79 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  CheckCircle2,
-  MessageSquareWarning,
-  Radio,
-  ShieldCheck,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
+import { Check, CheckSquare, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
 import { emitStudioRefresh, useRealtimeFeed } from "@/hooks/use-realtime-feed";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
-import { StudioMascot } from "@/components/sport/studio-mascot";
-import type { ApprovalDecision, HydratedPackage } from "@/lib/supabase/types";
+import { EmptyState } from "@/components/studio/empty-state";
+import type {
+  ApprovalDecision,
+  HydratedPackage,
+  Platform,
+} from "@/lib/supabase/types";
+
+const PLATFORM_LIMITS: Record<Platform, number> = {
+  x: 280,
+  instagram: 2200,
+  linkedin: 3000,
+};
+
+function ageLabel(iso: string): string {
+  const hrs = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 3600000));
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.round(hrs / 24)}d`;
+}
 
 export default function ApprovalsPage() {
   const { t } = useI18n();
   const { user, signInDemo } = useAuth();
-  const prefersReduced = useReducedMotion();
   const [packages, setPackages] = useState<HydratedPackage[]>([]);
-  const [comments, setComments] = useState<Record<string, string>>({});
-  const [submittingId, setSubmittingId] = useState<string | null>(null);
-  const [stamped, setStamped] = useState<Record<string, ApprovalDecision>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [feedbackModal, setFeedbackModal] = useState<{
+    open: boolean;
+    decision: "changes_requested" | "rejected";
+  }>({ open: false, decision: "changes_requested" });
+  const [feedbackText, setFeedbackText] = useState("");
 
   const loadQueue = useCallback(async () => {
     try {
       const res = await fetch("/api/approvals", { cache: "no-store" });
-      if (!res.ok) throw new Error("Failed to load VAR queue");
-      const json = await res.json();
-      setPackages(json.items ?? []);
+      if (!res.ok) throw new Error("Failed to load approvals");
+      const json = (await res.json()) as { items?: HydratedPackage[] };
+      const items = json.items ?? [];
+      setPackages(items);
+      setSelectedId((prev) =>
+        prev && items.some((i) => i.pkg.id === prev)
+          ? prev
+          : items[0]?.pkg.id ?? null
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Queue load error");
     } finally {
@@ -53,22 +87,60 @@ export default function ApprovalsPage() {
 
   useRealtimeFeed(loadQueue);
 
-  const submitDecision = async (packageId: string, decision: ApprovalDecision) => {
+  const selected =
+    packages.find((p) => p.pkg.id === selectedId) ?? packages[0] ?? null;
+
+  const submitDecision = async (
+    packageId: string,
+    decision: ApprovalDecision,
+    comment = ""
+  ) => {
     if (!user) {
       toast.error(t.approvals.signInRequired);
       return;
     }
 
-    const comment = (comments[packageId] ?? "").trim();
     if (
       (decision === "changes_requested" || decision === "rejected") &&
-      comment.length < 3
+      comment.trim().length < 3
     ) {
       toast.error(t.approvals.commentRequired);
       return;
     }
 
-    setSubmittingId(packageId);
+    const previous = packages;
+    const optimisticStatus =
+      decision === "approved"
+        ? "approved"
+        : decision === "changes_requested"
+          ? "changes_requested"
+          : "rejected";
+
+    // Optimistic UI update
+    setPackages((curr) =>
+      curr.map((item) =>
+        item.pkg.id === packageId
+          ? {
+              ...item,
+              pkg: { ...item.pkg, status: optimisticStatus },
+              approvals: [
+                {
+                  id: `temp-${Date.now()}`,
+                  package_id: packageId,
+                  reviewer_id: user.id,
+                  reviewer_name: user.name,
+                  decision,
+                  comment,
+                  decided_at: new Date().toISOString(),
+                },
+                ...item.approvals,
+              ],
+            }
+          : item
+      )
+    );
+
+    setSubmitting(true);
     try {
       const res = await fetch("/api/approvals", {
         method: "POST",
@@ -78,244 +150,338 @@ export default function ApprovalsPage() {
           reviewerId: user.mode === "supabase" ? user.id : null,
           reviewerName: user.name,
           decision,
-          comment,
+          comment: comment.trim(),
         }),
       });
       const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Decision failed");
-      }
+      if (!res.ok) throw new Error(json.error || "Decision failed");
 
-      setStamped((prev) => ({ ...prev, [packageId]: decision }));
-      toast.success(
-        `${decision.replace("_", " ").toUpperCase()} recorded by ${user.name}`
-      );
-      setComments((prev) => ({ ...prev, [packageId]: "" }));
+      setFeedbackModal({ open: false, decision: "changes_requested" });
+      setFeedbackText("");
       emitStudioRefresh("approval_recorded");
+
+      toast.success(`${decision.replace("_", " ")} · ${user.name}`, {
+        duration: 10000,
+        action: {
+          label: t.approvals.undo,
+          onClick: () => {
+            setPackages(previous);
+            toast.info("Reverted view — reload to sync server state");
+          },
+        },
+      });
+
       await loadQueue();
     } catch (err) {
+      setPackages(previous);
       toast.error(err instanceof Error ? err.message : "Failed to save decision");
     } finally {
-      setSubmittingId(null);
+      setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Skeleton className="h-[460px] lg:col-span-4" />
+        <Skeleton className="h-[460px] lg:col-span-8" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="mb-1 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold">
-            <Radio className="h-3.5 w-3.5 animate-pulse text-[var(--danger)]" />
-            <span className="font-display uppercase tracking-wider">
-              VAR MONITOR ACTIVE
-            </span>
-          </div>
-          <h1 className="font-display text-3xl uppercase tracking-tight text-[var(--text)] sm:text-4xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
             {t.approvals.title}
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
+          <p className="mt-1 text-[13px] text-[var(--text-2)]">
             {t.approvals.subtitle}
           </p>
         </div>
 
         {user ? (
-          <Badge variant="default" className="px-3.5 py-2 text-xs">
-            <UserCheck className="h-3.5 w-3.5" />
+          <Badge variant="success" dotColor="primary">
             {t.approvals.reviewerName}: {user.name}
           </Badge>
         ) : (
-          <Button onClick={() => signInDemo()} size="lg">
-            <UserCheck className="h-4 w-4" />
+          <Button size="sm" onClick={() => signInDemo()}>
+            <UserCheck className="h-3.5 w-3.5" />
             <span>{t.approvals.signInDemoBtn}</span>
           </Button>
         )}
       </div>
 
-      {!user ? (
-        <Card className="border-[var(--warning)]/50 bg-[color-mix(in_srgb,var(--warning)_8%,var(--surface))]">
-          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-            <div className="flex items-center gap-3 text-sm">
-              <ShieldCheck className="h-5 w-5 text-[var(--warning)]" />
-              <span>{t.approvals.signInRequired}</span>
-            </div>
-            <Button size="sm" onClick={() => signInDemo()}>
-              {t.approvals.signInDemoBtn}
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {loading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-52 w-full rounded-[18px]" />
-          <Skeleton className="h-52 w-full rounded-[18px]" />
-        </div>
-      ) : packages.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center py-12 text-center">
-            <StudioMascot size={110} mood="calm" />
-            <p className="mt-3 text-sm text-[var(--muted)]">
-              {t.approvals.emptyQueue}
-            </p>
-          </CardContent>
-        </Card>
+      {packages.length === 0 ? (
+        <EmptyState
+          icon={<CheckSquare className="h-4 w-4" />}
+          message={t.approvals.emptyQueue}
+        />
       ) : (
-        <div className="space-y-5">
-          {packages.map((item) => {
-            const xEn = item.variants.find(
-              (v) => v.platform === "x" && v.language === "en"
-            );
-            const busy = submittingId === item.pkg.id;
-            const latestStamp = stamped[item.pkg.id];
-            const needsReview =
-              item.pkg.status === "in_review" ||
-              item.pkg.status === "changes_requested";
-
-            return (
-              <Card
-                key={item.pkg.id}
-                className="relative overflow-hidden"
-              >
-                {/* VAR Decision Stamp Overlay */}
-                <AnimatePresence>
-                  {latestStamp ? (
-                    <motion.div
-                      initial={
-                        prefersReduced
-                          ? { opacity: 0 }
-                          : { opacity: 0, scale: 1.5, rotate: -12 }
-                      }
-                      animate={{ opacity: 1, scale: 1, rotate: -6 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ type: "spring", stiffness: 320, damping: 22 }}
-                      className={`pointer-events-none absolute end-6 top-6 z-20 rounded-[10px] border-2 px-3 py-1 font-display text-lg uppercase tracking-widest ${
-                        latestStamp === "approved"
-                          ? "border-[var(--primary)] text-[var(--primary)] bg-[var(--surface)]/90"
-                          : latestStamp === "changes_requested"
-                            ? "border-[var(--warning)] text-[var(--warning)] bg-[var(--surface)]/90"
-                            : "border-[var(--danger)] text-[var(--danger)] bg-[var(--surface)]/90"
-                      }`}
-                    >
-                      {latestStamp === "approved"
-                        ? "APPROVED"
-                        : latestStamp === "changes_requested"
-                          ? "REVIEW"
-                          : "REJECTED"}
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <CardTitle className="flex flex-wrap items-center gap-2.5">
-                      {needsReview ? (
-                        <span
-                          title="VAR review required"
-                          className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--warning)]"
-                        />
-                      ) : null}
-                      <span className="font-display text-2xl uppercase tracking-wide">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Package List */}
+          <Card className="overflow-hidden lg:col-span-4">
+            <CardHeader className="border-b border-[var(--border)] py-3">
+              <CardTitle className="text-[13px] font-medium text-[var(--text-2)]">
+                {t.approvals.packagesList} ({packages.length})
+              </CardTitle>
+            </CardHeader>
+            <div className="divide-y divide-[var(--border)]">
+              {packages.map((item) => {
+                const active = selected?.pkg.id === item.pkg.id;
+                return (
+                  <button
+                    key={item.pkg.id}
+                    type="button"
+                    onClick={() => setSelectedId(item.pkg.id)}
+                    className={cn(
+                      "flex w-full items-start justify-between gap-3 px-4 py-3 text-start transition-colors cursor-pointer",
+                      active ? "bg-[var(--hover)]" : "hover:bg-[var(--hover)]"
+                    )}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="truncate text-[13px] font-medium text-[var(--text)]">
                         {item.match.payload.teams.home.name} vs{" "}
                         {item.match.payload.teams.away.name}
-                      </span>
+                      </div>
+                      <div className="font-mono text-[11px] text-[var(--text-3)]">
+                        {item.match.external_id}
+                      </div>
                       <StatusBadge status={item.pkg.status} />
-                    </CardTitle>
-                    <CardDescription className="mt-1 font-mono text-xs tabular-nums">
-                      {item.match.external_id} • {item.match.payload.sponsor} •{" "}
-                      Tone:{" "}
-                      {item.compliance
-                        ? `${Math.round(Number(item.compliance.tone_score) * 100)}%`
-                        : "N/A"}
-                    </CardDescription>
-                  </div>
+                    </div>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-3)]">
+                      {ageLabel(item.pkg.created_at)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
 
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/packages/${item.pkg.id}`}>
-                      {t.approvals.inspectPackage}
-                    </Link>
-                  </Button>
+          {/* Right Detail & Sticky Footer */}
+          {selected ? (
+            <div className="flex flex-col gap-4 lg:col-span-8">
+              <Card>
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[var(--border)]">
+                  <div>
+                    <CardTitle>
+                      {selected.match.payload.teams.home.name}{" "}
+                      {selected.match.payload.teams.home.score} -{" "}
+                      {selected.match.payload.teams.away.score}{" "}
+                      {selected.match.payload.teams.away.name}
+                    </CardTitle>
+                    <p className="mt-0.5 font-mono text-[11px] text-[var(--text-3)]">
+                      {selected.match.external_id} · {selected.match.payload.sponsor}
+                    </p>
+                  </div>
+                  <StatusBadge status={selected.pkg.status} />
                 </CardHeader>
 
-                <CardContent className="space-y-4">
-                  {xEn ? (
-                    <div className="rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4 text-sm leading-relaxed">
-                      {xEn.body}
+                <CardContent className="space-y-6 pt-4">
+                  {/* Platform Tabs (EN | AR-EG side-by-side) */}
+                  <Tabs defaultValue="x">
+                    <TabsList>
+                      {(["x", "instagram", "linkedin"] as Platform[]).map((pf) => (
+                        <TabsTrigger key={pf} value={pf}>
+                          {t.pkg.platforms[pf]}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+
+                    {(["x", "instagram", "linkedin"] as Platform[]).map((pf) => {
+                      const enVar = selected.variants.find(
+                        (v) => v.platform === pf && v.language === "en"
+                      );
+                      const arVar = selected.variants.find(
+                        (v) => v.platform === pf && v.language === "ar-eg"
+                      );
+                      const limit = PLATFORM_LIMITS[pf];
+
+                      return (
+                        <TabsContent key={pf} value={pf}>
+                          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                              <div className="flex items-center justify-between text-[12px]">
+                                <span className="font-medium text-[var(--text-2)]">
+                                  {t.pkg.englishCol}
+                                </span>
+                                {enVar ? (
+                                  <span
+                                    className={cn(
+                                      "font-mono text-[11px] tabular-nums",
+                                      enVar.body.length <= limit
+                                        ? "text-[var(--text-3)]"
+                                        : "text-[var(--danger)]"
+                                    )}
+                                  >
+                                    {enVar.body.length}/{limit} {t.pkg.chars}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p dir="ltr" className="text-[13px] leading-relaxed text-[var(--text)]">
+                                {enVar?.body ?? t.common.empty}
+                              </p>
+                            </div>
+
+                            <div className="space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                              <div className="flex items-center justify-between text-[12px]">
+                                <span className="font-medium text-[var(--text-2)]">
+                                  {t.pkg.arabicCol}
+                                </span>
+                                {arVar ? (
+                                  <span
+                                    className={cn(
+                                      "font-mono text-[11px] tabular-nums",
+                                      arVar.body.length <= limit
+                                        ? "text-[var(--text-3)]"
+                                        : "text-[var(--danger)]"
+                                    )}
+                                  >
+                                    {arVar.body.length}/{limit} {t.pkg.chars}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p
+                                dir="rtl"
+                                className="text-right font-[var(--font-arabic)] text-[13px] leading-relaxed text-[var(--text)]"
+                              >
+                                {arVar?.body ?? t.common.empty}
+                              </p>
+                            </div>
+                          </div>
+                        </TabsContent>
+                      );
+                    })}
+                  </Tabs>
+
+                  {/* Compliance Checklist + Design Brief */}
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[12px] font-medium text-[var(--text-2)]">
+                          {t.pkg.complianceTitle}
+                        </span>
+                        <Badge
+                          variant={selected.compliance?.passed ? "success" : "warning"}
+                          dotColor={selected.compliance?.passed ? "primary" : "warning"}
+                        >
+                          {selected.compliance?.passed ? t.pkg.passed : t.pkg.flagged}
+                        </Badge>
+                      </div>
+                      <div className="space-y-1.5 text-[12px] text-[var(--text-2)]">
+                        <div className="flex justify-between">
+                          <span>{t.pkg.toneScore}</span>
+                          <span className="font-mono tabular-nums text-[var(--text)]">
+                            {selected.compliance
+                              ? `${Math.round(Number(selected.compliance.tone_score) * 100)}%`
+                              : "—"}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{t.pkg.bannedFound}</span>
+                          <span className="text-[var(--text)]">
+                            {selected.compliance?.banned_found.length
+                              ? selected.compliance.banned_found.join(", ")
+                              : t.pkg.none}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{t.pkg.missingDisclaimers}</span>
+                          <span className="text-[var(--text)]">
+                            {selected.compliance?.missing_disclaimers.length
+                              ? selected.compliance.missing_disclaimers.join(", ")
+                              : t.pkg.none}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  ) : null}
 
-                  <div className="space-y-2">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                      {t.approvals.commentLabel}
-                    </label>
-                    <Textarea
-                      value={comments[item.pkg.id] ?? ""}
-                      onChange={(e) =>
-                        setComments((prev) => ({
-                          ...prev,
-                          [item.pkg.id]: e.target.value,
-                        }))
-                      }
-                      placeholder={t.approvals.commentPlaceholder}
-                      disabled={!user || busy}
-                    />
+                    <div className="space-y-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                      <span className="text-[12px] font-medium text-[var(--text-2)]">
+                        {t.pkg.briefTitle}
+                      </span>
+                      {selected.briefs[0] ? (
+                        <div className="space-y-1.5 text-[12px] text-[var(--text-2)]">
+                          <div className="flex justify-between">
+                            <span>{t.pkg.dimensions}</span>
+                            <span className="font-mono tabular-nums text-[var(--text)]">
+                              {selected.briefs[0].width}×{selected.briefs[0].height}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{t.pkg.aiAssisted}</span>
+                            <span className="text-[var(--text)]">
+                              {selected.briefs[0].ai_assisted
+                                ? t.pkg.yesLabeled
+                                : t.pkg.noManual}
+                            </span>
+                          </div>
+                          <div className="truncate text-[11px] text-[var(--text-3)]">
+                            {selected.briefs[0].asset_license}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[12px] text-[var(--text-3)]">
+                          {t.common.empty}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Chunky VAR Decision Buttons */}
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    <Button
-                      size="lg"
-                      onClick={() => void submitDecision(item.pkg.id, "approved")}
-                      disabled={!user || busy}
-                      className="h-12 text-sm"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>{t.approvals.approve}</span>
-                    </Button>
-                    <Button
-                      size="lg"
-                      variant="warning"
-                      onClick={() =>
-                        void submitDecision(item.pkg.id, "changes_requested")
-                      }
-                      disabled={!user || busy}
-                      className="h-12 text-sm"
-                    >
-                      <MessageSquareWarning className="h-4 w-4" />
-                      <span>{t.approvals.requestChanges}</span>
-                    </Button>
-                    <Button
-                      size="lg"
-                      variant="destructive"
-                      onClick={() => void submitDecision(item.pkg.id, "rejected")}
-                      disabled={!user || busy}
-                      className="h-12 text-sm"
-                    >
-                      <XCircle className="h-4 w-4" />
-                      <span>{t.approvals.reject}</span>
-                    </Button>
+                  {/* Grounded Claims Table */}
+                  <div className="overflow-hidden rounded-[8px] border border-[var(--border)]">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t.pkg.claim}</TableHead>
+                          <TableHead>{t.pkg.sourcePath}</TableHead>
+                          <TableHead className="text-end">{t.pkg.verification}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {selected.claims.map((c) => (
+                          <TableRow key={c.id}>
+                            <TableCell>{c.claim}</TableCell>
+                            <TableCell className="font-mono text-[12px] text-[var(--text-2)]">
+                              {c.source_path}
+                            </TableCell>
+                            <TableCell className="text-end">
+                              <Badge
+                                variant={c.verified ? "success" : "danger"}
+                                dotColor={c.verified ? "primary" : "danger"}
+                              >
+                                {c.verified ? t.pkg.verified : t.pkg.unsupported}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
 
-                  {item.approvals.length > 0 ? (
-                    <div className="border-t border-[var(--border)] pt-3">
-                      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  {/* Decision History */}
+                  {selected.approvals.length > 0 ? (
+                    <div className="space-y-2 border-t border-[var(--border)] pt-4">
+                      <div className="text-[12px] font-medium text-[var(--text-2)]">
                         {t.approvals.decisionHistory}
                       </div>
-                      <div className="space-y-2">
-                        {item.approvals.map((app) => (
+                      <div className="space-y-1.5">
+                        {selected.approvals.map((app) => (
                           <div
                             key={app.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 text-[12px]"
                           >
                             <div>
-                              <span className="font-semibold text-[var(--text)]">
+                              <span className="font-medium text-[var(--text)]">
                                 {app.reviewer_name}
                               </span>{" "}
                               <span className="font-mono text-[var(--primary)]">
-                                [{app.decision}]
+                                {app.decision}
                               </span>
-                              {app.comment ? ` — ${app.comment}` : ""}
+                              {app.comment ? ` · ${app.comment}` : ""}
                             </div>
-                            <span className="font-mono tabular-nums text-[var(--muted)]">
+                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-3)]">
                               {new Date(app.decided_at).toLocaleString()}
                             </span>
                           </div>
@@ -324,11 +490,123 @@ export default function ApprovalsPage() {
                     </div>
                   ) : null}
                 </CardContent>
+
+                {/* Sticky Footer Actions */}
+                <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-[12px] border-t border-[var(--border)] bg-[var(--panel)]/95 px-5 py-3 backdrop-blur-md">
+                  {!user ? (
+                    <span className="text-[12px] text-[var(--text-3)]">
+                      {t.approvals.signInRequired}
+                    </span>
+                  ) : (
+                    <span className="text-[12px] text-[var(--text-3)]">
+                      {t.approvals.reviewerName}: {user.name}
+                    </span>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={!user || submitting}
+                      onClick={() => {
+                        setFeedbackText("");
+                        setFeedbackModal({ open: true, decision: "rejected" });
+                      }}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>{t.approvals.reject}</span>
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={!user || submitting}
+                      onClick={() => {
+                        setFeedbackText("");
+                        setFeedbackModal({
+                          open: true,
+                          decision: "changes_requested",
+                        });
+                      }}
+                    >
+                      <span>{t.approvals.requestChanges}</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={!user || submitting}
+                      onClick={() => void submitDecision(selected.pkg.id, "approved")}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>{t.approvals.approve}</span>
+                    </Button>
+                  </div>
+                </div>
               </Card>
-            );
-          })}
+            </div>
+          ) : null}
         </div>
       )}
+
+      {/* Dialog for Request Changes / Reject Comment */}
+      <Dialog
+        open={feedbackModal.open}
+        onOpenChange={(open) => setFeedbackModal((p) => ({ ...p, open }))}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {feedbackModal.decision === "rejected"
+                ? t.approvals.reject
+                : t.approvals.requestChanges}
+            </DialogTitle>
+            <DialogDescription>{t.approvals.commentRequired}</DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!selected) return;
+              void submitDecision(
+                selected.pkg.id,
+                feedbackModal.decision,
+                feedbackText
+              );
+            }}
+            className="mt-4 space-y-4"
+          >
+            <Textarea
+              value={feedbackText}
+              onChange={(e) => setFeedbackText(e.target.value)}
+              placeholder={
+                feedbackModal.decision === "rejected"
+                  ? t.approvals.reasonPlaceholder
+                  : t.approvals.commentPlaceholder
+              }
+              required
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() =>
+                  setFeedbackModal((p) => ({ ...p, open: false }))
+                }
+              >
+                {t.common.cancel}
+              </Button>
+              <Button
+                type="submit"
+                variant={
+                  feedbackModal.decision === "rejected"
+                    ? "destructive"
+                    : "default"
+                }
+                disabled={submitting || feedbackText.trim().length < 3}
+              >
+                {t.common.save}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

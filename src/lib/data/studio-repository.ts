@@ -508,7 +508,7 @@ export async function addIngestedPlaybookChunks(
     try {
       await supabase.from("playbook_chunks").insert(created);
       await supabase.from("audit_log").insert({
-        actor: "WF6: Playbook Ingestion",
+        actor: "Playbook Ingestion",
         action: "playbook.ingested",
         entity: "playbook_chunks",
         entity_id: null,
@@ -524,7 +524,7 @@ export async function addIngestedPlaybookChunks(
   store.chunks.unshift(...created);
   store.auditLogs.unshift({
     id: randomUUID(),
-    actor: "WF6: Playbook Ingestion",
+    actor: "Playbook Ingestion",
     action: "playbook.ingested",
     entity: "playbook_chunks",
     entity_id: null,
@@ -741,7 +741,7 @@ export async function createDemoMatchPackage(
   const audits: AuditLogRecord[] = [
     {
       id: randomUUID(),
-      actor: "WF1: Match Intake",
+      actor: "Studio Pipeline",
       action: "match.ingested",
       entity: "matches",
       entity_id: matchId,
@@ -750,7 +750,7 @@ export async function createDemoMatchPackage(
     },
     {
       id: randomUUID(),
-      actor: "WF2: Studio Pipeline",
+      actor: "Studio Pipeline",
       action: "package.ready_for_review",
       entity: "content_packages",
       entity_id: pkgId,

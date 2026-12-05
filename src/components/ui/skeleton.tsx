@@ -7,7 +7,7 @@ function Skeleton({
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[10px] bg-[color-mix(in_srgb,var(--border)_65%,transparent)]",
+        "animate-shimmer rounded-[8px] border border-[var(--border)]",
         className
       )}
       {...props}

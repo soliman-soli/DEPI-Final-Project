@@ -1,265 +1,512 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
   BookOpen,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   FileBarChart2,
   GitBranch,
-  Home,
   Languages,
   LogOut,
+  Menu,
   Moon,
-  Play,
-  Radio,
+  PanelLeft,
   ScrollText,
-  ShieldAlert,
+  Search,
+  ShieldCheck,
   Sun,
   Swords,
   UserCheck,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
+import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
 import { Button } from "@/components/ui/button";
-import { Dock } from "@/components/react-bits/dock";
-import { ShinyText } from "@/components/react-bits/shiny-text";
-import { LiveTicker } from "@/components/sport/live-ticker";
-import { PageTransition } from "@/components/sport/page-transition";
-import { AssistantBubble } from "@/components/sport/assistant-bubble";
+import { Badge } from "@/components/ui/badge";
+import { CommandPalette } from "@/components/layout/command-palette";
+import { PageTransition } from "@/components/studio/page-transition";
+import { AssistantButton } from "@/components/studio/assistant-button";
 import { DemoMatchRunner } from "@/components/demo/demo-match-fab";
+import type { HydratedPackage } from "@/lib/supabase/types";
+
+export const OPEN_DEMO_MODAL_EVENT = "matchday-studio:open-demo";
+
+export function triggerDemoModal() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(OPEN_DEMO_MODAL_EVENT));
+  }
+}
+
+const SIDEBAR_COLLAPSE_KEY = "matchday-studio-sidebar-collapsed";
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
-  const { lang, toggleLang, t } = useI18n();
+  const { lang, dir, toggleLang, t } = useI18n();
   const { user, signInDemo, signOut } = useAuth();
   const prefersReduced = useReducedMotion();
-  const [demoOpen, setDemoOpen] = useState(false);
+
   const [mounted, setMounted] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  const isMarketing = pathname === "/";
   const isLive = isSupabaseBrowserConfigured();
   const isDark = mounted ? theme === "dark" : true;
 
-  const navItems = [
-    { href: "/", label: t.nav.landing, icon: <Home className="h-3.5 w-3.5" /> },
-    { href: "/dashboard", label: t.nav.dashboard, icon: <Activity className="h-3.5 w-3.5" /> },
-    { href: "/matches", label: t.nav.matches, icon: <Swords className="h-3.5 w-3.5" /> },
-    { href: "/approvals", label: t.nav.approvals, icon: <CheckSquare className="h-3.5 w-3.5" /> },
-    { href: "/playbook", label: t.nav.playbook, icon: <BookOpen className="h-3.5 w-3.5" /> },
-    { href: "/guardrails", label: t.nav.guardrails, icon: <ShieldAlert className="h-3.5 w-3.5" /> },
-    { href: "/reports", label: t.nav.reports, icon: <FileBarChart2 className="h-3.5 w-3.5" /> },
-    { href: "/audit", label: t.nav.audit, icon: <ScrollText className="h-3.5 w-3.5" /> },
-    { href: "/architecture", label: t.nav.architecture, icon: <GitBranch className="h-3.5 w-3.5" /> },
+  useEffect(() => {
+    setMounted(true);
+    const saved = window.localStorage.getItem(SIDEBAR_COLLAPSE_KEY);
+    if (saved === "true") setCollapsed(true);
+
+    const onOpenDemo = () => setDemoOpen(true);
+    window.addEventListener(OPEN_DEMO_MODAL_EVENT, onOpenDemo);
+    return () => window.removeEventListener(OPEN_DEMO_MODAL_EVENT, onOpenDemo);
+  }, []);
+
+  const loadPendingApprovals = useCallback(async () => {
+    try {
+      const res = await fetch("/api/approvals", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { items?: HydratedPackage[] };
+      const count = (json.items ?? []).filter(
+        (p) =>
+          p.pkg.status === "in_review" || p.pkg.status === "changes_requested"
+      ).length;
+      setPendingCount(count);
+    } catch {
+      // ignore silently
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isMarketing) {
+      void loadPendingApprovals();
+    }
+  }, [isMarketing, loadPendingApprovals]);
+
+  useRealtimeFeed(loadPendingApprovals);
+
+  const toggleCollapse = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    window.localStorage.setItem(SIDEBAR_COLLAPSE_KEY, String(next));
+  };
+
+  const navGroups = [
+    {
+      title: t.nav.groups.workspace,
+      items: [
+        { href: "/dashboard", label: t.nav.dashboard, icon: Activity },
+        { href: "/matches", label: t.nav.matches, icon: Swords },
+        {
+          href: "/approvals",
+          label: t.nav.approvals,
+          icon: CheckSquare,
+          badge: pendingCount > 0 ? pendingCount : undefined,
+        },
+      ],
+    },
+    {
+      title: t.nav.groups.compliance,
+      items: [
+        { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
+        { href: "/guardrails", label: t.nav.guardrails, icon: ShieldCheck },
+      ],
+    },
+    {
+      title: t.nav.groups.insights,
+      items: [
+        { href: "/reports", label: t.nav.reports, icon: FileBarChart2 },
+        { href: "/audit", label: t.nav.audit, icon: ScrollText },
+        { href: "/architecture", label: t.nav.architecture, icon: GitBranch },
+      ],
+    },
   ];
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  return (
-    <div className="min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--text)]">
-      {/* Top Broadcast Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-lg">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5">
-          {/* Brand + Status Pill */}
-          <div className="flex shrink-0 items-center gap-2.5">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[var(--primary)] font-display text-base font-extrabold tracking-tight text-white shadow-sm">
+  const getPageTitle = () => {
+    if (pathname.startsWith("/dashboard")) return t.nav.dashboard;
+    if (pathname.startsWith("/matches")) return t.nav.matches;
+    if (pathname.startsWith("/packages")) return t.pkg.title;
+    if (pathname.startsWith("/approvals")) return t.nav.approvals;
+    if (pathname.startsWith("/playbook")) return t.nav.playbook;
+    if (pathname.startsWith("/guardrails")) return t.nav.guardrails;
+    if (pathname.startsWith("/reports")) return t.nav.reports;
+    if (pathname.startsWith("/audit")) return t.nav.audit;
+    if (pathname.startsWith("/architecture")) return t.nav.architecture;
+    return t.common.brand;
+  };
+
+  /* Marketing Layout (/) */
+  if (isMarketing) {
+    return (
+      <div className="min-h-screen bg-[var(--canvas)] text-[var(--text)]">
+        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--panel)]/85 backdrop-blur-md">
+          <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+            <Link href="/" className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-white">
                 MD
               </div>
-              <div className="hidden sm:block">
-                <div className="whitespace-nowrap font-display text-sm uppercase leading-none tracking-wide text-[var(--text)]">
-                  {t.common.brand}
-                </div>
-                <div className="mt-0.5 hidden whitespace-nowrap text-[10px] text-[var(--muted)] 2xl:block">
-                  {t.common.brandSub}
-                </div>
-              </div>
+              <span className="text-[14px] font-semibold tracking-tight text-[var(--text)]">
+                {t.common.brand}
+              </span>
             </Link>
 
-            <span className="hidden items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[10px] font-semibold 2xl:inline-flex">
-              <Radio
-                className={cn(
-                  "h-3 w-3",
-                  isLive
-                    ? "animate-pulse text-[var(--danger)]"
-                    : "text-[var(--primary)]"
-                )}
-              />
-              <ShinyText
-                text={isLive ? t.common.liveSupabase : t.common.demoModeActive}
-                className="text-[10px]"
-              />
-            </span>
-          </div>
+            <nav
+              aria-label="Marketing navigation"
+              className="hidden items-center gap-6 text-[13px] font-medium text-[var(--text-2)] md:flex"
+            >
+              <a
+                href="#pipeline"
+                className="transition-colors hover:text-[var(--text)]"
+              >
+                {t.nav.pipeline}
+              </a>
+              <a
+                href="#guardrails"
+                className="transition-colors hover:text-[var(--text)]"
+              >
+                {t.nav.guardrails}
+              </a>
+              <Link
+                href="/architecture"
+                className="transition-colors hover:text-[var(--text)]"
+              >
+                {t.nav.architecture}
+              </Link>
+            </nav>
 
-          {/* Rounded Pill Navigation (Desktop lg+) */}
-          <nav
-            aria-label="Primary pill navigation"
-            className="hidden min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-[var(--border)] bg-[var(--bg)] p-1 lg:flex"
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Toggle color theme"
+                onClick={() => setTheme(isDark ? "light" : "dark")}
+              >
+                {isDark ? (
+                  <Sun className="h-4 w-4 text-[var(--text-2)]" />
+                ) : (
+                  <Moon className="h-4 w-4 text-[var(--text-2)]" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Toggle language EN/AR"
+                onClick={toggleLang}
+              >
+                <Languages className="h-4 w-4 text-[var(--text-2)]" />
+                <span className="font-mono text-xs">
+                  {lang === "en" ? "AR" : "EN"}
+                </span>
+              </Button>
+              <Button asChild size="sm">
+                <Link href="/dashboard">{t.common.openDashboard}</Link>
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <main>
+          <PageTransition>{children}</PageTransition>
+        </main>
+
+        <DemoMatchRunner open={demoOpen} onOpenChange={setDemoOpen} />
+        <CommandPalette
+          open={cmdOpen}
+          onOpenChange={setCmdOpen}
+          onRunDemo={() => setDemoOpen(true)}
+        />
+      </div>
+    );
+  }
+
+  /* Workspace Left Sidebar Layout (App Pages) */
+  const renderSidebarLinks = (isDrawer = false) => (
+    <div className="flex h-full flex-col">
+      <div className="flex h-14 items-center justify-between border-b border-[var(--border)] px-3">
+        <Link
+          href="/"
+          onClick={() => isDrawer && setMobileOpen(false)}
+          className="flex min-w-0 items-center gap-2.5 px-1"
+        >
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-white">
+            MD
+          </div>
+          {!collapsed || isDrawer ? (
+            <span className="truncate text-[14px] font-semibold tracking-tight text-[var(--text)]">
+              {t.common.brand}
+            </span>
+          ) : null}
+        </Link>
+
+        {!isDrawer ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleCollapse}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden h-7 w-7 lg:inline-flex"
           >
-            {navItems.map((item) => {
+            {collapsed ? (
+              dir === "rtl" ? (
+                <ChevronLeft className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )
+            ) : dir === "rtl" ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setMobileOpen(false)}
+            aria-label={t.common.close}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+
+      <nav
+        aria-label="Sidebar navigation"
+        className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
+      >
+        {navGroups.map((group) => (
+          <div key={group.title} className="space-y-1">
+            {!collapsed || isDrawer ? (
+              <div className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-[var(--text-3)]">
+                {group.title}
+              </div>
+            ) : null}
+            {group.items.map((item) => {
               const active = isActive(item.href);
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => isDrawer && setMobileOpen(false)}
+                  title={collapsed && !isDrawer ? item.label : undefined}
                   className={cn(
-                    "relative flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold transition-colors",
+                    "relative flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] font-medium transition-colors duration-100",
                     active
-                      ? "text-white"
-                      : "text-[var(--muted)] hover:text-[var(--text)]"
+                      ? "bg-[var(--hover)] text-[var(--text)]"
+                      : "text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
                   )}
                 >
                   {active ? (
                     <motion.span
-                      layoutId="nav-active-pill"
+                      layoutId={isDrawer ? undefined : "sidebar-active"}
                       transition={
                         prefersReduced
                           ? { duration: 0 }
-                          : { type: "spring", stiffness: 380, damping: 32 }
+                          : { duration: 0.16, ease: [0.2, 0, 0, 1] }
                       }
-                      className="absolute inset-0 rounded-full bg-[var(--primary)] shadow-sm"
+                      className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--primary)]"
                     />
                   ) : null}
-                  <span className="relative z-10 hidden 2xl:inline-flex">
-                    {item.icon}
-                  </span>
-                  <span className="relative z-10 whitespace-nowrap">
-                    {item.label}
-                  </span>
+                  <Icon className="h-4 w-4 shrink-0 text-[var(--text-3)]" />
+                  {!collapsed || isDrawer ? (
+                    <>
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.badge ? (
+                        <span className="rounded-[6px] bg-[var(--elevated)] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-2)] border border-[var(--border)]">
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : null}
                 </Link>
               );
             })}
-          </nav>
+          </div>
+        ))}
+      </nav>
 
-          {/* Right Controls */}
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setDemoOpen(true)}
-              title={t.common.runDemoMatch}
-              aria-label={t.common.runDemoMatch}
-              className="hidden rounded-full sm:inline-flex px-2.5"
-            >
-              <Play className="h-3.5 w-3.5" />
-              <span className="hidden 2xl:inline text-xs">
-                {t.common.runDemoMatch}
-              </span>
-            </Button>
+      {/* Sidebar Footer */}
+      {!collapsed || isDrawer ? (
+        <div className="border-t border-[var(--border)] p-3">
+          <div className="flex items-center justify-between rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-3)]">
+            <span>{isLive ? t.common.liveSupabase : t.common.demoData}</span>
+            <span
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                isLive ? "bg-[var(--primary)]" : "bg-[var(--text-3)]"
+              )}
+            />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 
-            {/* Morphing Theme Toggle (Hydration-safe) */}
+  return (
+    <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--text)]">
+      {/* Desktop Sidebar (inline-start: Left in LTR, Right in RTL) */}
+      <aside
+        className={cn(
+          "sticky top-0 z-30 hidden h-screen shrink-0 border-e border-[var(--border)] bg-[var(--panel)] transition-[width] duration-150 lg:block",
+          collapsed ? "w-16" : "w-60"
+        )}
+      >
+        {renderSidebarLinks(false)}
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/45"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="fixed inset-y-0 start-0 z-50 w-64 border-e border-[var(--border)] bg-[var(--panel)]">
+            {renderSidebarLinks(true)}
+          </aside>
+        </div>
+      ) : null}
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Bar (56px, sticky, hairline border) */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--panel)]/85 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
-              aria-label="Toggle color theme"
-              onClick={() => setTheme(isDark ? "light" : "dark")}
-              className="h-8 w-8 rounded-full"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={isDark ? "sun" : "moon"}
-                  initial={
-                    prefersReduced
-                      ? false
-                      : { rotate: -30, opacity: 0, scale: 0.7 }
-                  }
-                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
-                  exit={
-                    prefersReduced
-                      ? undefined
-                      : { rotate: 30, opacity: 0, scale: 0.7 }
-                  }
-                  transition={{ duration: 0.16 }}
-                  className="inline-flex"
-                >
-                  {isDark ? (
-                    <Sun className="h-3.5 w-3.5 text-[var(--warning)]" />
-                  ) : (
-                    <Moon className="h-3.5 w-3.5 text-[var(--primary)]" />
-                  )}
-                </motion.span>
-              </AnimatePresence>
+              <Menu className="h-4 w-4" />
+            </Button>
+            <span className="hidden text-[var(--text-3)] lg:inline-flex">
+              <PanelLeft className="h-4 w-4" />
+            </span>
+            <span className="truncate text-[13px] font-medium text-[var(--text)]">
+              {getPageTitle()}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Command Palette Trigger */}
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="hidden h-8 items-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 text-[12px] text-[var(--text-3)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-2)] sm:inline-flex cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>{t.common.searchOrJump}</span>
+              <kbd className="rounded-[4px] border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 font-mono text-[10px]">
+                ⌘K
+              </kbd>
+            </button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setCmdOpen(true)}
+              aria-label={t.common.searchOrJump}
+              className="sm:hidden"
+            >
+              <Search className="h-4 w-4" />
             </Button>
 
-            {/* EN / AR RTL Toggle */}
+            {/* Language Toggle */}
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               aria-label="Toggle language EN/AR"
               onClick={toggleLang}
-              className="h-8 rounded-full px-2.5"
             >
-              <Languages className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span className="font-mono text-[11px] font-semibold uppercase">
+              <Languages className="h-4 w-4 text-[var(--text-2)]" />
+              <span className="font-mono text-xs">
                 {lang === "en" ? "AR" : "EN"}
               </span>
             </Button>
 
-            {/* Reviewer Auth */}
+            {/* Theme Toggle */}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Toggle color theme"
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+            >
+              {isDark ? (
+                <Sun className="h-4 w-4 text-[var(--text-2)]" />
+              ) : (
+                <Moon className="h-4 w-4 text-[var(--text-2)]" />
+              )}
+            </Button>
+
+            {/* User Menu */}
             {user ? (
-              <div className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs">
+              <div className="flex h-8 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 text-[12px]">
                 <UserCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
-                <span className="hidden max-w-[90px] truncate font-semibold xl:inline">
+                <span className="hidden max-w-[110px] truncate font-medium sm:inline">
                   {user.name}
                 </span>
+                {!isLive ? (
+                  <Badge variant="outline" className="hidden px-1.5 py-0 text-[10px] xl:inline-flex">
+                    {t.common.demoData}
+                  </Badge>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => void signOut()}
                   aria-label={t.common.signOut}
-                  className="ms-0.5 text-[var(--muted)] hover:text-[var(--danger)] cursor-pointer"
+                  className="text-[var(--text-3)] hover:text-[var(--danger)] cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
               </div>
             ) : (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => signInDemo()}
-                className="h-8 rounded-full px-2.5"
               >
-                <UserCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
-                <span className="hidden sm:inline text-xs">{t.common.signIn}</span>
+                <UserCheck className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{t.common.signIn}</span>
               </Button>
             )}
           </div>
-        </div>
+        </header>
 
-        {/* Live Sports Marquee Ticker */}
-        <LiveTicker />
-      </header>
+        <main className="mx-auto w-full max-w-[1360px] flex-1 p-6 pb-20 sm:p-8 sm:pb-24">
+          <PageTransition>{children}</PageTransition>
+        </main>
+      </div>
 
-      {/* Main Content with Crossfade + Mirrored RTL Slide */}
-      <main className="mx-auto max-w-[1440px] px-4 py-7 pb-32 sm:px-6 lg:px-8 lg:pb-16">
-        <PageTransition>{children}</PageTransition>
-      </main>
+      {/* Quiet 40px Assistant Button */}
+      <AssistantButton />
 
-      {/* Mobile Bottom Dock */}
-      <Dock
-        items={navItems.slice(0, 6).map((item) => ({
-          href: item.href,
-          label: item.label,
-          icon: item.icon,
-          active: isActive(item.href),
-        }))}
+      {/* Command Palette & Demo Match Runner */}
+      <CommandPalette
+        open={cmdOpen}
+        onOpenChange={setCmdOpen}
+        onRunDemo={() => setDemoOpen(true)}
       />
-
-      {/* Floating AI Referee Assistant Bubble */}
-      <AssistantBubble />
-
-      {/* Demo Match Modal */}
       <DemoMatchRunner open={demoOpen} onOpenChange={setDemoOpen} />
     </div>
   );

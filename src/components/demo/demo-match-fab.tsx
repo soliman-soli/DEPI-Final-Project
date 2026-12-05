@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Loader2, Play, Sparkles } from "lucide-react";
+import { Check, Loader2, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,11 +39,11 @@ const DEMO_PAYLOAD = {
 };
 
 const PIPELINE_STEPS = [
-  "WF1: Verified Match Telemetry Intake",
-  "WF2.1: Match Stats Researcher",
-  "WF2.2: Bilingual Social Writer (EN + AR-EG)",
-  "WF2.3: Sponsor Compliance RAG Editor",
-  "WF2.4: Code Validator & Designer Brief",
+  "Match payload upsert & validation",
+  "Match Stats Researcher",
+  "Bilingual Social Writer (EN + ar-eg)",
+  "Sponsor Compliance Editor (RAG)",
+  "Visual Brief & Validator",
 ];
 
 export function DemoMatchRunner({
@@ -70,9 +70,7 @@ export function DemoMatchRunner({
 
     const stepTimers: number[] = [];
     for (let i = 1; i < PIPELINE_STEPS.length; i++) {
-      stepTimers.push(
-        window.setTimeout(() => setStageIdx(i), i * 320)
-      );
+      stepTimers.push(window.setTimeout(() => setStageIdx(i), i * 260));
     }
 
     try {
@@ -99,7 +97,7 @@ export function DemoMatchRunner({
         setRunning(false);
         emitStudioRefresh("demo_match_created");
         toast.success(t.demo.completed);
-      }, 1500);
+      }, 1300);
     } catch (err) {
       stepTimers.forEach((id) => window.clearTimeout(id));
       setRunning(false);
@@ -111,34 +109,33 @@ export function DemoMatchRunner({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-[var(--primary)]" />
-            {t.demo.title}
-          </DialogTitle>
+          <DialogTitle>{t.demo.title}</DialogTitle>
           <DialogDescription>{t.demo.subtitle}</DialogDescription>
         </DialogHeader>
 
         <div className="mt-4 space-y-3">
-          <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-xs text-[var(--muted)]">
-            T1 (2) vs Hanwha Life (1) • LCK Spring Bo3 • Sponsor: Vortex Energy
+          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--elevated)] px-3 py-2 font-mono text-xs text-[var(--text-2)]">
+            T1 (2) vs Hanwha Life (1) · LCK Spring Bo3 · Sponsor: Vortex Energy
           </div>
 
-          <div className="space-y-2">
+          <div className="divide-y divide-[var(--border)] rounded-[10px] border border-[var(--border)] bg-[var(--panel)]">
             {PIPELINE_STEPS.map((label, idx) => {
               const done = stageIdx > idx;
               const active = stageIdx === idx && running;
               return (
                 <div
                   key={label}
-                  className="flex items-center justify-between rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+                  className="flex items-center justify-between px-3 py-2.5 text-[13px]"
                 >
-                  <span>{label}</span>
+                  <span className={done ? "text-[var(--text)]" : "text-[var(--text-2)]"}>
+                    {label}
+                  </span>
                   {done ? (
-                    <CheckCircle2 className="h-4 w-4 text-[var(--primary)]" />
+                    <Check className="h-4 w-4 text-[var(--primary)]" />
                   ) : active ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" />
                   ) : (
-                    <span className="h-2 w-2 rounded-full bg-[var(--border)]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--border-strong)]" />
                   )}
                 </div>
               );
@@ -146,28 +143,28 @@ export function DemoMatchRunner({
           </div>
 
           {result ? (
-            <div className="rounded-[10px] border border-[var(--primary)]/40 bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] p-3.5 text-sm">
-              <div className="font-semibold text-[var(--primary)]">
+            <div className="rounded-[10px] border border-[var(--border-strong)] bg-[var(--elevated)] p-3.5 text-[13px]">
+              <div className="font-medium text-[var(--primary)]">
                 {t.demo.completed}
               </div>
-              <div className="mt-1 font-mono text-xs text-[var(--muted)]">
-                {result.externalId} • mode: {result.mode}
+              <div className="mt-0.5 font-mono text-xs text-[var(--text-3)]">
+                {result.externalId} · {result.mode}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button asChild size="sm">
+                  <Link
+                    href={`/approvals`}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    {t.demo.openPkg}
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary" size="sm">
                   <Link
                     href={`/matches/${result.matchId}`}
                     onClick={() => onOpenChange(false)}
                   >
                     {t.demo.openMatch}
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" size="sm">
-                  <Link
-                    href={`/packages/${result.packageId}`}
-                    onClick={() => onOpenChange(false)}
-                  >
-                    {t.demo.openPkg}
                   </Link>
                 </Button>
               </div>
@@ -176,7 +173,7 @@ export function DemoMatchRunner({
 
           <div className="flex justify-end gap-2 pt-2">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => onOpenChange(false)}
               disabled={running}
             >
@@ -185,12 +182,12 @@ export function DemoMatchRunner({
             <Button onClick={runSimulation} disabled={running}>
               {running ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {t.demo.triggering}
                 </>
               ) : (
                 <>
-                  <Play className="h-4 w-4" />
+                  <Play className="h-3.5 w-3.5" />
                   {t.common.runDemoMatch}
                 </>
               )}
@@ -199,23 +196,5 @@ export function DemoMatchRunner({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function DemoMatchFloatingButton({
-  onOpen,
-}: {
-  onOpen: () => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <Button
-      onClick={onOpen}
-      size="lg"
-      className="fixed bottom-20 end-4 z-40 rounded-full shadow-xl emerald-glow lg:bottom-6 lg:end-6"
-    >
-      <Play className="h-4 w-4" />
-      <span>{t.common.runDemoMatch}</span>
-    </Button>
   );
 }

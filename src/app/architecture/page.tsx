@@ -1,242 +1,237 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, GitBranch } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-interface WorkflowNode {
+interface WorkflowSpec {
   id: string;
-  code: string;
-  title: string;
-  lane: "n8n" | "Supabase" | "Slack" | "Portal";
-  trigger: string;
-  summary: string;
+  index: string;
+  name: string;
+  column: "n8n" | "Supabase" | "Slack" | "Portal";
+  triggers: string;
+  steps: string;
   tables: string[];
-  guardrails: string[];
 }
 
-const WORKFLOWS: WorkflowNode[] = [
+const WORKFLOWS: WorkflowSpec[] = [
   {
-    id: "wf1",
-    code: "WF1",
-    title: "Match Intake",
-    lane: "n8n",
-    trigger: "Webhook POST (x-portal-secret)",
-    summary:
-      "Validates official match payload schema, persists raw telemetry to matches, and invokes WF2 Studio Pipeline.",
-    tables: ["matches", "audit_log"],
-    guardrails: ["Schema Validation", "Source Verification"],
-  },
-  {
-    id: "wf2",
-    code: "WF2",
-    title: "Studio Pipeline",
-    lane: "n8n",
-    trigger: "Sub-workflow from WF1",
-    summary:
-      "Runs Stats Researcher -> Bilingual Writer (EN + AR-EG) -> Compliance Editor (RAG) -> Designer Brief -> Fair Play Validator (max 2 rewrite loops).",
+    id: "studio-pipeline",
+    index: "01",
+    name: "Studio Pipeline",
+    column: "n8n",
+    triggers: "Match-end webhook, Content Calendar sheet (every 5 min), revise webhook",
+    steps:
+      "Match upsert -> sponsor rules + playbook retrieval -> Researcher -> Writer (EN + Egyptian Arabic) -> Compliance Editor -> Validator (character limits, banned words, number grounding; max 2 rewrite rounds then human escalation) -> Designer Brief with IP/AI disclosure gate -> save -> send to Slack for approval.",
     tables: [
+      "matches",
       "content_packages",
       "post_variants",
       "compliance_checks",
       "grounded_claims",
       "design_briefs",
+      "audit_log",
     ],
-    guardrails: ["Rule 2: Fact Grounding", "Rule 3: IP/AI Disclosure"],
   },
   {
-    id: "wf3",
-    code: "WF3",
-    title: "Slack Approval Handler",
-    lane: "Slack",
-    trigger: "Slack Interactive Button Payload",
-    summary:
-      "Captures human VAR Approve / Request Changes / Reject actions in Slack and mirrors them to approvals and content_packages.",
+    id: "slack-interactions",
+    index: "02",
+    name: "Slack Interactions",
+    column: "Slack",
+    triggers: "Approve / Request Changes / Reject buttons",
+    steps:
+      "Records the reviewer's real name and decision timestamp. Request Changes re-runs the Studio Pipeline with the reviewer's feedback.",
     tables: ["approvals", "content_packages", "audit_log"],
-    guardrails: ["Rule 1: Named VAR Sign-off"],
   },
   {
-    id: "wf4",
-    code: "WF4",
-    title: "Scheduled Publisher",
-    lane: "Supabase",
-    trigger: "Cron every 15 minutes",
-    summary:
-      "Queries ONLY content_packages with status='approved' and valid approvals row, publishes to social channels, and writes publish_log.",
-    tables: ["content_packages", "approvals", "publish_log", "audit_log"],
-    guardrails: ["Rule 1: DB Trigger Enforcement"],
+    id: "scheduled-jobs",
+    index: "03",
+    name: "Scheduled Jobs and Guardrail Tests",
+    column: "Supabase",
+    triggers: "Hourly publisher, Mondays 08:00 proof job, Guardrails test webhook",
+    steps:
+      "Hourly publisher publishes only packages with a named human approval. Weekly job compiles the Sponsor Deliverables Proof PDF every Monday at 08:00. Guardrail test webhook validates enforcement on demand.",
+    tables: ["publish_log", "sponsor_reports"],
   },
   {
-    id: "wf5",
-    code: "WF5",
-    title: "Weekly Proof PDF",
-    lane: "Portal",
-    trigger: "Cron Monday 08:00 UTC",
-    summary:
-      "Aggregates published posts per sponsor from publish_log, compiles Weekly Sponsor Deliverables Proof PDF, and uploads to Supabase Storage.",
-    tables: ["publish_log", "sponsors", "storage.reports"],
-    guardrails: ["Published-Only Verification"],
-  },
-  {
-    id: "wf6",
-    code: "WF6",
-    title: "Playbook Ingestion",
-    lane: "Supabase",
-    trigger: "Webhook POST from /playbook",
-    summary:
-      "Downloads Sponsor Playbook PDF from Supabase Storage, splits into semantic chunks, generates 1536-dim embeddings, and upserts to pgvector.",
-    tables: ["playbook_chunks", "storage.playbooks", "audit_log"],
-    guardrails: ["Sponsor-Scoped RAG Isolation"],
-  },
-  {
-    id: "wf7",
-    code: "WF7",
-    title: "Slack Media Desk Agent",
-    lane: "Slack",
-    trigger: "Slack @mention / Thread Event",
-    summary:
-      "Conversational media manager assistant in Slack threads for drafting ad-hoc match updates and routing them through VAR approval.",
+    id: "slack-media-desk",
+    index: "04",
+    name: "Slack Media Desk Agent",
+    column: "Slack",
+    triggers: "Manager @mentions the bot",
+    steps:
+      "Agent invokes tools (match data, sponsor rules, playbook search, draft validator), drafts copy in-thread, and posts Approve / Request changes / Reject buttons in the same thread.",
     tables: ["matches", "sponsors", "approvals", "audit_log"],
-    guardrails: ["Zero Auto-Publish", "Fact Grounding"],
+  },
+  {
+    id: "playbook-ingestion",
+    index: "05",
+    name: "Playbook Ingestion",
+    column: "Portal",
+    triggers: "Playbook PDF upload",
+    steps:
+      "Upload PDF -> extract text -> chunk -> embed -> store in pgvector; run once per playbook update.",
+    tables: ["playbook_chunks", "storage.playbooks"],
   },
 ];
 
-const FLOW_LAYERS = ["n8n", "Supabase", "Slack", "Portal"] as const;
+const COLUMNS = ["n8n", "Supabase", "Slack", "Portal"] as const;
 
 export default function ArchitecturePage() {
   const { t } = useI18n();
-  const prefersReduced = useReducedMotion();
-  const [selectedId, setSelectedId] = useState<string>("wf1");
+  const [selectedId, setSelectedId] = useState<string>(WORKFLOWS[0].id);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const selected =
     WORKFLOWS.find((w) => w.id === selectedId) ?? WORKFLOWS[0];
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-3xl uppercase tracking-tight text-[var(--text)] sm:text-4xl">
-          {t.architecture.title}
-        </h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          {t.architecture.subtitle}
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
+            {t.architecture.title}
+          </h1>
+          <p className="mt-1 text-[13px] text-[var(--text-2)]">
+            {t.architecture.subtitle}
+          </p>
+        </div>
+        <Badge variant="outline" className="font-mono">
+          5 workflows
+        </Badge>
       </div>
 
-      {/* Broadcast Flow Spine: n8n -> Supabase -> Slack -> Portal */}
-      <div className="relative overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-6">
-        <div
-          aria-hidden="true"
-          className="pitch-grid-bg pointer-events-none absolute inset-0 opacity-45"
-        />
-
-        {/* Animated Dashed Flow Header */}
-        <div className="relative z-10 mb-6 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
-          {FLOW_LAYERS.map((layer, idx) => (
-            <React.Fragment key={layer}>
-              <div className="rounded-full border border-[var(--primary)]/40 bg-[var(--bg)]/90 px-4 py-1.5 font-display text-sm uppercase tracking-wider text-[var(--primary)] shadow-xs">
-                {layer}
-              </div>
-              {idx < FLOW_LAYERS.length - 1 ? (
-                <div className="flex items-center gap-1 text-[var(--primary)]">
-                  <motion.div
-                    aria-hidden="true"
-                    className="h-0.5 w-8 border-t-2 border-dashed border-[var(--primary)]"
-                    animate={
-                      prefersReduced ? undefined : { opacity: [0.4, 1, 0.4] }
-                    }
-                    transition={{ duration: 1.8, repeat: Infinity }}
-                  />
-                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                </div>
-              ) : null}
-            </React.Fragment>
-          ))}
-        </div>
-
-        {/* Tactics Nodes */}
-        <div className="relative z-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-          {WORKFLOWS.map((wf) => {
-            const active = wf.id === selectedId;
+      {/* Clean 4-Column Flow Diagram: n8n -> Supabase -> Slack -> Portal */}
+      <Card className="p-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          {COLUMNS.map((col, colIdx) => {
+            const colWorkflows = WORKFLOWS.filter((w) => w.column === col);
             return (
-              <button
-                key={wf.id}
-                type="button"
-                onClick={() => setSelectedId(wf.id)}
-                className={`flex flex-col items-start gap-2 rounded-[16px] border p-4 text-start transition-all cursor-pointer ${
-                  active
-                    ? "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))] emerald-glow -translate-y-0.5"
-                    : "border-[var(--border)] bg-[var(--bg)]/90 hover:border-[var(--primary)]/50"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between">
-                  <span className="rounded-full bg-[var(--primary)] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-                    {wf.code}
+              <div key={col} className="relative flex flex-col gap-3">
+                <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                  <span className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-2)]">
+                    {col}
                   </span>
-                  <span className="font-mono text-[10px] text-[var(--muted)]">
-                    {wf.lane}
-                  </span>
+                  {colIdx < COLUMNS.length - 1 ? (
+                    <span className="hidden items-center gap-1 text-[var(--text-3)] md:inline-flex">
+                      <span
+                        className={cn(
+                          "h-px w-6 border-t border-dashed border-[var(--border-strong)] transition-colors",
+                          hoveredId || selectedId ? "border-[var(--primary)]" : ""
+                        )}
+                      />
+                      <ArrowRight className="h-3 w-3 rtl:rotate-180" />
+                    </span>
+                  ) : null}
                 </div>
-                <div className="font-display text-base uppercase tracking-wide text-[var(--text)]">
-                  {wf.title}
+
+                <div className="space-y-2">
+                  {colWorkflows.map((wf) => {
+                    const active = wf.id === selectedId;
+                    return (
+                      <button
+                        key={wf.id}
+                        type="button"
+                        onClick={() => setSelectedId(wf.id)}
+                        onMouseEnter={() => setHoveredId(wf.id)}
+                        onMouseLeave={() => setHoveredId(null)}
+                        className={cn(
+                          "w-full rounded-[8px] border p-3 text-start transition-colors cursor-pointer",
+                          active
+                            ? "border-[var(--primary)] bg-[var(--hover)]"
+                            : "border-[var(--border)] bg-[var(--canvas)] hover:border-[var(--border-strong)] hover:bg-[var(--hover)]"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] text-[var(--text-3)]">
+                            {wf.index}
+                          </span>
+                          {active ? (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
+                          ) : null}
+                        </div>
+                        <div className="mt-1 text-[13px] font-medium text-[var(--text)]">
+                          {wf.name}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="text-[11px] text-[var(--muted)] line-clamp-2">
-                  {wf.trigger}
-                </div>
-              </button>
+              </div>
             );
           })}
         </div>
-      </div>
-
-      {/* Selected Tactics Detail Card */}
-      <Card className="emerald-glow">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="font-display flex items-center gap-2 text-2xl uppercase tracking-wide">
-              <GitBranch className="h-5 w-5 text-[var(--primary)]" />
-              <span>
-                {selected.code}: {selected.title}
-              </span>
-            </CardTitle>
-            <Badge variant="accent" className="font-mono">
-              {selected.trigger}
-            </Badge>
-          </div>
-          <CardDescription className="pt-2 text-sm leading-relaxed text-[var(--text)]">
-            {selected.summary}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-              Supabase Tables & Storage
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {selected.tables.map((tbl) => (
-                <Badge key={tbl} variant="outline" className="font-mono">
-                  {tbl}
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-[14px] border border-[var(--border)] bg-[var(--bg)] p-4">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-              Enforced Referee Rules
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {selected.guardrails.map((g) => (
-                <Badge key={g} variant="default">
-                  {g}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        </CardContent>
       </Card>
+
+      {/* Workflow List & Detail Split */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="overflow-hidden lg:col-span-4">
+          <div className="divide-y divide-[var(--border)]">
+            {WORKFLOWS.map((wf) => {
+              const active = wf.id === selectedId;
+              return (
+                <button
+                  key={wf.id}
+                  type="button"
+                  onClick={() => setSelectedId(wf.id)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-3 px-4 py-3 text-start text-[13px] transition-colors cursor-pointer",
+                    active
+                      ? "bg-[var(--hover)] font-medium text-[var(--text)]"
+                      : "text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+                  )}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono text-[11px] text-[var(--text-3)]">
+                      {wf.index}
+                    </span>
+                    <span>{wf.name}</span>
+                  </div>
+                  <Badge variant="outline" className="text-[11px]">
+                    {wf.column}
+                  </Badge>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-8">
+          <CardHeader className="border-b border-[var(--border)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-base">
+                {selected.index} · {selected.name}
+              </CardTitle>
+              <Badge variant="success" dotColor="primary">
+                {selected.column}
+              </Badge>
+            </div>
+            <CardDescription className="pt-1 font-mono text-[12px]">
+              Triggers: {selected.triggers}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            <p className="text-[13px] leading-relaxed text-[var(--text-2)]">
+              {selected.steps}
+            </p>
+            <div className="space-y-2">
+              <div className="text-[12px] font-medium text-[var(--text-2)]">
+                Tables
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {selected.tables.map((tbl) => (
+                  <Badge key={tbl} variant="outline" className="font-mono">
+                    {tbl}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

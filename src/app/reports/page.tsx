@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Download, Eye, FileBarChart2, FileText } from "lucide-react";
+import { Download, Eye, FileBarChart2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/studio/empty-state";
 import type { WeeklyReportItem } from "@/lib/supabase/types";
 
 interface SponsorSummary {
@@ -57,12 +58,12 @@ export default function ReportsPage() {
 
   const downloadProof = (item: WeeklyReportItem) => {
     const content = [
-      `MATCH-DAY STUDIO — WEEKLY SPONSOR DELIVERABLES PROOF`,
+      "MATCH-DAY STUDIO — WEEKLY SPONSOR DELIVERABLES PROOF",
       `Report: ${item.filename}`,
       `Period: ${item.week_label}`,
       `Published Posts: ${item.total_posts}`,
       `Sponsors: ${item.sponsors_covered.join(", ")}`,
-      ``,
+      "",
       item.summary_markdown,
     ].join("\n");
 
@@ -73,103 +74,124 @@ export default function ReportsPage() {
     a.download = item.filename.replace(".pdf", "-summary.txt");
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Downloaded proof summary for ${item.week_label}`);
+    toast.success(`Downloaded ${item.filename}`);
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl uppercase tracking-tight text-[var(--text)] sm:text-4xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
           {t.reports.title}
         </h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{t.reports.subtitle}</p>
+        <p className="mt-1 text-[13px] text-[var(--text-2)]">
+          {t.reports.subtitle}
+        </p>
       </div>
 
-      {/* Per-Sponsor Delivery Summary */}
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-2">
-          <FileBarChart2 className="h-5 w-5 text-[var(--primary)]" />
-          <CardTitle>{t.reports.perSponsor}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <Skeleton className="h-32 w-full" />
-          ) : (
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-44 w-full" />
+        </div>
+      ) : (
+        <>
+          <Card className="overflow-hidden">
+            <CardHeader>
+              <CardTitle>{t.reports.pdfList}</CardTitle>
+            </CardHeader>
+            {reports.length === 0 ? (
+              <EmptyState
+                icon={<FileBarChart2 className="h-4 w-4" />}
+                message={t.common.empty}
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>File</TableHead>
+                    <TableHead>Period</TableHead>
+                    <TableHead className="text-end">Posts</TableHead>
+                    <TableHead className="text-end">Size</TableHead>
+                    <TableHead className="text-end">{t.common.actions}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reports.map((rep) => (
+                    <TableRow key={rep.id}>
+                      <TableCell className="font-mono text-[12px] font-medium">
+                        {rep.filename}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{rep.week_label}</Badge>
+                      </TableCell>
+                      <TableCell className="text-end font-mono tabular-nums">
+                        {rep.total_posts}
+                      </TableCell>
+                      <TableCell className="text-end font-mono tabular-nums text-[var(--text-2)]">
+                        {rep.size_kb} KB
+                      </TableCell>
+                      <TableCell className="text-end">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setPreviewItem(rep)}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>{t.common.preview}</span>
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => downloadProof(rep)}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>{t.common.download}</span>
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+
+          <Card className="overflow-hidden">
+            <CardHeader>
+              <CardTitle>{t.reports.perSponsor}</CardTitle>
+            </CardHeader>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t.playbook.sponsorName}</TableHead>
-                  <TableHead>{t.reports.deliveredPosts}</TableHead>
-                  <TableHead>{t.reports.complianceRate}</TableHead>
+                  <TableHead className="text-end">{t.reports.deliveredPosts}</TableHead>
+                  <TableHead className="text-end">{t.reports.complianceRate}</TableHead>
                   <TableHead>{t.reports.lastProof}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {summary.map((row) => (
                   <TableRow key={row.sponsor}>
-                    <TableCell className="font-semibold">{row.sponsor}</TableCell>
-                    <TableCell className="font-mono">{row.publishedPosts}</TableCell>
-                    <TableCell>
-                      <Badge variant="default">{row.complianceRate}%</Badge>
+                    <TableCell className="font-medium">{row.sponsor}</TableCell>
+                    <TableCell className="text-end font-mono tabular-nums">
+                      {row.publishedPosts}
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-[var(--muted)]">
+                    <TableCell className="text-end">
+                      <Badge variant="success" dotColor="primary">
+                        {row.complianceRate}%
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-[12px] text-[var(--text-3)]">
                       {row.lastProof}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Proof PDFs List */}
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-2">
-          <FileText className="h-5 w-5 text-[var(--accent)]" />
-          <CardTitle>{t.reports.pdfList}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {loading ? (
-            <Skeleton className="h-32 w-full" />
-          ) : (
-            reports.map((rep) => (
-              <div
-                key={rep.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-4"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-semibold text-[var(--text)]">
-                      {rep.filename}
-                    </span>
-                    <Badge variant="accent">{rep.week_label}</Badge>
-                  </div>
-                  <div className="text-xs text-[var(--muted)]">
-                    {rep.total_posts} posts • {rep.size_kb} KB •{" "}
-                    {rep.sponsors_covered.join(", ")}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPreviewItem(rep)}
-                  >
-                    <Eye className="h-4 w-4" />
-                    <span>{t.common.preview}</span>
-                  </Button>
-                  <Button size="sm" onClick={() => downloadProof(rep)}>
-                    <Download className="h-4 w-4" />
-                    <span>{t.common.download}</span>
-                  </Button>
-                </div>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+          </Card>
+        </>
+      )}
 
       <Dialog
         open={Boolean(previewItem)}
@@ -181,12 +203,12 @@ export default function ReportsPage() {
             <DialogDescription>{previewItem?.week_label}</DialogDescription>
           </DialogHeader>
           {previewItem ? (
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                <p className="leading-relaxed">{previewItem.summary_markdown}</p>
+            <div className="mt-4 space-y-3 text-[13px]">
+              <div className="rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[var(--text-2)]">
+                {previewItem.summary_markdown}
               </div>
-              <div className="font-mono text-xs text-[var(--muted)]">
-                Storage Path: {previewItem.storage_path}
+              <div className="font-mono text-[11px] text-[var(--text-3)]">
+                {previewItem.storage_path}
               </div>
             </div>
           ) : null}

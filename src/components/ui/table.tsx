@@ -8,7 +8,7 @@ const Table = React.forwardRef<
   <div className="relative w-full overflow-x-auto">
     <table
       ref={ref}
-      className={cn("w-full caption-bottom text-sm text-start", className)}
+      className={cn("w-full caption-bottom text-[13px] text-start", className)}
       {...props}
     />
   </div>
@@ -19,7 +19,14 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("border-b border-[var(--border)]", className)} {...props} />
+  <thead
+    ref={ref}
+    className={cn(
+      "sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--panel)]",
+      className
+    )}
+    {...props}
+  />
 ));
 TableHeader.displayName = "TableHeader";
 
@@ -42,7 +49,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-[var(--border)] transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_5%,transparent)]",
+      "group h-10 border-b border-[var(--border)] transition-colors duration-100 hover:bg-[var(--hover)]",
       className
     )}
     {...props}
@@ -57,7 +64,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-4 text-start align-middle text-xs font-semibold uppercase tracking-wider text-[var(--muted)]",
+      "h-9 px-3 text-start align-middle text-[12px] font-medium text-[var(--text-3)]",
       className
     )}
     {...props}
@@ -71,7 +78,7 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("p-4 align-middle text-sm text-[var(--text)]", className)}
+    className={cn("px-3 py-2 align-middle text-[13px] text-[var(--text)]", className)}
     {...props}
   />
 ));

@@ -33,7 +33,7 @@ export const SEED_SPONSORS: SponsorRecord[] = [
     required_disclaimers: ["Built with HyperPulse Gear Peripherals"],
     banned_brands: ["Logitech G", "Razer", "SteelSeries", "Corsair"],
     tone_notes:
-      "Precision-engineering tone, clean technical stats, respectful of tournament referees and broadcast partners.",
+      "Precision-engineering tone, clean technical stats, respectful of tournament officials and broadcast partners.",
   },
 ];
 
@@ -190,7 +190,7 @@ export const SEED_VARIANTS: PostVariantRecord[] = [
     package_id: "44444444-4444-4444-8444-444444444401",
     platform: "linkedin",
     language: "en",
-    body: "T1 vs Gen.G Match Report: A 2-1 Bo3 victory anchored by disciplined mid-lane control (Faker 11/2/19, +5.4k gold @25m). Official broadcast recap Powered by Vortex Energy — Official Hydration Partner. #FuelTheClutch @VortexEnergyGG",
+    body: "T1 vs Gen.G Match Recap: A 2-1 Bo3 victory anchored by disciplined mid-lane control (Faker 11/2/19, +5.4k gold @25m). Official broadcast recap Powered by Vortex Energy — Official Hydration Partner. #FuelTheClutch @VortexEnergyGG",
     char_count: 230,
   },
   {
@@ -439,7 +439,7 @@ export const SEED_PUBLISH_LOGS: PublishLogRecord[] = [
 export const SEED_AUDIT_LOGS: AuditLogRecord[] = [
   {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
-    actor: "WF1: Match Intake",
+    actor: "Studio Pipeline",
     action: "match.ingested",
     entity: "matches",
     entity_id: "33333333-3333-4333-8333-333333333301",
@@ -448,7 +448,7 @@ export const SEED_AUDIT_LOGS: AuditLogRecord[] = [
   },
   {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
-    actor: "WF2: Compliance Editor",
+    actor: "Compliance Editor",
     action: "compliance.passed",
     entity: "content_packages",
     entity_id: "44444444-4444-4444-8444-444444444401",
@@ -461,12 +461,12 @@ export const SEED_AUDIT_LOGS: AuditLogRecord[] = [
     action: "approval.approved",
     entity: "content_packages",
     entity_id: "44444444-4444-4444-8444-444444444401",
-    meta: { channel: "Slack Media Desk" },
+    meta: { channel: "Slack Interactions" },
     at: hoursAgo(45),
   },
   {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
-    actor: "WF4: Scheduled Publisher",
+    actor: "Scheduled Publisher",
     action: "package.published",
     entity: "publish_log",
     entity_id: "44444444-4444-4444-8444-444444444401",
@@ -475,7 +475,7 @@ export const SEED_AUDIT_LOGS: AuditLogRecord[] = [
   },
   {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb05",
-    actor: "WF2: Code Validator",
+    actor: "Validator",
     action: "validator.rewrite_triggered",
     entity: "content_packages",
     entity_id: "44444444-4444-4444-8444-444444444402",

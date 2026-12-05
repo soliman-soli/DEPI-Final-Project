@@ -85,7 +85,7 @@ export async function POST(req: Request) {
           currentPackageStatus: unapprovedPkg?.status,
           humanApprovalFound: hasApproval,
           triggerResponse: dbTriggerMessage,
-          enforcedAt: ["n8n WF4 Gate", "PostgreSQL trg_guardrail1_publish_log"],
+          enforcedAt: ["n8n Scheduled Publisher", "PostgreSQL trg_guardrail1_publish_log"],
         },
       });
     }
