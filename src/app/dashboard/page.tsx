@@ -3,9 +3,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -178,12 +178,12 @@ export default function OverviewPage() {
             <button
               type="button"
               onClick={() => triggerDemoModal()}
-              className="flex items-start gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-start transition-colors hover:bg-[var(--hover)] cursor-pointer"
+              className="flex cursor-pointer items-start gap-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-start transition-colors hover:bg-[var(--hover)]"
             >
               <span
                 className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                   onboarding.demoMatch
-                    ? "border-[var(--success)] bg-[var(--success)] text-white"
+                    ? "border-[var(--success-text)] bg-[var(--success-text)] text-[var(--canvas)]"
                     : "border-[var(--border-strong)] text-transparent"
                 }`}
               >
@@ -201,12 +201,12 @@ export default function OverviewPage() {
 
             <Link
               href="/approvals"
-              className="flex items-start gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
+              className="flex items-start gap-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
             >
               <span
                 className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                   onboarding.approved
-                    ? "border-[var(--success)] bg-[var(--success)] text-white"
+                    ? "border-[var(--success-text)] bg-[var(--success-text)] text-[var(--canvas)]"
                     : "border-[var(--border-strong)] text-transparent"
                 }`}
               >
@@ -224,12 +224,12 @@ export default function OverviewPage() {
 
             <Link
               href="/audit"
-              className="flex items-start gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
+              className="flex items-start gap-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
             >
               <span
                 className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                   onboarding.auditVisited
-                    ? "border-[var(--success)] bg-[var(--success)] text-white"
+                    ? "border-[var(--success-text)] bg-[var(--success-text)] text-[var(--canvas)]"
                     : "border-[var(--border-strong)] text-transparent"
                 }`}
               >
@@ -290,13 +290,7 @@ export default function OverviewPage() {
           </CardHeader>
           <CardContent className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.postsPerWeek}>
-                <defs>
-                  <linearGradient id="approvedFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.12} />
-                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
+              <LineChart data={data.postsPerWeek}>
                 <CartesianGrid
                   stroke="var(--border)"
                   vertical={false}
@@ -319,26 +313,26 @@ export default function OverviewPage() {
                   contentStyle={{
                     backgroundColor: "var(--panel)",
                     borderColor: "var(--border-strong)",
-                    borderRadius: "8px",
+                    borderRadius: "6px",
                     fontSize: "12px",
                     color: "var(--text)",
                   }}
                 />
-                <Area
+                <Line
                   type="monotone"
                   dataKey="approved"
                   stroke="var(--primary)"
-                  strokeWidth={1.5}
-                  fill="url(#approvedFill)"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: "var(--primary)" }}
                 />
-                <Area
+                <Line
                   type="monotone"
                   dataKey="flagged"
-                  stroke="var(--accent)"
-                  strokeWidth={1.5}
-                  fill="transparent"
+                  stroke="var(--info)"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: "var(--info)" }}
                 />
-              </AreaChart>
+              </LineChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>

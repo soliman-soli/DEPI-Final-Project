@@ -10,22 +10,22 @@ const badgeVariants = cva(
         default:
           "border-[var(--border)] bg-[var(--elevated)] text-[var(--text)]",
         primary:
-          "border-[color-mix(in_srgb,var(--primary)_30%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_12%,var(--panel))] text-[var(--primary)]",
+          "border-[var(--border-strong)] bg-[var(--elevated)] text-[var(--accent)]",
         success:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--success)_10%,var(--panel))] text-[var(--success-text)]",
+          "border-[var(--border)] bg-[var(--panel)] text-[var(--success-text)]",
         accent:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--accent)_10%,var(--panel))] text-[var(--accent)]",
+          "border-[var(--border)] bg-[var(--panel)] text-[var(--info-text)]",
         warning:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--warning)_10%,var(--panel))] text-[var(--warning-text)]",
+          "border-[var(--border)] bg-[var(--panel)] text-[var(--warning-text)]",
         danger:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--panel))] text-[var(--danger-text)]",
+          "border-[var(--border)] bg-[var(--panel)] text-[var(--danger-text)]",
         outline: "border-[var(--border)] bg-transparent text-[var(--text-2)]",
       },
     },
     defaultVariants: {
       variant: "default",
     },
-  }
+  },
 );
 
 export interface BadgeProps

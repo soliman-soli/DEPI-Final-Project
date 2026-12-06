@@ -1,66 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #F8F8FC;
+  --canvas: #F6F4EE;
   --panel: #FFFFFF;
-  --elevated: #FFFFFF;
-  --hover: #F0EFFA;
-  --border: #E6E4F3;
-  --border-strong: #D2CEE8;
-  --text: #14122B;
-  --text-2: #55537A;
-  --text-3: #6B6891;
-  --primary: #5B3FE0;
-  --primary-hover: #4C31CC;
-  --accent: #0891B2;
+  --elevated: #FBF9F4;
+  --hover: #EFECE3;
+  --border: #E2DED2;
+  --border-strong: #CFC9B8;
+  --text: #0E1626;
+  --text-2: #4A566B;
+  --text-3: #636E82;
+  --primary: #14233F;
+  --primary-hover: #1E3258;
+  --primary-text: #FFFFFF;
+  --accent: #9A6212;
 
-  /* Semantic status tokens (dots/badges only) */
-  --success: #22C55E;
-  --success-text: #15803D;
-  --warning: #F59E0B;
-  --warning-text: #B45309;
-  --danger: #F43F5E;
-  --danger-text: #BE123C;
-  --info: var(--accent);
+  /* Semantic status tokens (dots + labels only, never full brand surfaces) */
+  --success: #2D8A61;
+  --success-text: #1F6B4A;
+  --warning: #B85224;
+  --warning-text: #99411A;
+  --danger: #C93B37;
+  --danger-text: #A62B27;
+  --info: #3D669E;
+  --info-text: #2F5282;
 
   /* Compatibility aliases */
   --bg: var(--canvas);
   --surface: var(--panel);
   --muted: var(--text-2);
   --highlight: var(--accent);
-
-  --card-shadow: 0 1px 2px rgba(20, 18, 43, 0.04), 0 4px 12px rgba(20, 18, 43, 0.04);
 }
 
 .dark {
-  --canvas: #08080F;
-  --panel: #0E0E18;
-  --elevated: #151524;
-  --hover: #1B1B2E;
-  --border: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text: #ECEBFF;
-  --text-2: #A5A3C7;
-  --text-3: #8785AD;
-  --primary: #7C5CFF;
-  --primary-hover: #8F74FF;
-  --accent: #22D3EE;
+  --canvas: #0A1220;
+  --panel: #0F1A2C;
+  --elevated: #14213A;
+  --hover: #192947;
+  --border: #22324F;
+  --border-strong: #2E4266;
+  --text: #E8EDF5;
+  --text-2: #9AA9C0;
+  --text-3: #7E90AC;
+  --primary: #D9A441;
+  --primary-hover: #E5B55A;
+  --primary-text: #0A1220;
+  --accent: #D9A441;
 
-  /* Semantic status tokens (dots/badges only) */
-  --success: #22C55E;
-  --success-text: #4ADE80;
-  --warning: #F59E0B;
-  --warning-text: #FBBF24;
-  --danger: #F43F5E;
-  --danger-text: #FB7185;
-  --info: var(--accent);
+  /* Semantic status tokens */
+  --success: #3E9E74;
+  --success-text: #5EC297;
+  --warning: #E06D3B;
+  --warning-text: #F08A5D;
+  --danger: #C9403B;
+  --danger-text: #F07A75;
+  --info: #6A93C9;
+  --info-text: #8CB2E3;
 
   --bg: var(--canvas);
   --surface: var(--panel);
   --muted: var(--text-2);
   --highlight: var(--accent);
-
-  --card-shadow: none;
 }
 
 @theme inline {
@@ -75,15 +75,16 @@
   --color-text-3: var(--text-3);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
   --color-accent: var(--accent);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-info: var(--info);
 
-  --font-sans: var(--font-inter), var(--font-arabic), system-ui, -apple-system, sans-serif;
-  --font-arabic: var(--font-arabic), var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: var(--font-plex-sans), var(--font-arabic), system-ui, -apple-system, sans-serif;
+  --font-arabic: var(--font-arabic), var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 * {
@@ -105,7 +106,6 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14px;
-  font-feature-settings: "cv11", "ss03";
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -113,7 +113,6 @@ body {
 
 html[dir="rtl"] body {
   font-family: var(--font-arabic);
-  font-feature-settings: normal;
 }
 
 .tabular-nums {
@@ -123,58 +122,21 @@ html[dir="rtl"] body {
 .card-surface {
   background-color: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--card-shadow);
+  border-radius: 8px;
 }
 
-.hero-glow-subtle {
-  background:
-    radial-gradient(
-      ellipse 55% 48% at 50% 0%,
-      color-mix(in srgb, var(--primary) 10%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 40% 35% at 68% 12%,
-      color-mix(in srgb, var(--accent) 6%, transparent),
-      transparent 65%
-    );
-}
-
-.hero-grid-mask {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--border) 65%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--border) 65%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 10%, transparent 80%);
-}
-
-@keyframes skeleton-shimmer {
-  0% {
-    background-position: -200% 0;
+@keyframes flat-pulse {
+  0%, 100% {
+    opacity: 0.55;
   }
-  100% {
-    background-position: 200% 0;
+  50% {
+    opacity: 0.9;
   }
 }
 
 .animate-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--elevated) 25%,
-    var(--hover) 50%,
-    var(--elevated) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  background-color: var(--elevated);
+  animation: flat-pulse 1.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

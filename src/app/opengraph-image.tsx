@@ -19,10 +19,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          backgroundColor: "#08080F",
-          backgroundImage:
-            "radial-gradient(ellipse 65% 55% at 50% 0%, rgba(124, 92, 255, 0.24), transparent 70%)",
-          color: "#ECEBFF",
+          backgroundColor: "#0A1220",
+          borderTop: "4px solid #D9A441",
+          color: "#E8EDF5",
           fontFamily: "sans-serif",
         }}
       >
@@ -35,59 +34,61 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "10px",
-              backgroundColor: "#7C5CFF",
+              width: "44px",
+              height: "44px",
+              borderRadius: "6px",
+              backgroundColor: "#D9A441",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "20px",
+              fontSize: "18px",
               fontWeight: 700,
-              color: "#FFFFFF",
+              color: "#0A1220",
             }}
           >
             MD
           </div>
-          <span style={{ fontSize: "24px", fontWeight: 600, color: "#A5A3C7" }}>
+          <span style={{ fontSize: "22px", fontWeight: 600, color: "#9AA9C0" }}>
             Match-Day Studio Portal
           </span>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div
             style={{
-              fontSize: "58px",
+              fontSize: "52px",
               fontWeight: 700,
-              lineHeight: 1.08,
+              lineHeight: 1.12,
               letterSpacing: "-0.02em",
               maxWidth: "960px",
             }}
           >
-            Ship match-day content in minutes. Zero sponsor violations.
+            Bilingual match-day drafts checked against sponsor rules before publication.
           </div>
-          <div style={{ fontSize: "24px", color: "#A5A3C7", maxWidth: "860px" }}>
-            Bilingual EN + Egyptian Arabic generation, Sponsor Playbook RAG, stat
-            grounding, and mandatory human approval.
+          <div style={{ fontSize: "22px", color: "#9AA9C0", maxWidth: "860px" }}>
+            Control plane for n8n match intake, EN + Egyptian Arabic social drafts,
+            stat grounding, and human sign-off.
           </div>
         </div>
 
         <div
           style={{
             display: "flex",
-            gap: "16px",
-            fontSize: "18px",
-            color: "#22D3EE",
+            gap: "20px",
+            fontSize: "17px",
+            color: "#D9A441",
+            borderTop: "1px solid #22324F",
+            paddingTop: "24px",
           }}
         >
-          <span>Zero Auto-Publishing</span>
+          <span>Named Human Approval</span>
           <span>•</span>
-          <span>Fact &amp; Stat Grounding</span>
+          <span>Stat Path Grounding</span>
           <span>•</span>
-          <span>IP &amp; Disclosure</span>
+          <span>IP &amp; Disclosure Checks</span>
         </div>
       </div>
     ),
-    size
+    size,
   );
 }

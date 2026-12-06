@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Check, Loader2, Play, RefreshCw } from "lucide-react";
+import { AlertCircle, Loader2, Play, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,43 +12,105 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ExecutionTrace } from "@/components/studio/execution-trace";
 import { useI18n } from "@/lib/i18n/context";
 import { emitStudioRefresh } from "@/hooks/use-realtime-feed";
 import {
   recordClientDemoMatch,
   updateOnboardingState,
 } from "@/lib/data/demo-persistence";
-import type { HydratedPackage } from "@/lib/supabase/types";
+import type { HydratedPackage, MatchPayload } from "@/lib/supabase/types";
+import type { ExecutionTraceStep } from "@/lib/trace/types";
 
-const DEMO_PAYLOAD = {
-  league: "LCK Spring",
-  format: "Bo3",
-  teams: {
-    home: { name: "T1", tag: "T1", score: 2 },
-    away: { name: "Hanwha Life", tag: "HLE", score: 1 },
-  },
-  winner: "T1",
-  mvp: {
-    player: "Gumayusi",
-    role: "ADC",
-    kda: "15/2/12",
-    damage_share: "35.8%",
-  },
-  key_stats: {
-    game3_duration: "29:54",
-    gold_diff_at_25: "+6.1k",
-    barons_secured: 3,
-  },
-  sponsor: "Vortex Energy",
-  verified_source: "LCK Official Feed v2.4 (Demo)",
-};
+interface SampleMatchPreset {
+  id: string;
+  label: string;
+  summary: string;
+  payload: MatchPayload;
+}
 
-const PIPELINE_STEPS = [
-  "Match payload upsert & validation",
-  "Match Stats Researcher",
-  "Bilingual Social Writer (EN + ar-eg)",
-  "Sponsor Compliance Editor (RAG)",
-  "Visual Brief & Validator",
+const SAMPLE_MATCHES: SampleMatchPreset[] = [
+  {
+    id: "t1-hle",
+    label: "T1 vs Hanwha Life (LCK Bo3)",
+    summary: "T1 2-1 HLE · MVP Gumayusi (15/2/12) · Vortex Energy",
+    payload: {
+      league: "LCK Spring",
+      format: "Bo3",
+      teams: {
+        home: { name: "T1", tag: "T1", score: 2 },
+        away: { name: "Hanwha Life", tag: "HLE", score: 1 },
+      },
+      winner: "T1",
+      mvp: {
+        player: "Gumayusi",
+        role: "ADC",
+        kda: "15/2/12",
+        damage_share: "35.8%",
+      },
+      key_stats: {
+        game3_duration: "29:54",
+        gold_diff_at_25: "+6.1k",
+        barons_secured: 3,
+      },
+      sponsor: "Vortex Energy",
+      verified_source: "LCK Official Feed v2.4 (Demo)",
+    },
+  },
+  {
+    id: "gen-dk",
+    label: "Gen.G vs Dplus KIA (LCK Bo3)",
+    summary: "GEN 2-0 DK · MVP Chovy (11/1/14) · HyperPulse Gear",
+    payload: {
+      league: "LCK Spring",
+      format: "Bo3",
+      teams: {
+        home: { name: "Gen.G", tag: "GEN", score: 2 },
+        away: { name: "Dplus KIA", tag: "DK", score: 0 },
+      },
+      winner: "Gen.G",
+      mvp: {
+        player: "Chovy",
+        role: "Mid",
+        kda: "11/1/14",
+        damage_share: "33.2%",
+      },
+      key_stats: {
+        game2_duration: "27:40",
+        gold_diff_at_25: "+7.4k",
+        barons_secured: 2,
+      },
+      sponsor: "HyperPulse Gear",
+      verified_source: "LCK Official Feed v2.4 (Demo)",
+    },
+  },
+  {
+    id: "g2-kc",
+    label: "G2 vs Karmine Corp (LEC Bo3)",
+    summary: "G2 2-1 KC · MVP Caps (13/3/9) · Aegis Peripherals",
+    payload: {
+      league: "LEC Spring",
+      format: "Bo3",
+      teams: {
+        home: { name: "G2 Esports", tag: "G2", score: 2 },
+        away: { name: "Karmine Corp", tag: "KC", score: 1 },
+      },
+      winner: "G2 Esports",
+      mvp: {
+        player: "Caps",
+        role: "Mid",
+        kda: "13/3/9",
+        damage_share: "32.1%",
+      },
+      key_stats: {
+        game3_duration: "32:18",
+        gold_diff_at_25: "+4.3k",
+        barons_secured: 2,
+      },
+      sponsor: "Aegis Peripherals",
+      verified_source: "LEC Official Telemetry v3.1 (Demo)",
+    },
+  },
 ];
 
 export function DemoMatchRunner({
@@ -59,10 +121,12 @@ export function DemoMatchRunner({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useI18n();
+  const [selectedId, setSelectedId] = useState<string>(SAMPLE_MATCHES[0].id);
   const [running, setRunning] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [stageIdx, setStageIdx] = useState(-1);
+  const [steps, setSteps] = useState<ExecutionTraceStep[]>([]);
+  const [traceMode, setTraceMode] = useState<"live" | "fallback">("fallback");
   const [result, setResult] = useState<{
     jobId: string;
     matchId: string;
@@ -71,13 +135,13 @@ export function DemoMatchRunner({
     mode: string;
   } | null>(null);
 
-  const timersRef = useRef<number[]>([]);
   const pollRef = useRef<number | null>(null);
   const timeoutRef = useRef<number | null>(null);
 
+  const selectedPreset =
+    SAMPLE_MATCHES.find((m) => m.id === selectedId) ?? SAMPLE_MATCHES[0];
+
   const clearAllTimers = () => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
     if (pollRef.current !== null) {
       window.clearInterval(pollRef.current);
       pollRef.current = null;
@@ -98,26 +162,36 @@ export function DemoMatchRunner({
     setTimedOut(false);
     setErrorMsg(null);
     setResult(null);
-    setStageIdx(0);
+    setSteps([
+      {
+        id: "intake-request",
+        title: "Sending verified match payload to intake endpoint",
+        layer: "Portal",
+        status: "running",
+        durationMs: 0,
+      },
+    ]);
 
-    // 20-second hard timeout guard so spinner never hangs
     timeoutRef.current = window.setTimeout(() => {
       clearAllTimers();
       setRunning(false);
       setTimedOut(true);
+      setSteps((prev) =>
+        prev.map((s) =>
+          s.status === "running"
+            ? { ...s, status: "failed", durationMs: 20000 }
+            : s,
+        ),
+      );
       toast.error(t.demo.timedOut);
     }, 20000);
-
-    for (let i = 1; i < PIPELINE_STEPS.length; i++) {
-      timersRef.current.push(window.setTimeout(() => setStageIdx(i), i * 240));
-    }
 
     try {
       const res = await fetch("/api/n8n/intake", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          payload: DEMO_PAYLOAD,
+          payload: selectedPreset.payload,
         }),
       });
       const json = (await res.json()) as {
@@ -125,38 +199,37 @@ export function DemoMatchRunner({
         match_id?: string;
         package_id?: string;
         external_id?: string;
-        mode?: string;
+        mode?: "live" | "fallback";
         error?: string;
+        steps?: ExecutionTraceStep[];
         hydratedPackage?: HydratedPackage;
       };
       if (!res.ok) {
         throw new Error(json.error || "Failed to run demo match");
       }
 
+      if (Array.isArray(json.steps)) {
+        setSteps(json.steps);
+      }
+      setTraceMode(json.mode === "live" ? "live" : "fallback");
+
       if (json.mode === "fallback" && json.hydratedPackage) {
+        clearAllTimers();
         recordClientDemoMatch(json.hydratedPackage);
         updateOnboardingState({ demoMatch: true });
-
-        timersRef.current.push(
-          window.setTimeout(() => {
-            clearAllTimers();
-            setStageIdx(PIPELINE_STEPS.length);
-            setResult({
-              jobId: json.job_id ?? "",
-              matchId: json.match_id ?? json.hydratedPackage!.match.id,
-              packageId: json.package_id ?? json.hydratedPackage!.pkg.id,
-              externalId: json.external_id ?? json.hydratedPackage!.match.external_id,
-              mode: "fallback",
-            });
-            setRunning(false);
-            emitStudioRefresh("demo_match_created");
-            toast.success(t.demo.completed);
-          }, 1250)
-        );
+        setResult({
+          jobId: json.job_id ?? "",
+          matchId: json.match_id ?? json.hydratedPackage.match.id,
+          packageId: json.package_id ?? json.hydratedPackage.pkg.id,
+          externalId: json.external_id ?? json.hydratedPackage.match.external_id,
+          mode: "fallback",
+        });
+        setRunning(false);
+        emitStudioRefresh("demo_match_created");
+        toast.success(t.demo.completed);
         return;
       }
 
-      // Live mode: poll GET /api/matches/[id] until package is ready or 20s timeout fires
       const matchId = json.match_id;
       if (matchId) {
         pollRef.current = window.setInterval(async () => {
@@ -171,12 +244,12 @@ export function DemoMatchRunner({
             if (mJson.hydratedPackage) {
               clearAllTimers();
               updateOnboardingState({ demoMatch: true });
-              setStageIdx(PIPELINE_STEPS.length);
               setResult({
                 jobId: json.job_id ?? "",
                 matchId,
                 packageId: mJson.hydratedPackage.pkg.id,
-                externalId: json.external_id ?? mJson.hydratedPackage.match.external_id,
+                externalId:
+                  json.external_id ?? mJson.hydratedPackage.match.external_id,
                 mode: "live",
               });
               setRunning(false);
@@ -184,13 +257,12 @@ export function DemoMatchRunner({
               toast.success(t.demo.completed);
             }
           } catch {
-            // Keep polling until timeout
+            // Keep polling until 20s timeout
           }
         }, 1500);
       } else {
         clearAllTimers();
         updateOnboardingState({ demoMatch: true });
-        setStageIdx(PIPELINE_STEPS.length);
         setResult({
           jobId: json.job_id ?? "",
           matchId: "",
@@ -206,6 +278,13 @@ export function DemoMatchRunner({
       const msg = err instanceof Error ? err.message : "Demo run failed";
       setRunning(false);
       setErrorMsg(msg);
+      setSteps((prev) =>
+        prev.map((s) =>
+          s.status === "running"
+            ? { ...s, status: "failed", evidence: { error: msg } }
+            : s,
+        ),
+      );
       toast.error(msg);
     }
   };
@@ -219,36 +298,50 @@ export function DemoMatchRunner({
         </DialogHeader>
 
         <div className="mt-4 space-y-3">
-          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--elevated)] px-3 py-2 font-mono text-xs text-[var(--text-2)]">
-            T1 (2) vs Hanwha Life (1) · LCK Spring Bo3 · Sponsor: Vortex Energy
+          <div className="space-y-1.5">
+            <label
+              htmlFor="demo-match-preset"
+              className="block text-[12px] font-medium text-[var(--text-2)]"
+            >
+              Sample match payload
+            </label>
+            <select
+              id="demo-match-preset"
+              value={selectedId}
+              disabled={running}
+              onChange={(e) => setSelectedId(e.target.value)}
+              className="flex h-9 w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            >
+              {SAMPLE_MATCHES.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+            <div className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 font-mono text-xs text-[var(--text-2)]">
+              {selectedPreset.summary}
+            </div>
           </div>
 
-          <div className="divide-y divide-[var(--border)] rounded-[10px] border border-[var(--border)] bg-[var(--panel)]">
-            {PIPELINE_STEPS.map((label, idx) => {
-              const done = stageIdx > idx;
-              const active = stageIdx === idx && running;
-              return (
-                <div
-                  key={label}
-                  className="flex items-center justify-between px-3 py-2.5 text-[13px]"
-                >
-                  <span className={done ? "text-[var(--text)]" : "text-[var(--text-2)]"}>
-                    {label}
-                  </span>
-                  {done ? (
-                    <Check className="h-4 w-4 text-[var(--success)]" />
-                  ) : active ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--border-strong)]" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          {steps.length > 0 ? (
+            <ExecutionTrace
+              title={t.trace.title}
+              steps={steps}
+              mode={traceMode}
+              defaultOpen
+              onRetry={() => void runSimulation()}
+              retryLabel={t.common.retry}
+              labels={{
+                liveBadge: t.trace.liveBadge,
+                demoBadge: t.trace.demoBadge,
+                evidence: t.trace.evidence,
+                statusMap: t.trace.statuses,
+              }}
+            />
+          ) : null}
 
           {timedOut || errorMsg ? (
-            <div className="flex items-start justify-between gap-3 rounded-[10px] border border-[var(--danger)]/40 bg-[color-mix(in_srgb,var(--danger)_10%,var(--panel))] p-3.5 text-[13px]">
+            <div className="flex items-start justify-between gap-3 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[13px]">
               <div className="flex items-start gap-2 text-[var(--danger-text)]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{timedOut ? t.demo.timedOut : errorMsg}</span>
@@ -261,37 +354,27 @@ export function DemoMatchRunner({
           ) : null}
 
           {result ? (
-            <div className="rounded-[10px] border border-[var(--border-strong)] bg-[var(--elevated)] p-3.5 text-[13px]">
-              <div className="font-medium text-[var(--success-text)]">
-                {t.demo.completed}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--border-strong)] bg-[var(--elevated)] p-3.5 text-[13px]">
+              <div>
+                <div className="font-medium text-[var(--success-text)]">
+                  {t.demo.completed}
+                </div>
+                <div className="mt-0.5 font-mono text-xs text-[var(--text-3)]">
+                  {result.externalId} · {result.mode}
+                </div>
               </div>
-              <div className="mt-0.5 font-mono text-xs text-[var(--text-3)]">
-                {result.externalId} · {result.mode}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button asChild size="sm">
-                  <Link
-                    href={
-                      result.packageId
-                        ? `/approvals?package=${encodeURIComponent(result.packageId)}`
-                        : "/approvals"
-                    }
-                    onClick={() => onOpenChange(false)}
-                  >
-                    {t.demo.openPkg}
-                  </Link>
-                </Button>
-                {result.matchId ? (
-                  <Button asChild variant="secondary" size="sm">
-                    <Link
-                      href={`/matches/${result.matchId}`}
-                      onClick={() => onOpenChange(false)}
-                    >
-                      {t.demo.openMatch}
-                    </Link>
-                  </Button>
-                ) : null}
-              </div>
+              <Button asChild size="sm">
+                <Link
+                  href={
+                    result.packageId
+                      ? `/approvals?package=${encodeURIComponent(result.packageId)}`
+                      : "/approvals"
+                  }
+                  onClick={() => onOpenChange(false)}
+                >
+                  {t.demo.openPkg}
+                </Link>
+              </Button>
             </div>
           ) : null}
 

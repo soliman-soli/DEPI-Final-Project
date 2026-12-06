@@ -16,10 +16,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn(
-      "fixed inset-0 z-50 bg-black/60 backdrop-blur-xs",
-      className
-    )}
+    className={cn("fixed inset-0 z-50 bg-black/60", className)}
     {...props}
   />
 ));
@@ -34,15 +31,15 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed start-1/2 top-1/2 z-50 w-[92vw] max-w-xl -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2 rounded-[12px] border border-[var(--border-strong)] bg-[var(--panel)] p-6 text-[var(--text)] shadow-xl focus:outline-none max-h-[88vh] overflow-y-auto",
-        className
+        "fixed start-1/2 top-1/2 z-50 w-[92vw] max-w-xl -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2 rounded-[8px] border border-[var(--border-strong)] bg-[var(--panel)] p-6 text-[var(--text)] focus:outline-none max-h-[88vh] overflow-y-auto",
+        className,
       )}
       {...props}
     >
       {children}
       <DialogPrimitive.Close
         aria-label="Close"
-        className="absolute end-4 top-4 rounded-[8px] p-1 text-[var(--muted)] hover:bg-[color-mix(in_srgb,var(--border)_45%,transparent)] hover:text-[var(--text)] cursor-pointer"
+        className="absolute end-4 top-4 rounded-[6px] p-1 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--text)] cursor-pointer"
       >
         <X className="h-4 w-4" />
       </DialogPrimitive.Close>

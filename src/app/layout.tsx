@@ -1,38 +1,38 @@
 import type { Metadata } from "next";
 import {
+  IBM_Plex_Mono,
+  IBM_Plex_Sans,
   IBM_Plex_Sans_Arabic,
-  Inter,
-  JetBrains_Mono,
 } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { PortalShell } from "@/components/layout/portal-shell";
 
-const inter = Inter({
+const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-sans",
   display: "swap",
 });
 
-const ibmArabic = IBM_Plex_Sans_Arabic({
+const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-arabic",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-plex-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Match-Day Studio Portal | Esports Content & Sponsor Compliance",
   description:
-    "n8n-powered esports media studio with bilingual EN/AR-EG generation, Sponsor Playbook RAG, fact-grounded stat tracing, and mandatory human approval.",
+    "Operations portal for an n8n match-day content pipeline: bilingual EN/AR-EG drafts, Sponsor Playbook RAG checks, stat grounding, and mandatory human approval.",
 };
 
 export default function RootLayout({
@@ -45,7 +45,7 @@ export default function RootLayout({
       lang="en"
       dir="ltr"
       suppressHydrationWarning
-      className={`${inter.variable} ${ibmArabic.variable} ${jetbrainsMono.variable}`}
+      className={`${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`}
     >
       <body className="min-h-screen bg-[var(--canvas)] text-[var(--text)] antialiased">
         <Providers>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Send, Sparkles, X } from "lucide-react";
+import { MessageSquare, Send, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import {
@@ -56,17 +56,17 @@ export function AssistantButton() {
           (p) =>
             p.pkg.status === "changes_requested" ||
             p.pkg.status === "rejected" ||
-            (p.compliance && !p.compliance.passed)
+            (p.compliance && !p.compliance.passed),
         );
         const blockEvent = logs.find(
           (l) =>
             l.action.includes("blocked") ||
             l.action.includes("rejected") ||
-            l.action.includes("changes_requested")
+            l.action.includes("changes_requested"),
         );
         if (flagged) {
           setAnswer(
-            `${flagged.match.external_id} (${flagged.pkg.status}): ${flagged.compliance?.notes ?? "Missing required sponsor disclaimer."}`
+            `${flagged.match.external_id} (${flagged.pkg.status}): ${flagged.compliance?.notes ?? "Missing required sponsor disclaimer."}`,
           );
         } else if (blockEvent) {
           setAnswer(`${blockEvent.actor} recorded ${blockEvent.action}.`);
@@ -79,15 +79,15 @@ export function AssistantButton() {
         lower.includes("ادعاء")
       ) {
         const unsupported = pkgs.flatMap((p) =>
-          p.claims.filter((c) => !c.verified)
+          p.claims.filter((c) => !c.verified),
         );
         if (unsupported.length === 0) {
           setAnswer(
-            `All ${pkgs.reduce((acc, p) => acc + p.claims.length, 0)} claims across ${pkgs.length} packages map to verified payload source paths.`
+            `All ${pkgs.reduce((acc, p) => acc + p.claims.length, 0)} claims across ${pkgs.length} packages map to verified payload source paths.`,
           );
         } else {
           setAnswer(
-            unsupported.map((c) => `${c.claim} (${c.source_path})`).join("; ")
+            unsupported.map((c) => `${c.claim} (${c.source_path})`).join("; "),
           );
         }
       } else if (
@@ -100,18 +100,18 @@ export function AssistantButton() {
             .filter((a) => a.decision === "approved")
             .map(
               (a) =>
-                `${p.match.external_id}: ${a.reviewer_name} (${new Date(a.decided_at).toLocaleDateString()})`
-            )
+                `${p.match.external_id}: ${a.reviewer_name} (${new Date(a.decided_at).toLocaleDateString()})`,
+            ),
         );
         setAnswer(
           approved.length > 0
             ? approved.join(" · ")
-            : "No approved packages recorded yet."
+            : "No approved packages recorded yet.",
         );
       } else {
         const passed = pkgs.filter((p) => p.compliance?.passed).length;
         setAnswer(
-          `${pkgs.length} packages tracked · ${passed} passed compliance · ${logs.length} audit log entries.`
+          `${pkgs.length} packages tracked · ${passed} passed compliance · ${logs.length} audit log entries.`,
         );
       }
     } catch {
@@ -128,11 +128,11 @@ export function AssistantButton() {
       <AnimatePresence>
         {open ? (
           <motion.div
-            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-            animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-            transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
-            className="w-[min(92vw,360px)] rounded-[12px] border border-[var(--border-strong)] bg-[var(--panel)] p-4 shadow-lg"
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            transition={{ duration: 0.14 }}
+            className="w-[min(92vw,360px)] rounded-[8px] border border-[var(--border-strong)] bg-[var(--panel)] p-4"
           >
             <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div>
@@ -159,7 +159,7 @@ export function AssistantButton() {
                   key={q}
                   type="button"
                   onClick={() => void runQuery(q)}
-                  className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--elevated)] px-3 py-2 text-start text-[12px] font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--text)] cursor-pointer"
+                  className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--elevated)] px-3 py-2 text-start text-[12px] font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--text)] cursor-pointer"
                 >
                   {q}
                 </button>
@@ -167,8 +167,8 @@ export function AssistantButton() {
             </div>
 
             {lastQuery ? (
-              <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-[12px] leading-relaxed text-[var(--text)]">
-                <div className="mb-1 font-medium text-[var(--primary)]">
+              <div className="mt-3 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-[12px] leading-relaxed text-[var(--text)]">
+                <div className="mb-1 font-medium text-[var(--accent)]">
                   {lastQuery}
                 </div>
                 <div className="text-[var(--text-2)]">
@@ -209,9 +209,9 @@ export function AssistantButton() {
         onClick={() => setOpen((prev) => !prev)}
         aria-label={t.assistant.title}
         title={t.assistant.title}
-        className="h-10 w-10 rounded-full shadow-sm"
+        className="h-9 w-9 rounded-[8px]"
       >
-        <Sparkles className="h-4 w-4 text-[var(--primary)]" />
+        <MessageSquare className="h-4 w-4 text-[var(--accent)]" />
       </Button>
     </div>
   );

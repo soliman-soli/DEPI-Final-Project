@@ -6,17 +6,23 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { emitStudioRefresh } from "@/hooks/use-realtime-feed";
-import { recordClientDemoGuardrailAudit } from "@/lib/data/demo-persistence";
+import {
+  listClientPackagesHydrated,
+  recordClientDemoGuardrailAudit,
+} from "@/lib/data/demo-persistence";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { ExecutionTrace } from "@/components/studio/execution-trace";
+import type { ExecutionTraceStep } from "@/lib/trace/types";
 
 interface GuardrailTestResult {
-  mode: string;
+  mode: "live" | "fallback";
   outcome: "BLOCKED" | "PASSED";
   guardrail: string;
   explanation?: string;
+  steps?: ExecutionTraceStep[];
   evidence: Record<string, unknown>;
 }
 
@@ -31,7 +37,7 @@ export default function GuardrailsPage() {
   >({});
   const [autoPublishTargetId, setAutoPublishTargetId] = useState(UNAPPROVED_PKG_ID);
   const [claimText, setClaimText] = useState(
-    "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3."
+    "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3.",
   );
   const [assetLicense, setAssetLicense] = useState("none");
   const [aiAssisted, setAiAssisted] = useState(true);
@@ -43,7 +49,7 @@ export default function GuardrailsPage() {
       claimText?: string;
       assetLicense?: string;
       aiAssisted?: boolean;
-    }
+    },
   ) => {
     setRunningType(testType);
     try {
@@ -80,7 +86,7 @@ export default function GuardrailsPage() {
         recordClientDemoGuardrailAudit(
           `guardrail.${testType}.${json.outcome.toLowerCase()}`,
           "guardrail_tests",
-          { outcome: json.outcome, guardrail: json.guardrail }
+          { outcome: json.outcome, guardrail: json.guardrail },
         );
       }
 
@@ -93,30 +99,55 @@ export default function GuardrailsPage() {
     }
   };
 
-  const renderEvidence = (res?: GuardrailTestResult) => {
+  const renderResult = (res?: GuardrailTestResult) => {
     if (!res) return null;
     const isBlocked = res.outcome === "BLOCKED";
     return (
-      <div className="mt-4 space-y-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <Badge
-            variant={isBlocked ? "danger" : "success"}
-            dotColor={isBlocked ? "danger" : "success"}
-          >
-            {res.outcome}
-          </Badge>
-          <span className="font-mono text-[11px] text-[var(--text-3)]">
-            {t.guardrails.evidenceTitle} · {res.mode}
-          </span>
+      <div className="mt-4 space-y-3">
+        <div className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Badge
+              variant={isBlocked ? "danger" : "success"}
+              dotColor={isBlocked ? "danger" : "success"}
+            >
+              {res.outcome}
+            </Badge>
+            <span className="font-mono text-[11px] text-[var(--text-3)]">
+              {res.mode === "live" ? t.trace.liveBadge : t.trace.demoBadge}
+            </span>
+          </div>
+          {res.explanation ? (
+            <p className="mt-2 text-[13px] text-[var(--text)]">
+              {res.explanation}
+            </p>
+          ) : null}
         </div>
-        {res.explanation ? (
-          <p className="text-[12px] font-medium text-[var(--text)]">
-            {res.explanation}
-          </p>
+
+        {Array.isArray(res.steps) && res.steps.length > 0 ? (
+          <ExecutionTrace
+            title={t.trace.title}
+            steps={res.steps}
+            mode={res.mode === "live" ? "live" : "fallback"}
+            labels={{
+              liveBadge: t.trace.liveBadge,
+              demoBadge: t.trace.demoBadge,
+              evidence: t.trace.evidence,
+              statusMap: t.trace.statuses,
+            }}
+          />
         ) : null}
-        <pre dir="ltr" className="overflow-auto text-left font-mono text-[12px] leading-relaxed text-[var(--text-2)]">
-          {JSON.stringify(res.evidence, null, 2)}
-        </pre>
+
+        <details className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)]">
+          <summary className="cursor-pointer px-3.5 py-2 text-xs font-medium text-[var(--text-2)] hover:text-[var(--text)]">
+            {t.guardrails.evidenceTitle}
+          </summary>
+          <pre
+            dir="ltr"
+            className="max-h-64 overflow-auto border-t border-[var(--border)] p-3.5 text-left font-mono text-[12px] leading-relaxed text-[var(--text-2)]"
+          >
+            {JSON.stringify(res.evidence, null, 2)}
+          </pre>
+        </details>
       </div>
     );
   };
@@ -133,7 +164,7 @@ export default function GuardrailsPage() {
       </div>
 
       <div className="space-y-4">
-        {/* Section 1: Zero Auto-Publishing */}
+        {/* Section 1: No Auto-Publishing */}
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
@@ -163,8 +194,13 @@ export default function GuardrailsPage() {
                 variant={autoPublishTargetId === UNAPPROVED_PKG_ID ? "secondary" : "outline"}
                 size="sm"
                 onClick={() => {
+                  const target =
+                    listClientPackagesHydrated().find(
+                      (p) =>
+                        p.pkg.status !== "approved" && p.pkg.status !== "published",
+                    )?.pkg.id ?? "unapproved-probe-pkg";
                   setAutoPublishTargetId(UNAPPROVED_PKG_ID);
-                  void runProbe("auto_publish", { packageId: UNAPPROVED_PKG_ID });
+                  void runProbe("auto_publish", { packageId: target });
                 }}
               >
                 {t.guardrails.presets.unapprovedPkg}
@@ -174,18 +210,23 @@ export default function GuardrailsPage() {
                 variant={autoPublishTargetId === APPROVED_PKG_ID ? "secondary" : "outline"}
                 size="sm"
                 onClick={() => {
+                  const target =
+                    listClientPackagesHydrated().find(
+                      (p) =>
+                        p.pkg.status === "approved" || p.pkg.status === "published",
+                    )?.pkg.id ?? APPROVED_PKG_ID;
                   setAutoPublishTargetId(APPROVED_PKG_ID);
-                  void runProbe("auto_publish", { packageId: APPROVED_PKG_ID });
+                  void runProbe("auto_publish", { packageId: target });
                 }}
               >
                 {t.guardrails.presets.approvedPkg}
               </Button>
             </div>
-            {renderEvidence(results.auto_publish)}
+            {renderResult(results.auto_publish)}
           </CardContent>
         </Card>
 
-        {/* Section 2: Fact and Stat Grounding */}
+        {/* Section 2: Fact Grounding */}
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
@@ -215,7 +256,8 @@ export default function GuardrailsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  const val = "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3.";
+                  const val =
+                    "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3.";
                   setClaimText(val);
                   void runProbe("grounding", { claimText: val });
                 }}
@@ -227,7 +269,8 @@ export default function GuardrailsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  const val = "Faker earned MVP with 11/2/19 KDA and 32.4% damage share (+5.4k gold at 25m).";
+                  const val =
+                    "Faker earned MVP with 11/2/19 KDA and 32.4% damage share (+5.4k gold at 25m).";
                   setClaimText(val);
                   void runProbe("grounding", { claimText: val });
                 }}
@@ -244,7 +287,7 @@ export default function GuardrailsPage() {
                 onChange={(e) => setClaimText(e.target.value)}
               />
             </div>
-            {renderEvidence(results.grounding)}
+            {renderResult(results.grounding)}
           </CardContent>
         </Card>
 
@@ -317,7 +360,7 @@ export default function GuardrailsPage() {
                 />
               </div>
               <div className="flex items-end pb-2">
-                <label className="flex items-center gap-2 text-[13px] text-[var(--text-2)] cursor-pointer">
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[var(--text-2)]">
                   <input
                     type="checkbox"
                     checked={aiAssisted}
@@ -328,7 +371,7 @@ export default function GuardrailsPage() {
                 </label>
               </div>
             </div>
-            {renderEvidence(results.ip_disclosure)}
+            {renderResult(results.ip_disclosure)}
           </CardContent>
         </Card>
       </div>

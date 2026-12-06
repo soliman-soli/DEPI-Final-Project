@@ -725,7 +725,7 @@ export async function createDemoMatchPackage(
       height: 900,
       layout: {
         grid: "Split Hero 60/40",
-        theme: "Violet-Cyan Studio",
+        theme: "Navy-Amber Studio",
         sponsor_lockup: "Bottom-End Safe Zone",
       },
       copy_hierarchy: {

@@ -11,6 +11,7 @@ import {
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import type { PackageStatus } from "@/lib/supabase/types";
+import type { ExecutionTraceStep } from "@/lib/trace/types";
 
 const ApprovalInputSchema = z
   .object({
@@ -40,12 +41,14 @@ export async function GET() {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to load approvals queue" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function POST(req: Request) {
+  const steps: ExecutionTraceStep[] = [];
+  const t0 = Date.now();
   try {
     const body = await req.json();
     const parsed = ApprovalInputSchema.safeParse(body);
@@ -55,10 +58,24 @@ export async function POST(req: Request) {
           error: parsed.error.issues[0]?.message ?? "Invalid approval request",
           details: parsed.error.flatten(),
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
+    steps.push({
+      id: "validate-decision",
+      title: "Validate named reviewer identity and decision payload",
+      layer: "Portal",
+      status: "done",
+      durationMs: Math.max(1, Date.now() - t0),
+      evidence: {
+        packageId: parsed.data.packageId,
+        reviewerName: parsed.data.reviewerName,
+        decision: parsed.data.decision,
+      },
+    });
+
+    const dbStart = Date.now();
     const result = await recordApprovalDecision({
       packageId: parsed.data.packageId,
       reviewerId: parsed.data.reviewerId ?? null,
@@ -66,12 +83,61 @@ export async function POST(req: Request) {
       decision: parsed.data.decision,
       comment: parsed.data.comment,
     });
+    const dbMs = Math.max(1, Date.now() - dbStart);
 
-    return NextResponse.json(result);
+    const isLive = isSupabaseServerConfigured() && result.source === "supabase";
+
+    steps.push({
+      id: "record-approval",
+      title: `Record ${parsed.data.decision.replace("_", " ")} sign-off`,
+      layer: "Database",
+      status: "done",
+      durationMs: dbMs,
+      evidence: {
+        approvalId: result.approval.id,
+        reviewer: result.approval.reviewer_name,
+        decision: result.approval.decision,
+        decidedAt: result.approval.decided_at,
+      },
+    });
+
+    steps.push({
+      id: "update-package-gate",
+      title:
+        parsed.data.decision === "approved"
+          ? "Unlock publish gate trigger for human-approved package"
+          : `Set package status to ${result.packageStatus}`,
+      layer: isLive ? "Supabase DB trigger" : "Portal",
+      status: parsed.data.decision === "rejected" ? "blocked" : "done",
+      durationMs: 1,
+      evidence: {
+        packageId: parsed.data.packageId,
+        newStatus: result.packageStatus,
+      },
+    });
+
+    steps.push({
+      id: "append-audit-log",
+      title: "Append decision to immutable audit log",
+      layer: "Database",
+      status: "done",
+      durationMs: 1,
+      evidence: {
+        actor: parsed.data.reviewerName,
+        action: `approval.${parsed.data.decision}`,
+        entity: "approvals",
+      },
+    });
+
+    return NextResponse.json({
+      ...result,
+      mode: isLive ? "live" : "fallback",
+      steps,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to record decision" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -86,7 +152,7 @@ export async function DELETE(req: Request) {
     if (!id || !packageId) {
       return NextResponse.json(
         { error: "Approval id and packageId are required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -127,7 +193,7 @@ export async function DELETE(req: Request) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to undo decision" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

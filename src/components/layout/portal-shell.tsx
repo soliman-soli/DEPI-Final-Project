@@ -186,10 +186,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   if (isMarketing) {
     return (
       <div className="min-h-screen bg-[var(--canvas)] text-[var(--text)]">
-        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--panel)]/85 backdrop-blur-md">
+        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--panel)]">
           <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-white">
+              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-[var(--primary-text)]">
                 MD
               </div>
               <span className="text-[14px] font-semibold tracking-tight text-[var(--text)]">
@@ -276,7 +276,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           onClick={() => isDrawer && setMobileOpen(false)}
           className="flex min-w-0 items-center gap-2.5 px-1"
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-white">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-[var(--primary-text)]">
             MD
           </div>
           {!collapsed || isDrawer ? (
@@ -442,7 +442,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar (56px, sticky, hairline border) */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--panel)]/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
               variant="ghost"

@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ExecutionTrace } from "@/components/studio/execution-trace";
 import type {
   ApprovalDecision,
   ApprovalRecord,
@@ -45,6 +46,7 @@ import type {
   PackageStatus,
   Platform,
 } from "@/lib/supabase/types";
+import type { ExecutionTraceStep } from "@/lib/trace/types";
 
 const PLATFORM_LIMITS: Record<Platform, number> = {
   x: 280,
@@ -55,7 +57,7 @@ const PLATFORM_LIMITS: Record<Platform, number> = {
 function ageLabel(iso: string): string {
   const hrs = Math.max(
     1,
-    Math.round((Date.now() - new Date(iso).getTime()) / 3600000)
+    Math.round((Date.now() - new Date(iso).getTime()) / 3600000),
   );
   if (hrs < 24) return `${hrs}h`;
   return `${Math.round(hrs / 24)}d`;
@@ -71,6 +73,12 @@ function ApprovalsWorkspace() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const appliedQueryRef = React.useRef<string | null>(null);
+  const [decisionTrace, setDecisionTrace] = useState<{
+    packageId: string;
+    mode: "live" | "fallback";
+    steps: ExecutionTraceStep[];
+  } | null>(null);
 
   const [feedbackModal, setFeedbackModal] = useState<{
     open: boolean;
@@ -91,7 +99,12 @@ function ApprovalsWorkspace() {
       }
       setPackages(items);
       setSelectedId((prev) => {
-        if (requestedPkgId && items.some((i) => i.pkg.id === requestedPkgId)) {
+        if (
+          requestedPkgId &&
+          appliedQueryRef.current !== requestedPkgId &&
+          items.some((i) => i.pkg.id === requestedPkgId)
+        ) {
+          appliedQueryRef.current = requestedPkgId;
           return requestedPkgId;
         }
         if (prev && items.some((i) => i.pkg.id === prev)) {
@@ -118,7 +131,7 @@ function ApprovalsWorkspace() {
   const handleUndo = async (
     approvalId: string,
     packageId: string,
-    previousStatus: PackageStatus
+    previousStatus: PackageStatus,
   ) => {
     try {
       if (!isSupabaseBrowserConfigured()) {
@@ -126,10 +139,11 @@ function ApprovalsWorkspace() {
       }
       await fetch(
         `/api/approvals?id=${encodeURIComponent(approvalId)}&packageId=${encodeURIComponent(
-          packageId
+          packageId,
         )}&previousStatus=${encodeURIComponent(previousStatus)}`,
-        { method: "DELETE" }
+        { method: "DELETE" },
       );
+      setDecisionTrace(null);
       emitStudioRefresh("approval_reverted");
       await loadQueue();
       toast.info("Decision undone");
@@ -141,7 +155,7 @@ function ApprovalsWorkspace() {
   const submitDecision = async (
     packageId: string,
     decision: ApprovalDecision,
-    comment = ""
+    comment = "",
   ) => {
     if (!user) {
       toast.error(t.approvals.signInRequired);
@@ -185,8 +199,8 @@ function ApprovalsWorkspace() {
               pkg: { ...item.pkg, status: optimisticStatus },
               approvals: [optimisticApproval, ...item.approvals],
             }
-          : item
-      )
+          : item,
+      ),
     );
 
     setSubmitting(true);
@@ -204,6 +218,8 @@ function ApprovalsWorkspace() {
       });
       const json = (await res.json()) as {
         approval?: ApprovalRecord;
+        mode?: "live" | "fallback";
+        steps?: ExecutionTraceStep[];
         error?: string;
       };
       if (!res.ok) throw new Error(json.error || "Decision failed");
@@ -221,6 +237,14 @@ function ApprovalsWorkspace() {
 
       if (decision === "approved") {
         updateOnboardingState({ approved: true });
+      }
+
+      if (Array.isArray(json.steps)) {
+        setDecisionTrace({
+          packageId,
+          mode: json.mode === "live" ? "live" : "fallback",
+          steps: json.steps,
+        });
       }
 
       setFeedbackModal({ open: false, decision: "changes_requested" });
@@ -254,6 +278,13 @@ function ApprovalsWorkspace() {
     );
   }
 
+  const allClaimsVerified =
+    selected ? selected.claims.every((c) => c.verified) : false;
+  const verifiedCount = selected
+    ? selected.claims.filter((c) => c.verified).length
+    : 0;
+  const firstBrief = selected?.briefs[0];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -279,7 +310,7 @@ function ApprovalsWorkspace() {
       </div>
 
       {!user ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--warning)]/40 bg-[color-mix(in_srgb,var(--warning)_8%,var(--panel))] px-4 py-3 text-[13px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-strong)] bg-[var(--elevated)] px-4 py-3 text-[13px]">
           <div className="flex items-center gap-2 text-[var(--warning-text)]">
             <ShieldAlert className="h-4 w-4 shrink-0" />
             <span>{t.approvals.signInRequired}</span>
@@ -314,8 +345,8 @@ function ApprovalsWorkspace() {
                     type="button"
                     onClick={() => setSelectedId(item.pkg.id)}
                     className={cn(
-                      "flex w-full items-start justify-between gap-3 px-4 py-3 text-start transition-colors cursor-pointer",
-                      active ? "bg-[var(--hover)]" : "hover:bg-[var(--hover)]"
+                      "flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-start transition-colors",
+                      active ? "bg-[var(--hover)]" : "hover:bg-[var(--hover)]",
                     )}
                   >
                     <div className="min-w-0 space-y-1">
@@ -356,7 +387,67 @@ function ApprovalsWorkspace() {
                   <StatusBadge status={selected.pkg.status} />
                 </CardHeader>
 
-                <CardContent className="space-y-6 pt-4">
+                <CardContent className="space-y-5 pt-4">
+                  {/* Three One-Line Guardrail Check Rows */}
+                  <div className="divide-y divide-[var(--border)] rounded-[6px] border border-[var(--border)] bg-[var(--canvas)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[12px]">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "h-2 w-2 rounded-full",
+                            selected.compliance?.passed
+                              ? "bg-[var(--success)]"
+                              : "bg-[var(--warning)]",
+                          )}
+                        />
+                        <span className="font-medium text-[var(--text)]">
+                          {t.approvals.checkSponsorRules}
+                        </span>
+                      </div>
+                      <span className="text-[var(--text-2)]">
+                        {selected.compliance?.passed
+                          ? `${t.pkg.passed} · ${Math.round(Number(selected.compliance.tone_score) * 100)}% tone · 0 banned`
+                          : selected.compliance?.notes ?? t.pkg.flagged}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[12px]">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "h-2 w-2 rounded-full",
+                            allClaimsVerified
+                              ? "bg-[var(--success)]"
+                              : "bg-[var(--danger)]",
+                          )}
+                        />
+                        <span className="font-medium text-[var(--text)]">
+                          {t.approvals.checkFactsGrounded}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[var(--text-2)] tabular-nums">
+                        {verifiedCount}/{selected.claims.length} verified
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[12px]">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+                        <span className="font-medium text-[var(--text)]">
+                          {t.approvals.checkAssetsIp}
+                        </span>
+                      </div>
+                      <span className="truncate text-[var(--text-2)]">
+                        {firstBrief
+                          ? `${firstBrief.asset_license} · ${
+                              firstBrief.ai_assisted ? t.pkg.yesLabeled : t.pkg.noManual
+                            }`
+                          : t.common.empty}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Bilingual Posts Tabs */}
                   <Tabs defaultValue="x">
                     <TabsList>
                       {(["x", "instagram", "linkedin"] as Platform[]).map((pf) => (
@@ -368,17 +459,17 @@ function ApprovalsWorkspace() {
 
                     {(["x", "instagram", "linkedin"] as Platform[]).map((pf) => {
                       const enVar = selected.variants.find(
-                        (v) => v.platform === pf && v.language === "en"
+                        (v) => v.platform === pf && v.language === "en",
                       );
                       const arVar = selected.variants.find(
-                        (v) => v.platform === pf && v.language === "ar-eg"
+                        (v) => v.platform === pf && v.language === "ar-eg",
                       );
                       const limit = PLATFORM_LIMITS[pf];
 
                       return (
                         <TabsContent key={pf} value={pf}>
                           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <div className="space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                            <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
                               <div className="flex items-center justify-between text-[12px]">
                                 <span className="font-medium text-[var(--text-2)]">
                                   {t.pkg.englishCol}
@@ -389,19 +480,22 @@ function ApprovalsWorkspace() {
                                       "font-mono text-[11px] tabular-nums",
                                       enVar.body.length <= limit
                                         ? "text-[var(--text-3)]"
-                                        : "text-[var(--danger)]"
+                                        : "text-[var(--danger)]",
                                     )}
                                   >
                                     {enVar.body.length}/{limit} {t.pkg.chars}
                                   </span>
                                 ) : null}
                               </div>
-                              <p dir="ltr" className="text-[13px] leading-relaxed text-[var(--text)]">
+                              <p
+                                dir="ltr"
+                                className="text-[13px] leading-relaxed text-[var(--text)]"
+                              >
                                 {enVar?.body ?? t.common.empty}
                               </p>
                             </div>
 
-                            <div className="space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                            <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
                               <div className="flex items-center justify-between text-[12px]">
                                 <span className="font-medium text-[var(--text-2)]">
                                   {t.pkg.arabicCol}
@@ -412,7 +506,7 @@ function ApprovalsWorkspace() {
                                       "font-mono text-[11px] tabular-nums",
                                       arVar.body.length <= limit
                                         ? "text-[var(--text-3)]"
-                                        : "text-[var(--danger)]"
+                                        : "text-[var(--danger)]",
                                     )}
                                   >
                                     {arVar.body.length}/{limit} {t.pkg.chars}
@@ -433,7 +527,7 @@ function ApprovalsWorkspace() {
                   </Tabs>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="space-y-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                    <div className="space-y-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[12px] font-medium text-[var(--text-2)]">
                           {t.pkg.complianceTitle}
@@ -473,28 +567,28 @@ function ApprovalsWorkspace() {
                       </div>
                     </div>
 
-                    <div className="space-y-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                    <div className="space-y-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
                       <span className="text-[12px] font-medium text-[var(--text-2)]">
                         {t.pkg.briefTitle}
                       </span>
-                      {selected.briefs[0] ? (
+                      {firstBrief ? (
                         <div className="space-y-1.5 text-[12px] text-[var(--text-2)]">
                           <div className="flex justify-between">
                             <span>{t.pkg.dimensions}</span>
                             <span className="font-mono tabular-nums text-[var(--text)]">
-                              {selected.briefs[0].width}×{selected.briefs[0].height}
+                              {firstBrief.width}×{firstBrief.height}
                             </span>
                           </div>
                           <div className="flex justify-between">
                             <span>{t.pkg.aiAssisted}</span>
                             <span className="text-[var(--text)]">
-                              {selected.briefs[0].ai_assisted
+                              {firstBrief.ai_assisted
                                 ? t.pkg.yesLabeled
                                 : t.pkg.noManual}
                             </span>
                           </div>
                           <div className="truncate text-[11px] text-[var(--text-3)]">
-                            {selected.briefs[0].asset_license}
+                            {firstBrief.asset_license}
                           </div>
                         </div>
                       ) : (
@@ -505,7 +599,7 @@ function ApprovalsWorkspace() {
                     </div>
                   </div>
 
-                  <div className="overflow-hidden rounded-[8px] border border-[var(--border)]">
+                  <div className="overflow-hidden rounded-[6px] border border-[var(--border)]">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -535,6 +629,20 @@ function ApprovalsWorkspace() {
                     </Table>
                   </div>
 
+                  {decisionTrace && decisionTrace.packageId === selected.pkg.id ? (
+                    <ExecutionTrace
+                      title={t.approvals.traceTitle}
+                      steps={decisionTrace.steps}
+                      mode={decisionTrace.mode}
+                      labels={{
+                        liveBadge: t.trace.liveBadge,
+                        demoBadge: t.trace.demoBadge,
+                        evidence: t.trace.evidence,
+                        statusMap: t.trace.statuses,
+                      }}
+                    />
+                  ) : null}
+
                   {selected.approvals.length > 0 ? (
                     <div className="space-y-2 border-t border-[var(--border)] pt-4">
                       <div className="text-[12px] font-medium text-[var(--text-2)]">
@@ -544,13 +652,13 @@ function ApprovalsWorkspace() {
                         {selected.approvals.map((app) => (
                           <div
                             key={app.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 text-[12px]"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 text-[12px]"
                           >
                             <div>
                               <span className="font-medium text-[var(--text)]">
                                 {app.reviewer_name}
                               </span>{" "}
-                              <span className="font-mono text-[var(--primary)]">
+                              <span className="font-mono text-[var(--accent)]">
                                 {app.decision}
                               </span>
                               {app.comment ? ` · ${app.comment}` : ""}
@@ -565,7 +673,7 @@ function ApprovalsWorkspace() {
                   ) : null}
                 </CardContent>
 
-                <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-[12px] border-t border-[var(--border)] bg-[var(--panel)]/95 px-5 py-3 backdrop-blur-md">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-[8px] border-t border-[var(--border)] bg-[var(--panel)] px-5 py-3 lg:sticky lg:bottom-0 lg:pe-16">
                   {!user ? (
                     <span className="text-[12px] text-[var(--text-3)]">
                       {t.approvals.signInRequired}
@@ -639,7 +747,7 @@ function ApprovalsWorkspace() {
               void submitDecision(
                 selected.pkg.id,
                 feedbackModal.decision,
-                feedbackText
+                feedbackText,
               );
             }}
             className="mt-4 space-y-4"

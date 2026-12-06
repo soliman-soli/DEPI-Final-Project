@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { BookOpen, FileUp, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { BookOpen, FileText, FileUp, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -26,7 +26,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ExecutionTrace } from "@/components/studio/execution-trace";
 import type { PlaybookChunkRecord, SponsorRecord } from "@/lib/supabase/types";
+import type { ExecutionTraceStep } from "@/lib/trace/types";
 
 function createSamplePlaybookFile(): File {
   const bodyText =
@@ -48,6 +50,10 @@ export default function PlaybookPage() {
   const [targetSponsorId, setTargetSponsorId] = useState<string>("none");
   const [ingesting, setIngesting] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [ingestTrace, setIngestTrace] = useState<{
+    mode: "live" | "fallback";
+    steps: ExecutionTraceStep[];
+  } | null>(null);
 
   const [sponsorName, setSponsorName] = useState("");
   const [requiredTags, setRequiredTags] = useState("");
@@ -95,7 +101,7 @@ export default function PlaybookPage() {
       }
       const res = await fetch(
         `/api/playbook/search?q=${encodeURIComponent(searchQuery)}`,
-        { cache: "no-store" }
+        { cache: "no-store" },
       );
       const json = await res.json();
       setChunks(json.items ?? []);
@@ -133,8 +139,10 @@ export default function PlaybookPage() {
         body: fd,
       });
       const json = (await res.json()) as {
+        mode?: "live" | "fallback";
         chunks_added?: number;
         chunks?: PlaybookChunkRecord[];
+        steps?: ExecutionTraceStep[];
         error?: string;
       };
       if (!res.ok) throw new Error(json.error || "Ingestion failed");
@@ -142,6 +150,13 @@ export default function PlaybookPage() {
       setProgress(100);
       if (!isSupabaseBrowserConfigured() && json.chunks) {
         addClientDemoChunks(json.chunks, fileToUpload.name);
+      }
+
+      if (Array.isArray(json.steps)) {
+        setIngestTrace({
+          mode: json.mode === "live" ? "live" : "fallback",
+          steps: json.steps,
+        });
       }
 
       toast.success(`Ingested ${json.chunks_added ?? 0} chunks from ${fileToUpload.name}`);
@@ -231,6 +246,7 @@ export default function PlaybookPage() {
 
   return (
     <div className="space-y-6">
+      {/* 1. Purpose Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
@@ -245,6 +261,7 @@ export default function PlaybookPage() {
         </Badge>
       </div>
 
+      {/* 2. Upload PDF + Search Indexed Rules */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
@@ -259,11 +276,11 @@ export default function PlaybookPage() {
               disabled={ingesting}
               onClick={() => void handleUseSamplePlaybook()}
             >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <FileText className="h-3.5 w-3.5 text-[var(--accent)]" />
               <span>{t.playbook.useSampleBtn}</span>
             </Button>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <form onSubmit={handleIngest} className="space-y-3.5">
               <div>
                 <label className="mb-1.5 block text-[12px] font-medium text-[var(--text-2)]">
@@ -272,7 +289,7 @@ export default function PlaybookPage() {
                 <select
                   value={targetSponsorId}
                   onChange={(e) => setTargetSponsorId(e.target.value)}
-                  className="flex h-9 w-full rounded-[8px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)]"
+                  className="flex h-9 w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)]"
                 >
                   <option value="none">General playbook</option>
                   {sponsors.map((s) => (
@@ -283,7 +300,7 @@ export default function PlaybookPage() {
                 </select>
               </div>
 
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--canvas)] px-4 py-6 text-center transition-colors hover:bg-[var(--hover)]">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[6px] border border-dashed border-[var(--border-strong)] bg-[var(--canvas)] px-4 py-6 text-center transition-colors hover:bg-[var(--hover)]">
                 <FileUp className="h-4 w-4 text-[var(--text-3)]" />
                 <span className="text-[13px] text-[var(--text-2)]">
                   {selectedFile
@@ -311,6 +328,20 @@ export default function PlaybookPage() {
                 {ingesting ? t.common.loading : t.playbook.ingestBtn}
               </Button>
             </form>
+
+            {ingestTrace ? (
+              <ExecutionTrace
+                title={t.trace.title}
+                steps={ingestTrace.steps}
+                mode={ingestTrace.mode}
+                labels={{
+                  liveBadge: t.trace.liveBadge,
+                  demoBadge: t.trace.demoBadge,
+                  evidence: t.trace.evidence,
+                  statusMap: t.trace.statuses,
+                }}
+              />
+            ) : null}
           </CardContent>
         </Card>
 
@@ -337,11 +368,11 @@ export default function PlaybookPage() {
                 message={t.common.empty}
               />
             ) : (
-              <div className="max-h-72 space-y-2 overflow-y-auto">
+              <div className="max-h-80 space-y-2 overflow-y-auto">
                 {chunks.map((chunk) => (
                   <div
                     key={chunk.id}
-                    className="space-y-1 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3"
+                    className="space-y-1 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3"
                   >
                     <div className="flex items-center justify-between font-mono text-[11px] text-[var(--text-3)]">
                       <span>Page {chunk.source_page}</span>
@@ -362,7 +393,7 @@ export default function PlaybookPage() {
         </Card>
       </div>
 
-      {/* Sponsors Table + Add Sponsor */}
+      {/* 3. Sponsors Rules Directory + Add Sponsor */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="overflow-hidden lg:col-span-2">
           <CardHeader>
@@ -423,7 +454,7 @@ export default function PlaybookPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Plus className="h-4 w-4 text-[var(--primary)]" />
+              <Plus className="h-4 w-4 text-[var(--accent)]" />
               <span>{t.playbook.addSponsor}</span>
             </CardTitle>
           </CardHeader>
