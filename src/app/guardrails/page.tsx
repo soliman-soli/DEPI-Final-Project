@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ExecutionTrace } from "@/components/studio/execution-trace";
+import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
 
 interface GuardrailTestResult {
@@ -168,7 +169,11 @@ export default function GuardrailsPage() {
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <CardTitle>{t.guardrails.tabs.autoPublish}</CardTitle>
+              <WarmTooltip content="Enforced by PostgreSQL trigger trg_guardrail1_publish_log before any row enters publish_log.">
+                <CardTitle className="inline-block cursor-help border-b border-dotted border-[var(--border-strong)]">
+                  {t.guardrails.tabs.autoPublish}
+                </CardTitle>
+              </WarmTooltip>
               <CardDescription>{t.guardrails.autoPublishDesc}</CardDescription>
             </div>
             <Button
@@ -230,7 +235,11 @@ export default function GuardrailsPage() {
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <CardTitle>{t.guardrails.tabs.grounding}</CardTitle>
+              <WarmTooltip content="Every numeric claim in a social draft must map to a field path inside matches.payload JSON.">
+                <CardTitle className="inline-block cursor-help border-b border-dotted border-[var(--border-strong)]">
+                  {t.guardrails.tabs.grounding}
+                </CardTitle>
+              </WarmTooltip>
               <CardDescription>{t.guardrails.groundingDesc}</CardDescription>
             </div>
             <Button

@@ -44,6 +44,8 @@ import { CommandPalette } from "@/components/layout/command-palette";
 import { PageTransition } from "@/components/studio/page-transition";
 import { AssistantButton } from "@/components/studio/assistant-button";
 import { DemoMatchRunner } from "@/components/demo/demo-match-fab";
+import { HoldButton } from "@/components/react-bits/hold-button";
+import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
 import type { HydratedPackage } from "@/lib/supabase/types";
 
 export const OPEN_DEMO_MODAL_EVENT = "matchday-studio:open-demo";
@@ -379,35 +381,38 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* Sidebar Footer: Mode Status Tooltip + Reset Demo Data */}
+      {/* Sidebar Footer: Mode Status Tooltip + Reset Demo Data (Hold to confirm) */}
       {!collapsed || isDrawer ? (
         <div className="space-y-2 border-t border-[var(--border)] p-3">
-          <div
-            title={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
-            className="flex items-center justify-between rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]"
+          <WarmTooltip
+            side="top"
+            content={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
+            className="w-full"
           >
-            <span className="flex items-center gap-1.5">
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]"
-                )}
-              />
-              <span>{isLive ? t.common.liveSupabase : t.common.demoData}</span>
-            </span>
-            <Info className="h-3.5 w-3.5 text-[var(--text-3)]" />
-          </div>
+            <div className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]">
+              <span className="flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]",
+                  )}
+                />
+                <span>{isLive ? t.common.liveSupabase : t.common.demoData}</span>
+              </span>
+              <Info className="h-3.5 w-3.5 text-[var(--text-3)]" />
+            </div>
+          </WarmTooltip>
 
           {!isLive ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void handleResetDemo()}
-              className="w-full justify-start text-[12px] text-[var(--text-3)] hover:text-[var(--text)]"
+            <HoldButton
+              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              holdingLabel="Hold to reset..."
+              holdTime={800}
+              onHold={() => void handleResetDemo()}
+              className="w-full justify-start text-[12px]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{t.common.resetDemoData}</span>
-            </Button>
+              {t.common.resetDemoData}
+            </HoldButton>
           ) : null}
         </div>
       ) : null}

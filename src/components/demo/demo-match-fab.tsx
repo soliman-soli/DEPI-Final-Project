@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ExecutionTrace } from "@/components/studio/execution-trace";
+import { GlideSelect } from "@/components/react-bits/glide-select";
 import { useI18n } from "@/lib/i18n/context";
 import { emitStudioRefresh } from "@/hooks/use-realtime-feed";
 import {
@@ -299,25 +300,20 @@ export function DemoMatchRunner({
 
         <div className="mt-4 space-y-3">
           <div className="space-y-1.5">
-            <label
-              htmlFor="demo-match-preset"
-              className="block text-[12px] font-medium text-[var(--text-2)]"
-            >
+            <label className="block text-[12px] font-medium text-[var(--text-2)]">
               Sample match payload
             </label>
-            <select
-              id="demo-match-preset"
+            <GlideSelect
+              ariaLabel="Sample match payload"
               value={selectedId}
               disabled={running}
-              onChange={(e) => setSelectedId(e.target.value)}
-              className="flex h-9 w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-            >
-              {SAMPLE_MATCHES.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedId(val)}
+              options={SAMPLE_MATCHES.map((preset) => ({
+                value: preset.id,
+                label: preset.label,
+                tag: preset.payload.sponsor,
+              }))}
+            />
             <div className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 font-mono text-xs text-[var(--text-2)]">
               {selectedPreset.summary}
             </div>

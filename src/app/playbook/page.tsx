@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/studio/empty-state";
 import { ExecutionTrace } from "@/components/studio/execution-trace";
+import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
 import type { PlaybookChunkRecord, SponsorRecord } from "@/lib/supabase/types";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
 
@@ -256,9 +257,11 @@ export default function PlaybookPage() {
             {t.playbook.subtitle}
           </p>
         </div>
-        <Badge variant="success" dotColor="success" className="font-mono">
-          {t.playbook.chunksIndexed}: {totalChunks}
-        </Badge>
+        <WarmTooltip content="Rules split from PDFs and indexed in pgvector so the Compliance Editor can retrieve relevant sponsor clauses.">
+          <Badge variant="success" dotColor="success" className="cursor-help font-mono">
+            {t.playbook.chunksIndexed}: {totalChunks}
+          </Badge>
+        </WarmTooltip>
       </div>
 
       {/* 2. Upload PDF + Search Indexed Rules */}

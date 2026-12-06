@@ -12,7 +12,6 @@ import {
   YAxis,
 } from "recharts";
 import {
-  Check,
   CheckSquare,
   Clock,
   Play,
@@ -32,6 +31,7 @@ import {
   type OnboardingState,
 } from "@/lib/data/demo-persistence";
 import { StatCard } from "@/components/studio/stat-card";
+import { SpringCheck } from "@/components/react-bits/spring-check";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -179,15 +179,7 @@ export default function OverviewPage() {
               onClick={() => triggerDemoModal()}
               className="flex cursor-pointer items-start gap-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-start transition-colors hover:bg-[var(--hover)]"
             >
-              <span
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                  onboarding.demoMatch
-                    ? "border-[var(--success-text)] bg-[var(--success-text)] text-[var(--canvas)]"
-                    : "border-[var(--border-strong)] text-transparent"
-                }`}
-              >
-                <Check className="h-3 w-3" />
-              </span>
+              <SpringCheck checked={onboarding.demoMatch} className="mt-0.5" />
               <div>
                 <div className="text-[13px] font-medium text-[var(--text)]">
                   {t.dashboard.onboarding.step1Title}
@@ -202,15 +194,7 @@ export default function OverviewPage() {
               href="/approvals"
               className="flex items-start gap-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
             >
-              <span
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                  onboarding.approved
-                    ? "border-[var(--success-text)] bg-[var(--success-text)] text-[var(--canvas)]"
-                    : "border-[var(--border-strong)] text-transparent"
-                }`}
-              >
-                <Check className="h-3 w-3" />
-              </span>
+              <SpringCheck checked={onboarding.approved} className="mt-0.5" />
               <div>
                 <div className="text-[13px] font-medium text-[var(--text)]">
                   {t.dashboard.onboarding.step2Title}
@@ -225,15 +209,7 @@ export default function OverviewPage() {
               href="/audit"
               className="flex items-start gap-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
             >
-              <span
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                  onboarding.auditVisited
-                    ? "border-[var(--success-text)] bg-[var(--success-text)] text-[var(--canvas)]"
-                    : "border-[var(--border-strong)] text-transparent"
-                }`}
-              >
-                <Check className="h-3 w-3" />
-              </span>
+              <SpringCheck checked={onboarding.auditVisited} className="mt-0.5" />
               <div>
                 <div className="text-[13px] font-medium text-[var(--text)]">
                   {t.dashboard.onboarding.step3Title}

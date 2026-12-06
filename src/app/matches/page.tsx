@@ -9,7 +9,6 @@ import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
 import { listClientMatchesWithPackages } from "@/lib/data/demo-persistence";
 import { triggerDemoModal } from "@/components/layout/portal-shell";
-import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -24,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
+import { SegmentedControl } from "@/components/react-bits/segmented-control";
 import type { ContentPackageRecord, MatchRecord } from "@/lib/supabase/types";
 
 const STATUS_FILTERS = [
@@ -124,26 +124,15 @@ export default function MatchesPage() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {STATUS_FILTERS.map((status) => {
-            const active = statusFilter === status;
-            return (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                className={cn(
-                  "cursor-pointer rounded-[6px] border px-2.5 py-1 text-xs font-medium transition-colors",
-                  active
-                    ? "border-[var(--border-strong)] bg-[var(--hover)] text-[var(--text)]"
-                    : "border-[var(--border)] bg-[var(--panel)] text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]",
-                )}
-              >
-                {status === "all" ? t.common.all : status.replace("_", " ")}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          layoutId="matches-status-filter"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={STATUS_FILTERS.map((status) => ({
+            value: status,
+            label: status === "all" ? t.common.all : status.replace("_", " "),
+          }))}
+        />
       </div>
 
       {loading ? (

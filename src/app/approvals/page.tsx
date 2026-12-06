@@ -47,6 +47,11 @@ import {
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
 import { ExecutionTrace } from "@/components/studio/execution-trace";
+import { AnimatedList } from "@/components/react-bits/animated-list";
+import { FuseButton } from "@/components/react-bits/fuse-button";
+import { HoldButton } from "@/components/react-bits/hold-button";
+import { SegmentedControl } from "@/components/react-bits/segmented-control";
+import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
 import type {
   ApprovalDecision,
   ApprovalRecord,
@@ -92,6 +97,11 @@ function ApprovalsWorkspace() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const appliedQueryRef = useRef<string | null>(null);
+  const lastApprovalRef = useRef<{
+    approvalId: string;
+    packageId: string;
+    previousStatus: PackageStatus;
+  } | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
@@ -349,6 +359,11 @@ function ApprovalsWorkspace() {
 
       setFeedbackModal({ open: false, decision: "changes_requested" });
       setFeedbackText("");
+      lastApprovalRef.current = {
+        approvalId: savedApproval.id,
+        packageId,
+        previousStatus: prevStatus,
+      };
       emitStudioRefresh("approval_recorded");
       await loadQueue();
 
@@ -536,26 +551,16 @@ function ApprovalsWorkspace() {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-1">
-                {QUEUE_FILTERS.map((status) => {
-                  const active = statusFilter === status;
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setStatusFilter(status)}
-                      className={cn(
-                        "cursor-pointer rounded-[4px] border px-2 py-0.5 text-[11px] font-medium transition-colors",
-                        active
-                          ? "border-[var(--border-strong)] bg-[var(--hover)] text-[var(--text)]"
-                          : "border-[var(--border)] bg-transparent text-[var(--text-3)] hover:bg-[var(--hover)] hover:text-[var(--text-2)]",
-                      )}
-                    >
-                      {status === "all" ? t.common.all : status.replace("_", " ")}
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl
+                layoutId="approvals-queue-filter"
+                size="xs"
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={QUEUE_FILTERS.map((status) => ({
+                  value: status,
+                  label: status === "all" ? t.common.all : status.replace("_", " "),
+                }))}
+              />
             </div>
 
             {filteredPackages.length === 0 ? (
@@ -563,39 +568,33 @@ function ApprovalsWorkspace() {
                 {t.common.empty}
               </div>
             ) : (
-              <div className="divide-y divide-[var(--border)]">
-                {filteredPackages.map((item) => {
-                  const active = selected?.pkg.id === item.pkg.id;
-                  return (
-                    <button
-                      key={item.pkg.id}
-                      type="button"
-                      onClick={() => {
-                        setEditingVariantId(null);
-                        setSelectedId(item.pkg.id);
-                      }}
-                      className={cn(
-                        "flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-start transition-colors",
-                        active ? "bg-[var(--hover)]" : "hover:bg-[var(--hover)]",
-                      )}
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="truncate text-[13px] font-medium text-[var(--text)]">
-                          {item.match.payload.teams.home.name} vs{" "}
-                          {item.match.payload.teams.away.name}
-                        </div>
-                        <div className="font-mono text-[11px] text-[var(--text-3)]">
-                          {item.match.external_id}
-                        </div>
-                        <StatusBadge status={item.pkg.status} />
+              <AnimatedList
+                ariaLabel={t.approvals.packagesList}
+                items={filteredPackages}
+                getKey={(item) => item.pkg.id}
+                selectedKey={selected?.pkg.id ?? null}
+                onSelect={(item) => {
+                  setEditingVariantId(null);
+                  setSelectedId(item.pkg.id);
+                }}
+                renderItem={(item) => (
+                  <>
+                    <div className="min-w-0 space-y-1">
+                      <div className="truncate text-[13px] font-medium text-[var(--text)]">
+                        {item.match.payload.teams.home.name} vs{" "}
+                        {item.match.payload.teams.away.name}
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-3)]">
-                        {ageLabel(item.pkg.created_at)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      <div className="font-mono text-[11px] text-[var(--text-3)]">
+                        {item.match.external_id}
+                      </div>
+                      <StatusBadge status={item.pkg.status} />
+                    </div>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-3)]">
+                      {ageLabel(item.pkg.created_at)}
+                    </span>
+                  </>
+                )}
+              />
             )}
           </div>
 
@@ -630,9 +629,11 @@ function ApprovalsWorkspace() {
                             : "bg-[var(--warning)]",
                         )}
                       />
-                      <span className="font-medium text-[var(--text)]">
-                        {t.approvals.checkSponsorRules}
-                      </span>
+                      <WarmTooltip content="Checks required tags, disclaimers, banned rivals, and tone from your Sponsor Playbook PDF.">
+                        <span className="cursor-help border-b border-dotted border-[var(--border-strong)] font-medium text-[var(--text)]">
+                          {t.approvals.checkSponsorRules}
+                        </span>
+                      </WarmTooltip>
                     </div>
                     <span className="text-[var(--text-2)]">
                       {selected.compliance?.passed
@@ -651,9 +652,11 @@ function ApprovalsWorkspace() {
                             : "bg-[var(--danger)]",
                         )}
                       />
-                      <span className="font-medium text-[var(--text)]">
-                        {t.approvals.checkFactsGrounded}
-                      </span>
+                      <WarmTooltip content="Grounding: verifies that every stat and score maps to a field path in the verified match payload.">
+                        <span className="cursor-help border-b border-dotted border-[var(--border-strong)] font-medium text-[var(--text)]">
+                          {t.approvals.checkFactsGrounded}
+                        </span>
+                      </WarmTooltip>
                     </div>
                     <span className="font-mono tabular-nums text-[var(--text-2)]">
                       {verifiedCount}/{selected.claims.length} verified
@@ -913,14 +916,27 @@ function ApprovalsWorkspace() {
                   >
                     <span>{t.approvals.requestChanges}</span>
                   </Button>
-                  <Button
-                    size="sm"
+                  <FuseButton
+                    key={selected.pkg.id}
+                    label={t.approvals.approve}
+                    undoLabel={t.approvals.undo}
+                    icon={<Check className="h-3.5 w-3.5" />}
+                    undoWindow={10000}
                     disabled={!user || submitting}
-                    onClick={() => void submitDecision(selected.pkg.id, "approved")}
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    <span>{t.approvals.approve}</span>
-                  </Button>
+                    onCommit={async () => {
+                      await submitDecision(selected.pkg.id, "approved");
+                    }}
+                    onUndo={async () => {
+                      const last = lastApprovalRef.current;
+                      if (last && last.packageId === selected.pkg.id) {
+                        await handleUndo(
+                          last.approvalId,
+                          last.packageId,
+                          last.previousStatus,
+                        );
+                      }
+                    }}
+                  />
                 </div>
               </div>
             </div>
@@ -973,17 +989,28 @@ function ApprovalsWorkspace() {
               >
                 {t.common.cancel}
               </Button>
-              <Button
-                type="submit"
-                variant={
-                  feedbackModal.decision === "rejected"
-                    ? "destructive"
-                    : "default"
-                }
-                disabled={submitting || feedbackText.trim().length < 3}
-              >
-                {t.common.save}
-              </Button>
+              {feedbackModal.decision === "rejected" ? (
+                <HoldButton
+                  variant="destructive"
+                  holdTime={750}
+                  holdingLabel={t.approvals.reject}
+                  icon={<X className="h-3.5 w-3.5" />}
+                  disabled={submitting || feedbackText.trim().length < 3}
+                  onHold={() => {
+                    if (!selected) return;
+                    void submitDecision(selected.pkg.id, "rejected", feedbackText);
+                  }}
+                >
+                  {t.approvals.reject}
+                </HoldButton>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={submitting || feedbackText.trim().length < 3}
+                >
+                  {t.common.save}
+                </Button>
+              )}
             </div>
           </form>
         </DialogContent>
