@@ -42,7 +42,7 @@ export function JsonViewer({
           </Button>
         </div>
       ) : null}
-      <pre className="max-h-96 overflow-auto bg-[var(--canvas)] p-4 font-mono text-[12px] leading-relaxed text-[var(--text-2)]">
+      <pre dir="ltr" className="max-h-96 overflow-auto bg-[var(--canvas)] p-4 text-left font-mono text-[12px] leading-relaxed text-[var(--text-2)]">
         {formatted}
       </pre>
     </div>

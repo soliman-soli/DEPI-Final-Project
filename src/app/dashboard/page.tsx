@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Area,
   AreaChart,
@@ -11,16 +12,25 @@ import {
   YAxis,
 } from "recharts";
 import {
+  Check,
   CheckSquare,
   Clock,
   Play,
   ShieldAlert,
   Swords,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
 import { triggerDemoModal } from "@/components/layout/portal-shell";
+import {
+  computeClientDashboard,
+  getOnboardingState,
+  updateOnboardingState,
+  type OnboardingState,
+} from "@/lib/data/demo-persistence";
 import { CountUp } from "@/components/react-bits/count-up";
 import { StatCard } from "@/components/studio/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,7 +55,10 @@ interface DashboardPayload {
 }
 
 function formatRelativeTime(iso: string): string {
-  const diffMin = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  const diffMin = Math.max(
+    1,
+    Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  );
   if (diffMin < 60) return `${diffMin}m ago`;
   const diffHr = Math.round(diffMin / 60);
   if (diffHr < 24) return `${diffHr}h ago`;
@@ -56,9 +69,21 @@ export default function OverviewPage() {
   const { t } = useI18n();
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [onboarding, setOnboarding] = useState<OnboardingState>({
+    dismissed: false,
+    demoMatch: false,
+    approved: false,
+    auditVisited: false,
+  });
 
   const loadData = useCallback(async () => {
     try {
+      setOnboarding(getOnboardingState());
+      if (!isSupabaseBrowserConfigured()) {
+        setData(computeClientDashboard());
+        setLoading(false);
+        return;
+      }
       const res = await fetch("/api/dashboard", { cache: "no-store" });
       if (!res.ok) throw new Error("Failed to load overview metrics");
       const json = (await res.json()) as DashboardPayload;
@@ -75,6 +100,10 @@ export default function OverviewPage() {
   }, [loadData]);
 
   useRealtimeFeed(loadData);
+
+  const dismissOnboarding = () => {
+    setOnboarding(updateOnboardingState({ dismissed: true }));
+  };
 
   if (loading || !data) {
     return (
@@ -123,6 +152,102 @@ export default function OverviewPage() {
         </div>
       </div>
 
+      {/* Dismissible 3-Step Judge Onboarding Checklist */}
+      {!onboarding.dismissed ? (
+        <Card className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[14px] font-semibold text-[var(--text)]">
+                {t.dashboard.onboarding.title}
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[var(--text-2)]">
+                {t.dashboard.onboarding.subtitle}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={dismissOnboarding}
+              aria-label={t.dashboard.onboarding.dismiss}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => triggerDemoModal()}
+              className="flex items-start gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-start transition-colors hover:bg-[var(--hover)] cursor-pointer"
+            >
+              <span
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                  onboarding.demoMatch
+                    ? "border-[var(--success)] bg-[var(--success)] text-white"
+                    : "border-[var(--border-strong)] text-transparent"
+                }`}
+              >
+                <Check className="h-3 w-3" />
+              </span>
+              <div>
+                <div className="text-[13px] font-medium text-[var(--text)]">
+                  {t.dashboard.onboarding.step1Title}
+                </div>
+                <div className="mt-0.5 text-[12px] text-[var(--text-2)]">
+                  {t.dashboard.onboarding.step1Desc}
+                </div>
+              </div>
+            </button>
+
+            <Link
+              href="/approvals"
+              className="flex items-start gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
+            >
+              <span
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                  onboarding.approved
+                    ? "border-[var(--success)] bg-[var(--success)] text-white"
+                    : "border-[var(--border-strong)] text-transparent"
+                }`}
+              >
+                <Check className="h-3 w-3" />
+              </span>
+              <div>
+                <div className="text-[13px] font-medium text-[var(--text)]">
+                  {t.dashboard.onboarding.step2Title}
+                </div>
+                <div className="mt-0.5 text-[12px] text-[var(--text-2)]">
+                  {t.dashboard.onboarding.step2Desc}
+                </div>
+              </div>
+            </Link>
+
+            <Link
+              href="/audit"
+              className="flex items-start gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 transition-colors hover:bg-[var(--hover)]"
+            >
+              <span
+                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                  onboarding.auditVisited
+                    ? "border-[var(--success)] bg-[var(--success)] text-white"
+                    : "border-[var(--border-strong)] text-transparent"
+                }`}
+              >
+                <Check className="h-3 w-3" />
+              </span>
+              <div>
+                <div className="text-[13px] font-medium text-[var(--text)]">
+                  {t.dashboard.onboarding.step3Title}
+                </div>
+                <div className="mt-0.5 text-[12px] text-[var(--text-2)]">
+                  {t.dashboard.onboarding.step3Desc}
+                </div>
+              </div>
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
       {/* 4 StatCards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -157,7 +282,7 @@ export default function OverviewPage() {
         />
       </div>
 
-      {/* Line/Area Chart + Bar List */}
+      {/* Area Chart + Rejections Bar List */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -168,7 +293,7 @@ export default function OverviewPage() {
               <AreaChart data={data.postsPerWeek}>
                 <defs>
                   <linearGradient id="approvedFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.08} />
+                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.12} />
                     <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
@@ -209,7 +334,7 @@ export default function OverviewPage() {
                 <Area
                   type="monotone"
                   dataKey="flagged"
-                  stroke="var(--text-3)"
+                  stroke="var(--accent)"
                   strokeWidth={1.5}
                   fill="transparent"
                 />
@@ -245,7 +370,7 @@ export default function OverviewPage() {
         </Card>
       </div>
 
-      {/* Activity Feed (latest 8 compact rows) */}
+      {/* Activity Feed */}
       <Card>
         <CardHeader>
           <CardTitle>{t.dashboard.activity}</CardTitle>
@@ -263,7 +388,7 @@ export default function OverviewPage() {
                   className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 text-[13px] transition-colors hover:bg-[var(--hover)]"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--primary)]" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span className="font-medium text-[var(--text)]">
                       {ev.actor}
                     </span>

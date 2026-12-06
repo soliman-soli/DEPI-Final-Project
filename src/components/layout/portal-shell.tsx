@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { motion, useReducedMotion } from "framer-motion";
+import { toast } from "sonner";
 import {
   Activity,
   BookOpen,
@@ -13,11 +14,13 @@ import {
   ChevronRight,
   FileBarChart2,
   GitBranch,
+  Info,
   Languages,
   LogOut,
   Menu,
   Moon,
   PanelLeft,
+  RotateCcw,
   ScrollText,
   Search,
   ShieldCheck,
@@ -30,7 +33,11 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
-import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import { emitStudioRefresh, useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import {
+  listClientPackagesHydrated,
+  resetClientDemoStore,
+} from "@/lib/data/demo-persistence";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CommandPalette } from "@/components/layout/command-palette";
@@ -79,6 +86,17 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   const loadPendingApprovals = useCallback(async () => {
     try {
+      if (!isLive) {
+        const items = listClientPackagesHydrated();
+        setPendingCount(
+          items.filter(
+            (p) =>
+              p.pkg.status === "in_review" ||
+              p.pkg.status === "changes_requested"
+          ).length
+        );
+        return;
+      }
       const res = await fetch("/api/approvals", { cache: "no-store" });
       if (!res.ok) return;
       const json = (await res.json()) as { items?: HydratedPackage[] };
@@ -90,7 +108,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore silently
     }
-  }, []);
+  }, [isLive]);
 
   useEffect(() => {
     if (!isMarketing) {
@@ -99,6 +117,17 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   }, [isMarketing, loadPendingApprovals]);
 
   useRealtimeFeed(loadPendingApprovals);
+
+  const handleResetDemo = async () => {
+    resetClientDemoStore();
+    try {
+      await fetch("/api/demo/reset", { method: "POST" });
+    } catch {
+      // Ignore network issues if offline
+    }
+    emitStudioRefresh("demo_reset");
+    toast.success(t.common.demoResetSuccess);
+  };
 
   const toggleCollapse = () => {
     const next = !collapsed;
@@ -232,6 +261,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           open={cmdOpen}
           onOpenChange={setCmdOpen}
           onRunDemo={() => setDemoOpen(true)}
+          onResetDemo={() => void handleResetDemo()}
         />
       </div>
     );
@@ -326,12 +356,17 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                       className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--primary)]"
                     />
                   ) : null}
-                  <Icon className="h-4 w-4 shrink-0 text-[var(--text-3)]" />
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      active ? "text-[var(--primary)]" : "text-[var(--text-3)]"
+                    )}
+                  />
                   {!collapsed || isDrawer ? (
                     <>
                       <span className="flex-1 truncate">{item.label}</span>
                       {item.badge ? (
-                        <span className="rounded-[6px] bg-[var(--elevated)] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-2)] border border-[var(--border)]">
+                        <span className="rounded-[6px] border border-[var(--border)] bg-[var(--elevated)] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-2)]">
                           {item.badge}
                         </span>
                       ) : null}
@@ -344,18 +379,36 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* Sidebar Footer */}
+      {/* Sidebar Footer: Mode Status Tooltip + Reset Demo Data */}
       {!collapsed || isDrawer ? (
-        <div className="border-t border-[var(--border)] p-3">
-          <div className="flex items-center justify-between rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-3)]">
-            <span>{isLive ? t.common.liveSupabase : t.common.demoData}</span>
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                isLive ? "bg-[var(--primary)]" : "bg-[var(--text-3)]"
-              )}
-            />
+        <div className="space-y-2 border-t border-[var(--border)] p-3">
+          <div
+            title={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
+            className="flex items-center justify-between rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]"
+          >
+            <span className="flex items-center gap-1.5">
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]"
+                )}
+              />
+              <span>{isLive ? t.common.liveSupabase : t.common.demoData}</span>
+            </span>
+            <Info className="h-3.5 w-3.5 text-[var(--text-3)]" />
           </div>
+
+          {!isLive ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void handleResetDemo()}
+              className="w-full justify-start text-[12px] text-[var(--text-3)] hover:text-[var(--text)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{t.common.resetDemoData}</span>
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -363,7 +416,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--text)]">
-      {/* Desktop Sidebar (inline-start: Left in LTR, Right in RTL) */}
+      {/* Desktop Sidebar */}
       <aside
         className={cn(
           "sticky top-0 z-30 hidden h-screen shrink-0 border-e border-[var(--border)] bg-[var(--panel)] transition-[width] duration-150 lg:block",
@@ -390,7 +443,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar (56px, sticky, hairline border) */}
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--panel)]/85 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Button
               variant="ghost"
               size="icon"
@@ -409,10 +462,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Command Palette Trigger */}
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
+              title="Open command palette (Ctrl+K / ⌘K)"
               className="hidden h-8 items-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 text-[12px] text-[var(--text-3)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-2)] sm:inline-flex cursor-pointer"
             >
               <Search className="h-3.5 w-3.5" />
@@ -432,7 +485,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <Search className="h-4 w-4" />
             </Button>
 
-            {/* Language Toggle */}
             <Button
               variant="ghost"
               size="sm"
@@ -445,7 +497,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               </span>
             </Button>
 
-            {/* Theme Toggle */}
             <Button
               variant="ghost"
               size="icon"
@@ -459,9 +510,11 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               )}
             </Button>
 
-            {/* User Menu */}
             {user ? (
-              <div className="flex h-8 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 text-[12px]">
+              <div
+                title={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
+                className="flex h-8 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 text-[12px]"
+              >
                 <UserCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
                 <span className="hidden max-w-[110px] truncate font-medium sm:inline">
                   {user.name}
@@ -498,14 +551,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Quiet 40px Assistant Button */}
       <AssistantButton />
 
-      {/* Command Palette & Demo Match Runner */}
       <CommandPalette
         open={cmdOpen}
         onOpenChange={setCmdOpen}
         onRunDemo={() => setDemoOpen(true)}
+        onResetDemo={() => void handleResetDemo()}
       />
       <DemoMatchRunner open={demoOpen} onOpenChange={setDemoOpen} />
     </div>

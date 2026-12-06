@@ -1,10 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { BookOpen, FileUp, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, FileUp, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { emitStudioRefresh } from "@/hooks/use-realtime-feed";
+import {
+  addClientDemoChunks,
+  deleteClientDemoSponsor,
+  getClientDemoStore,
+  searchClientDemoChunks,
+  upsertClientDemoSponsor,
+} from "@/lib/data/demo-persistence";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -20,6 +28,14 @@ import {
 import { EmptyState } from "@/components/studio/empty-state";
 import type { PlaybookChunkRecord, SponsorRecord } from "@/lib/supabase/types";
 
+function createSamplePlaybookFile(): File {
+  const bodyText =
+    "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
+  return new File([bodyText], "vortex-hyperpulse-playbook-2026.pdf", {
+    type: "application/pdf",
+  });
+}
+
 export default function PlaybookPage() {
   const { t } = useI18n();
   const [sponsors, setSponsors] = useState<SponsorRecord[]>([]);
@@ -31,6 +47,7 @@ export default function PlaybookPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [targetSponsorId, setTargetSponsorId] = useState<string>("none");
   const [ingesting, setIngesting] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const [sponsorName, setSponsorName] = useState("");
   const [requiredTags, setRequiredTags] = useState("");
@@ -40,6 +57,14 @@ export default function PlaybookPage() {
 
   const loadAll = useCallback(async () => {
     try {
+      if (!isSupabaseBrowserConfigured()) {
+        const store = getClientDemoStore();
+        setSponsors(store.sponsors);
+        const searchRes = searchClientDemoChunks(searchQuery);
+        setChunks(searchRes.items);
+        setTotalChunks(searchRes.totalChunks);
+        return;
+      }
       const [sRes, cRes] = await Promise.all([
         fetch("/api/sponsors", { cache: "no-store" }),
         fetch("/api/playbook/search", { cache: "no-store" }),
@@ -52,7 +77,7 @@ export default function PlaybookPage() {
     } catch {
       toast.error("Failed to load playbook & sponsors");
     }
-  }, []);
+  }, [searchQuery]);
 
   useEffect(() => {
     void loadAll();
@@ -62,6 +87,12 @@ export default function PlaybookPage() {
     e.preventDefault();
     setSearching(true);
     try {
+      if (!isSupabaseBrowserConfigured()) {
+        const res = searchClientDemoChunks(searchQuery);
+        setChunks(res.items);
+        setTotalChunks(res.totalChunks);
+        return;
+      }
       const res = await fetch(
         `/api/playbook/search?q=${encodeURIComponent(searchQuery)}`,
         { cache: "no-store" }
@@ -76,34 +107,69 @@ export default function PlaybookPage() {
     }
   };
 
-  const handleIngest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedFile) {
-      toast.error("Select a PDF file first");
+  const ingestFile = async (fileToUpload: File) => {
+    if (!fileToUpload.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("Only .pdf files are supported");
       return;
     }
+    if (fileToUpload.size > 10 * 1024 * 1024) {
+      toast.error("File exceeds 10 MB limit");
+      return;
+    }
+
     setIngesting(true);
+    setProgress(25);
+    const timer = window.setInterval(() => {
+      setProgress((p) => (p < 85 ? p + 15 : p));
+    }, 180);
+
     try {
       const fd = new FormData();
-      fd.append("file", selectedFile);
+      fd.append("file", fileToUpload);
       fd.append("sponsor_id", targetSponsorId);
 
       const res = await fetch("/api/n8n/playbook-ingest", {
         method: "POST",
         body: fd,
       });
-      const json = await res.json();
+      const json = (await res.json()) as {
+        chunks_added?: number;
+        chunks?: PlaybookChunkRecord[];
+        error?: string;
+      };
       if (!res.ok) throw new Error(json.error || "Ingestion failed");
 
-      toast.success(`Ingested ${json.chunks_added} chunks`);
+      setProgress(100);
+      if (!isSupabaseBrowserConfigured() && json.chunks) {
+        addClientDemoChunks(json.chunks, fileToUpload.name);
+      }
+
+      toast.success(`Ingested ${json.chunks_added ?? 0} chunks from ${fileToUpload.name}`);
       setSelectedFile(null);
       emitStudioRefresh("playbook_ingested");
       await loadAll();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
+      window.clearInterval(timer);
       setIngesting(false);
+      window.setTimeout(() => setProgress(0), 600);
     }
+  };
+
+  const handleIngest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFile) {
+      toast.error("Select a PDF file first");
+      return;
+    }
+    await ingestFile(selectedFile);
+  };
+
+  const handleUseSamplePlaybook = async () => {
+    const sample = createSamplePlaybookFile();
+    setSelectedFile(sample);
+    await ingestFile(sample);
   };
 
   const handleAddSponsor = async (e: React.FormEvent) => {
@@ -127,13 +193,20 @@ export default function PlaybookPage() {
           tone_notes: toneNotes.trim(),
         }),
       });
-      if (!res.ok) throw new Error("Failed to save sponsor");
+      const json = (await res.json()) as { sponsor?: SponsorRecord; error?: string };
+      if (!res.ok) throw new Error(json.error || "Failed to save sponsor");
+
+      if (!isSupabaseBrowserConfigured() && json.sponsor) {
+        upsertClientDemoSponsor(json.sponsor);
+      }
+
       toast.success("Sponsor saved");
       setSponsorName("");
       setRequiredTags("");
       setRequiredDisclaimers("");
       setBannedBrands("");
       setToneNotes("");
+      emitStudioRefresh("sponsor_saved");
       await loadAll();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save sponsor");
@@ -145,7 +218,11 @@ export default function PlaybookPage() {
       await fetch(`/api/sponsors?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
+      if (!isSupabaseBrowserConfigured()) {
+        deleteClientDemoSponsor(id);
+      }
       toast.success("Sponsor removed");
+      emitStudioRefresh("sponsor_deleted");
       await loadAll();
     } catch {
       toast.error("Failed to remove sponsor");
@@ -163,16 +240,28 @@ export default function PlaybookPage() {
             {t.playbook.subtitle}
           </p>
         </div>
-        <Badge variant="success" dotColor="primary" className="font-mono">
+        <Badge variant="success" dotColor="success" className="font-mono">
           {t.playbook.chunksIndexed}: {totalChunks}
         </Badge>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>{t.playbook.uploadTitle}</CardTitle>
-            <CardDescription>{t.playbook.uploadHint}</CardDescription>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>{t.playbook.uploadTitle}</CardTitle>
+              <CardDescription>{t.playbook.uploadHint}</CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={ingesting}
+              onClick={() => void handleUseSamplePlaybook()}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
+              <span>{t.playbook.useSampleBtn}</span>
+            </Button>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleIngest} className="space-y-3.5">
@@ -197,7 +286,9 @@ export default function PlaybookPage() {
               <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--canvas)] px-4 py-6 text-center transition-colors hover:bg-[var(--hover)]">
                 <FileUp className="h-4 w-4 text-[var(--text-3)]" />
                 <span className="text-[13px] text-[var(--text-2)]">
-                  {selectedFile ? selectedFile.name : "Choose a .pdf file"}
+                  {selectedFile
+                    ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
+                    : "Choose a .pdf file"}
                 </span>
                 <input
                   type="file"
@@ -206,6 +297,15 @@ export default function PlaybookPage() {
                   onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
                 />
               </label>
+
+              {progress > 0 ? (
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-200"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              ) : null}
 
               <Button type="submit" disabled={ingesting} className="w-full">
                 {ingesting ? t.common.loading : t.playbook.ingestBtn}

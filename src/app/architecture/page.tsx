@@ -205,7 +205,7 @@ export default function ArchitecturePage() {
               <CardTitle className="text-base">
                 {selected.index} · {selected.name}
               </CardTitle>
-              <Badge variant="success" dotColor="primary">
+              <Badge variant="primary" dotColor="primary">
                 {selected.column}
               </Badge>
             </div>

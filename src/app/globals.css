@@ -1,56 +1,64 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #F7FAF9;
+  --canvas: #F8F8FC;
   --panel: #FFFFFF;
   --elevated: #FFFFFF;
-  --hover: #F0F6F4;
-  --border: #E3ECE9;
-  --border-strong: #CFDEDA;
-  --text: #0B1F1B;
-  --text-2: #4F6B64;
-  --text-3: #7C968F;
-  --primary: #059669;
-  --primary-hover: #047857;
+  --hover: #F0EFFA;
+  --border: #E6E4F3;
+  --border-strong: #D2CEE8;
+  --text: #14122B;
+  --text-2: #55537A;
+  --text-3: #6B6891;
+  --primary: #5B3FE0;
+  --primary-hover: #4C31CC;
+  --accent: #0891B2;
 
-  --success: var(--primary);
+  /* Semantic status tokens (dots/badges only) */
+  --success: #22C55E;
+  --success-text: #15803D;
   --warning: #F59E0B;
+  --warning-text: #B45309;
   --danger: #F43F5E;
-  --info: #0D9488;
+  --danger-text: #BE123C;
+  --info: var(--accent);
 
   /* Compatibility aliases */
   --bg: var(--canvas);
   --surface: var(--panel);
   --muted: var(--text-2);
-  --accent: var(--primary-hover);
-  --highlight: var(--info);
+  --highlight: var(--accent);
 
-  --card-shadow: 0 1px 2px rgba(11, 31, 27, 0.04), 0 4px 12px rgba(11, 31, 27, 0.04);
+  --card-shadow: 0 1px 2px rgba(20, 18, 43, 0.04), 0 4px 12px rgba(20, 18, 43, 0.04);
 }
 
 .dark {
-  --canvas: #070D0C;
-  --panel: #0B1412;
-  --elevated: #101C19;
-  --hover: #14231F;
-  --border: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.10);
-  --text: #EAF5F2;
-  --text-2: #9DB8B1;
-  --text-3: #6B8A83;
-  --primary: #10B981;
-  --primary-hover: #34D399;
+  --canvas: #08080F;
+  --panel: #0E0E18;
+  --elevated: #151524;
+  --hover: #1B1B2E;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #ECEBFF;
+  --text-2: #A5A3C7;
+  --text-3: #8785AD;
+  --primary: #7C5CFF;
+  --primary-hover: #8F74FF;
+  --accent: #22D3EE;
 
-  --success: var(--primary);
+  /* Semantic status tokens (dots/badges only) */
+  --success: #22C55E;
+  --success-text: #4ADE80;
   --warning: #F59E0B;
+  --warning-text: #FBBF24;
   --danger: #F43F5E;
-  --info: #2DD4BF;
+  --danger-text: #FB7185;
+  --info: var(--accent);
 
   --bg: var(--canvas);
   --surface: var(--panel);
   --muted: var(--text-2);
-  --accent: var(--primary-hover);
-  --highlight: var(--info);
+  --highlight: var(--accent);
 
   --card-shadow: none;
 }
@@ -67,6 +75,7 @@
   --color-text-3: var(--text-3);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-success: var(--success);
@@ -79,6 +88,11 @@
 
 * {
   border-color: var(--border);
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--primary) 26%, transparent);
+  color: var(--text);
 }
 
 html {
@@ -114,11 +128,33 @@ html[dir="rtl"] body {
 }
 
 .hero-glow-subtle {
-  background: radial-gradient(
-    ellipse 60% 50% at 50% 0%,
-    color-mix(in srgb, var(--primary) 8%, transparent),
-    transparent 70%
-  );
+  background:
+    radial-gradient(
+      ellipse 55% 48% at 50% 0%,
+      color-mix(in srgb, var(--primary) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 35% at 68% 12%,
+      color-mix(in srgb, var(--accent) 6%, transparent),
+      transparent 65%
+    );
+}
+
+.hero-grid-mask {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--border) 65%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--border) 65%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 10%, transparent 80%);
 }
 
 @keyframes skeleton-shimmer {

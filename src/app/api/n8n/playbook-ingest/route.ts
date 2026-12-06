@@ -3,6 +3,8 @@ import { callN8nWebhook } from "@/lib/n8n/client";
 import { addIngestedPlaybookChunks } from "@/lib/data/studio-repository";
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const formData = await req.formData();

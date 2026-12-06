@@ -6,7 +6,9 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import { getClientMatchDetail } from "@/lib/data/demo-persistence";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,6 +27,15 @@ export default function MatchDetailPage() {
 
   const loadDetail = useCallback(async () => {
     try {
+      if (!isSupabaseBrowserConfigured()) {
+        const local = getClientMatchDetail(params.id);
+        if (local.match) {
+          setMatch(local.match);
+          setHydratedPkg(local.hydratedPackage);
+          setLoading(false);
+          return;
+        }
+      }
       const res = await fetch(`/api/matches/${params.id}`, { cache: "no-store" });
       if (!res.ok) throw new Error("Match not found");
       const json = await res.json();
@@ -110,13 +121,11 @@ export default function MatchDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Scoreboard + Verified Payload JsonViewer */}
         <div className="space-y-6 lg:col-span-7">
           <Scoreboard match={match} pkg={hydratedPkg?.pkg ?? null} />
           <JsonViewer data={match.payload} title={t.matches.payloadTitle} />
         </div>
 
-        {/* Right: Pipeline Timeline + Package Summary */}
         <div className="space-y-6 lg:col-span-5">
           <Card>
             <CardHeader>

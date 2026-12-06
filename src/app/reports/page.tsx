@@ -33,6 +33,36 @@ interface SponsorSummary {
   lastProof: string;
 }
 
+function buildMinimalPdf(lines: string[]): Blob {
+  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  const textOps = lines
+    .map((line, i) => `BT /F1 11 Tf 48 ${740 - i * 18} Td (${esc(line)}) Tj ET`)
+    .join("\n");
+  const contentStream = `${textOps}\n`;
+
+  const objects = [
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+    `4 0 obj << /Length ${contentStream.length} >> stream\n${contentStream}endstream endobj\n`,
+    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+  ];
+
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(body.length);
+    body += obj;
+  }
+  const xrefStart = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i++) {
+    body += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  body += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  return new Blob([body], { type: "application/pdf" });
+}
+
 export default function ReportsPage() {
   const { t } = useI18n();
   const [reports, setReports] = useState<WeeklyReportItem[]>([]);
@@ -57,21 +87,19 @@ export default function ReportsPage() {
   }, []);
 
   const downloadProof = (item: WeeklyReportItem) => {
-    const content = [
-      "MATCH-DAY STUDIO — WEEKLY SPONSOR DELIVERABLES PROOF",
-      `Report: ${item.filename}`,
+    const blob = buildMinimalPdf([
+      "MATCH-DAY STUDIO - WEEKLY SPONSOR DELIVERABLES PROOF",
+      `Filename: ${item.filename}`,
       `Period: ${item.week_label}`,
       `Published Posts: ${item.total_posts}`,
-      `Sponsors: ${item.sponsors_covered.join(", ")}`,
-      "",
+      `Sponsors Covered: ${item.sponsors_covered.join(", ")}`,
+      "Status: 100% Human-Approved Prior to Scheduled Publish",
       item.summary_markdown,
-    ].join("\n");
-
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    ]);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = item.filename.replace(".pdf", "-summary.txt");
+    a.download = item.filename;
     a.click();
     URL.revokeObjectURL(url);
     toast.success(`Downloaded ${item.filename}`);
@@ -178,7 +206,7 @@ export default function ReportsPage() {
                       {row.publishedPosts}
                     </TableCell>
                     <TableCell className="text-end">
-                      <Badge variant="success" dotColor="primary">
+                      <Badge variant="success" dotColor="success">
                         {row.complianceRate}%
                       </Badge>
                     </TableCell>
@@ -206,6 +234,13 @@ export default function ReportsPage() {
             <div className="mt-4 space-y-3 text-[13px]">
               <div className="rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[var(--text-2)]">
                 {previewItem.summary_markdown}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {previewItem.sponsors_covered.map((s) => (
+                  <Badge key={s} variant="outline">
+                    {s}
+                  </Badge>
+                ))}
               </div>
               <div className="font-mono text-[11px] text-[var(--text-3)]">
                 {previewItem.storage_path}

@@ -14,6 +14,7 @@ import {
   Languages,
   Moon,
   Play,
+  RotateCcw,
   ScrollText,
   Search,
   ShieldCheck,
@@ -27,10 +28,12 @@ export function CommandPalette({
   open,
   onOpenChange,
   onRunDemo,
+  onResetDemo,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRunDemo: () => void;
+  onResetDemo: () => void;
 }) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -121,6 +124,18 @@ export function CommandPalette({
               </Command.Item>
 
               <Command.Item
+                value="Reset demo data seed"
+                onSelect={() => {
+                  onOpenChange(false);
+                  onResetDemo();
+                }}
+                className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[13px] font-medium text-[var(--text-2)] aria-selected:bg-[var(--hover)] aria-selected:text-[var(--text)]"
+              >
+                <RotateCcw className="h-4 w-4 text-[var(--text-3)]" />
+                <span>{t.common.resetDemoData}</span>
+              </Command.Item>
+
+              <Command.Item
                 value="Toggle theme dark light"
                 onSelect={() => {
                   setTheme(theme === "dark" ? "light" : "dark");
@@ -146,7 +161,7 @@ export function CommandPalette({
                 }}
                 className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[13px] font-medium text-[var(--text-2)] aria-selected:bg-[var(--hover)] aria-selected:text-[var(--text)]"
               >
-                <Languages className="h-4 w-4 text-[var(--info)]" />
+                <Languages className="h-4 w-4 text-[var(--accent)]" />
                 <span>EN / AR</span>
               </Command.Item>
             </Command.Group>

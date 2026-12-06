@@ -7,7 +7,7 @@ export function StatusBadge({ status }: { status: PackageStatus | string }) {
     case "published":
     case "approved":
       return (
-        <Badge variant="success" dotColor="primary">
+        <Badge variant="success" dotColor="success">
           {status.replace("_", " ")}
         </Badge>
       );

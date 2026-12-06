@@ -636,6 +636,7 @@ export async function createDemoMatchPackage(
 ): Promise<{
   match: MatchRecord;
   pkg: ContentPackageRecord;
+  hydratedPackage: HydratedPackage;
 }> {
   const matchId = randomUUID();
   const pkgId = randomUUID();
@@ -724,7 +725,7 @@ export async function createDemoMatchPackage(
       height: 900,
       layout: {
         grid: "Split Hero 60/40",
-        theme: "Emerald-Teal Studio",
+        theme: "Violet-Cyan Studio",
         sponsor_lockup: "Bottom-End Safe Zone",
       },
       copy_hierarchy: {
@@ -759,6 +760,17 @@ export async function createDemoMatchPackage(
     },
   ];
 
+  const hydratedPackage: HydratedPackage = {
+    pkg,
+    match,
+    variants,
+    compliance,
+    claims,
+    briefs,
+    approvals: [],
+    publishLogs: [],
+  };
+
   const supabase = getSupabaseAdminClient();
   if (supabase && isSupabaseServerConfigured()) {
     try {
@@ -769,7 +781,7 @@ export async function createDemoMatchPackage(
       await supabase.from("grounded_claims").insert(claims);
       await supabase.from("design_briefs").insert(briefs);
       await supabase.from("audit_log").insert(audits);
-      return { match, pkg };
+      return { match, pkg, hydratedPackage };
     } catch {
       // Fallback
     }
@@ -784,7 +796,7 @@ export async function createDemoMatchPackage(
   store.briefs.push(...briefs);
   store.auditLogs.unshift(...audits);
 
-  return { match, pkg };
+  return { match, pkg, hydratedPackage };
 }
 
 export async function listWeeklyReports(): Promise<{

@@ -4,6 +4,11 @@ import React, { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Send, Sparkles, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
+import {
+  listClientAuditLogs,
+  listClientPackagesHydrated,
+} from "@/lib/data/demo-persistence";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AuditLogRecord, HydratedPackage } from "@/lib/supabase/types";
@@ -23,17 +28,30 @@ export function AssistantButton() {
     setLastQuery(trimmed);
     setLoading(true);
     try {
-      const [auditRes, appRes] = await Promise.all([
-        fetch("/api/audit", { cache: "no-store" }),
-        fetch("/api/approvals", { cache: "no-store" }),
-      ]);
-      const auditJson = (await auditRes.json()) as { items?: AuditLogRecord[] };
-      const appJson = (await appRes.json()) as { items?: HydratedPackage[] };
-      const logs = auditJson.items ?? [];
-      const pkgs = appJson.items ?? [];
+      let logs: AuditLogRecord[] = [];
+      let pkgs: HydratedPackage[] = [];
+
+      if (!isSupabaseBrowserConfigured()) {
+        logs = listClientAuditLogs();
+        pkgs = listClientPackagesHydrated();
+      } else {
+        const [auditRes, appRes] = await Promise.all([
+          fetch("/api/audit", { cache: "no-store" }),
+          fetch("/api/approvals", { cache: "no-store" }),
+        ]);
+        const auditJson = (await auditRes.json()) as { items?: AuditLogRecord[] };
+        const appJson = (await appRes.json()) as { items?: HydratedPackage[] };
+        logs = auditJson.items ?? [];
+        pkgs = appJson.items ?? [];
+      }
+
       const lower = trimmed.toLowerCase();
 
-      if (lower.includes("block") || lower.includes("حظر") || lower.includes("flag")) {
+      if (
+        lower.includes("block") ||
+        lower.includes("حظر") ||
+        lower.includes("flag")
+      ) {
         const flagged = pkgs.find(
           (p) =>
             p.pkg.status === "changes_requested" ||
@@ -53,28 +71,38 @@ export function AssistantButton() {
         } else if (blockEvent) {
           setAnswer(`${blockEvent.actor} recorded ${blockEvent.action}.`);
         } else {
-          setAnswer("No blocked packages in the current dataset.");
+          setAnswer("No blocked packages in the current records.");
         }
-      } else if (lower.includes("claim") || lower.includes("unsupport") || lower.includes("ادعاء")) {
+      } else if (
+        lower.includes("claim") ||
+        lower.includes("unsupport") ||
+        lower.includes("ادعاء")
+      ) {
         const unsupported = pkgs.flatMap((p) =>
           p.claims.filter((c) => !c.verified)
         );
         if (unsupported.length === 0) {
           setAnswer(
-            "All grounded claims across active packages map to verified payload paths."
+            `All ${pkgs.reduce((acc, p) => acc + p.claims.length, 0)} claims across ${pkgs.length} packages map to verified payload source paths.`
           );
         } else {
           setAnswer(
             unsupported.map((c) => `${c.claim} (${c.source_path})`).join("; ")
           );
         }
-      } else if (lower.includes("approv") || lower.includes("who") || lower.includes("اعتمد")) {
-        const approved = pkgs
-          .flatMap((p) =>
-            p.approvals
-              .filter((a) => a.decision === "approved")
-              .map((a) => `${p.match.external_id}: ${a.reviewer_name} (${new Date(a.decided_at).toLocaleDateString()})`)
-          );
+      } else if (
+        lower.includes("approv") ||
+        lower.includes("who") ||
+        lower.includes("اعتمد")
+      ) {
+        const approved = pkgs.flatMap((p) =>
+          p.approvals
+            .filter((a) => a.decision === "approved")
+            .map(
+              (a) =>
+                `${p.match.external_id}: ${a.reviewer_name} (${new Date(a.decided_at).toLocaleDateString()})`
+            )
+        );
         setAnswer(
           approved.length > 0
             ? approved.join(" · ")
@@ -180,6 +208,7 @@ export function AssistantButton() {
         size="icon"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={t.assistant.title}
+        title={t.assistant.title}
         className="h-10 w-10 rounded-full shadow-sm"
       >
         <Sparkles className="h-4 w-4 text-[var(--primary)]" />

@@ -4,7 +4,9 @@ import React, { useState } from "react";
 import { Play } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { emitStudioRefresh } from "@/hooks/use-realtime-feed";
+import { recordClientDemoGuardrailAudit } from "@/lib/data/demo-persistence";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -14,8 +16,12 @@ interface GuardrailTestResult {
   mode: string;
   outcome: "BLOCKED" | "PASSED";
   guardrail: string;
+  explanation?: string;
   evidence: Record<string, unknown>;
 }
+
+const UNAPPROVED_PKG_ID = "44444444-4444-4444-8444-444444444402";
+const APPROVED_PKG_ID = "44444444-4444-4444-8444-444444444401";
 
 export default function GuardrailsPage() {
   const { t } = useI18n();
@@ -23,6 +29,7 @@ export default function GuardrailsPage() {
   const [results, setResults] = useState<
     Record<string, GuardrailTestResult | undefined>
   >({});
+  const [autoPublishTargetId, setAutoPublishTargetId] = useState(UNAPPROVED_PKG_ID);
   const [claimText, setClaimText] = useState(
     "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3."
   );
@@ -30,23 +37,53 @@ export default function GuardrailsPage() {
   const [aiAssisted, setAiAssisted] = useState(true);
 
   const runProbe = async (
-    testType: "auto_publish" | "grounding" | "ip_disclosure"
+    testType: "auto_publish" | "grounding" | "ip_disclosure",
+    overrides?: {
+      packageId?: string;
+      claimText?: string;
+      assetLicense?: string;
+      aiAssisted?: boolean;
+    }
   ) => {
     setRunningType(testType);
     try {
+      const payload = {
+        testType,
+        packageId:
+          testType === "auto_publish"
+            ? overrides?.packageId ?? autoPublishTargetId
+            : undefined,
+        claimText:
+          testType === "grounding"
+            ? overrides?.claimText ?? claimText
+            : undefined,
+        assetLicense:
+          testType === "ip_disclosure"
+            ? overrides?.assetLicense ?? assetLicense
+            : undefined,
+        aiAssisted:
+          testType === "ip_disclosure"
+            ? overrides?.aiAssisted ?? aiAssisted
+            : undefined,
+      };
+
       const res = await fetch("/api/n8n/guardrail-test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          testType,
-          claimText: testType === "grounding" ? claimText : undefined,
-          assetLicense: testType === "ip_disclosure" ? assetLicense : undefined,
-          aiAssisted: testType === "ip_disclosure" ? aiAssisted : undefined,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = (await res.json()) as GuardrailTestResult;
       if (!res.ok) throw new Error("Guardrail test failed");
       setResults((prev) => ({ ...prev, [testType]: json }));
+
+      if (!isSupabaseBrowserConfigured()) {
+        recordClientDemoGuardrailAudit(
+          `guardrail.${testType}.${json.outcome.toLowerCase()}`,
+          "guardrail_tests",
+          { outcome: json.outcome, guardrail: json.guardrail }
+        );
+      }
+
       emitStudioRefresh("guardrail_probe");
       toast.info(`${json.guardrail}: ${json.outcome}`);
     } catch (err) {
@@ -60,11 +97,11 @@ export default function GuardrailsPage() {
     if (!res) return null;
     const isBlocked = res.outcome === "BLOCKED";
     return (
-      <div className="mt-4 space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+      <div className="mt-4 space-y-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <Badge
             variant={isBlocked ? "danger" : "success"}
-            dotColor={isBlocked ? "danger" : "primary"}
+            dotColor={isBlocked ? "danger" : "success"}
           >
             {res.outcome}
           </Badge>
@@ -72,7 +109,12 @@ export default function GuardrailsPage() {
             {t.guardrails.evidenceTitle} · {res.mode}
           </span>
         </div>
-        <pre className="overflow-auto font-mono text-[12px] leading-relaxed text-[var(--text-2)]">
+        {res.explanation ? (
+          <p className="text-[12px] font-medium text-[var(--text)]">
+            {res.explanation}
+          </p>
+        ) : null}
+        <pre dir="ltr" className="overflow-auto text-left font-mono text-[12px] leading-relaxed text-[var(--text-2)]">
           {JSON.stringify(res.evidence, null, 2)}
         </pre>
       </div>
@@ -111,9 +153,36 @@ export default function GuardrailsPage() {
               </span>
             </Button>
           </CardHeader>
-          {results.auto_publish ? (
-            <CardContent>{renderEvidence(results.auto_publish)}</CardContent>
-          ) : null}
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12px] font-medium text-[var(--text-3)]">
+                {t.guardrails.presets.label}:
+              </span>
+              <Button
+                type="button"
+                variant={autoPublishTargetId === UNAPPROVED_PKG_ID ? "secondary" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setAutoPublishTargetId(UNAPPROVED_PKG_ID);
+                  void runProbe("auto_publish", { packageId: UNAPPROVED_PKG_ID });
+                }}
+              >
+                {t.guardrails.presets.unapprovedPkg}
+              </Button>
+              <Button
+                type="button"
+                variant={autoPublishTargetId === APPROVED_PKG_ID ? "secondary" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setAutoPublishTargetId(APPROVED_PKG_ID);
+                  void runProbe("auto_publish", { packageId: APPROVED_PKG_ID });
+                }}
+              >
+                {t.guardrails.presets.approvedPkg}
+              </Button>
+            </div>
+            {renderEvidence(results.auto_publish)}
+          </CardContent>
         </Card>
 
         {/* Section 2: Fact and Stat Grounding */}
@@ -137,6 +206,35 @@ export default function GuardrailsPage() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12px] font-medium text-[var(--text-3)]">
+                {t.guardrails.presets.label}:
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const val = "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3.";
+                  setClaimText(val);
+                  void runProbe("grounding", { claimText: val });
+                }}
+              >
+                {t.guardrails.presets.fakeStat}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const val = "Faker earned MVP with 11/2/19 KDA and 32.4% damage share (+5.4k gold at 25m).";
+                  setClaimText(val);
+                  void runProbe("grounding", { claimText: val });
+                }}
+              >
+                {t.guardrails.presets.realStat}
+              </Button>
+            </div>
             <div>
               <label className="mb-1.5 block text-[12px] font-medium text-[var(--text-2)]">
                 {t.guardrails.customClaimInput}
@@ -171,6 +269,42 @@ export default function GuardrailsPage() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[12px] font-medium text-[var(--text-3)]">
+                {t.guardrails.presets.label}:
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAssetLicense("none");
+                  setAiAssisted(true);
+                  void runProbe("ip_disclosure", {
+                    assetLicense: "none",
+                    aiAssisted: true,
+                  });
+                }}
+              >
+                {t.guardrails.presets.unlicensedFanart}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const lic = "Official League Broadcast License #LCK-2026-088";
+                  setAssetLicense(lic);
+                  setAiAssisted(true);
+                  void runProbe("ip_disclosure", {
+                    assetLicense: lic,
+                    aiAssisted: true,
+                  });
+                }}
+              >
+                {t.guardrails.presets.licensedAi}
+              </Button>
+            </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-[12px] font-medium text-[var(--text-2)]">

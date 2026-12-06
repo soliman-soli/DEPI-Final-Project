@@ -9,14 +9,16 @@ const badgeVariants = cva(
       variant: {
         default:
           "border-[var(--border)] bg-[var(--elevated)] text-[var(--text)]",
+        primary:
+          "border-[color-mix(in_srgb,var(--primary)_30%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_12%,var(--panel))] text-[var(--primary)]",
         success:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--primary)_10%,var(--panel))] text-[var(--primary)]",
+          "border-[var(--border)] bg-[color-mix(in_srgb,var(--success)_10%,var(--panel))] text-[var(--success-text)]",
         accent:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--info)_10%,var(--panel))] text-[var(--info)]",
+          "border-[var(--border)] bg-[color-mix(in_srgb,var(--accent)_10%,var(--panel))] text-[var(--accent)]",
         warning:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--warning)_10%,var(--panel))] text-[var(--warning)]",
+          "border-[var(--border)] bg-[color-mix(in_srgb,var(--warning)_10%,var(--panel))] text-[var(--warning-text)]",
         danger:
-          "border-[var(--border)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--panel))] text-[var(--danger)]",
+          "border-[var(--border)] bg-[color-mix(in_srgb,var(--danger)_10%,var(--panel))] text-[var(--danger-text)]",
         outline: "border-[var(--border)] bg-transparent text-[var(--text-2)]",
       },
     },
@@ -29,22 +31,24 @@ const badgeVariants = cva(
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof badgeVariants> {
-  dotColor?: "primary" | "warning" | "danger" | "info" | "muted";
+  dotColor?: "primary" | "success" | "warning" | "danger" | "info" | "muted";
 }
 
 function Badge({ className, variant, dotColor, children, ...props }: BadgeProps) {
   const dotClass =
     dotColor === "primary"
       ? "bg-[var(--primary)]"
-      : dotColor === "warning"
-        ? "bg-[var(--warning)]"
-        : dotColor === "danger"
-          ? "bg-[var(--danger)]"
-          : dotColor === "info"
-            ? "bg-[var(--info)]"
-            : dotColor === "muted"
-              ? "bg-[var(--text-3)]"
-              : null;
+      : dotColor === "success"
+        ? "bg-[var(--success)]"
+        : dotColor === "warning"
+          ? "bg-[var(--warning)]"
+          : dotColor === "danger"
+            ? "bg-[var(--danger)]"
+            : dotColor === "info"
+              ? "bg-[var(--info)]"
+              : dotColor === "muted"
+                ? "bg-[var(--text-3)]"
+                : null;
 
   return (
     <div className={cn(badgeVariants({ variant }), className)} {...props}>

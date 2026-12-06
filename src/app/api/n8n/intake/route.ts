@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import { z } from "zod";
 import { callN8nWebhook } from "@/lib/n8n/client";
 import { createDemoMatchPackage } from "@/lib/data/studio-repository";
+
+export const maxDuration = 60;
 
 const MatchIntakeSchema = z.object({
   external_id: z.string().min(3).optional(),
@@ -41,36 +44,53 @@ export async function POST(req: Request) {
       );
     }
 
+    const jobId = randomUUID();
     const externalId =
       parsed.data.external_id ??
       `LCK-DEMO-${new Date().toISOString().slice(11, 19).replace(/:/g, "")}`;
 
+    // Return quickly (202 Accepted) when n8n webhook acknowledges within 8s
     const liveRes = await callN8nWebhook<{
       match_id?: string;
       package_id?: string;
       status?: string;
-    }>(process.env.N8N_INTAKE_WEBHOOK_URL, {
-      external_id: externalId,
-      payload: parsed.data.payload,
-    });
+    }>(
+      process.env.N8N_INTAKE_WEBHOOK_URL,
+      {
+        job_id: jobId,
+        external_id: externalId,
+        payload: parsed.data.payload,
+      },
+      8000
+    );
 
     if (liveRes.ok && liveRes.data) {
-      return NextResponse.json({
-        mode: "live",
-        external_id: externalId,
-        ...liveRes.data,
-      });
+      return NextResponse.json(
+        {
+          job_id: jobId,
+          mode: "live",
+          external_id: externalId,
+          status: liveRes.data.status ?? "queued",
+          ...liveRes.data,
+        },
+        { status: 202 }
+      );
     }
 
     const created = await createDemoMatchPackage(parsed.data.payload, externalId);
-    return NextResponse.json({
-      mode: "fallback",
-      fallbackReason: liveRes.error,
-      match_id: created.match.id,
-      package_id: created.pkg.id,
-      external_id: created.match.external_id,
-      status: created.pkg.status,
-    });
+    return NextResponse.json(
+      {
+        job_id: jobId,
+        mode: "fallback",
+        fallbackReason: liveRes.error,
+        match_id: created.match.id,
+        package_id: created.pkg.id,
+        external_id: created.match.external_id,
+        status: created.pkg.status,
+        hydratedPackage: created.hydratedPackage,
+      },
+      { status: 202 }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to process match intake" },

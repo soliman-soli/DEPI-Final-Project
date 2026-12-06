@@ -4,7 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Download, ScrollText } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import {
+  listClientAuditLogs,
+  updateOnboardingState,
+} from "@/lib/data/demo-persistence";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,8 +33,23 @@ export default function AuditPage() {
   const [entityFilter, setEntityFilter] = useState("all");
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    updateOnboardingState({ auditVisited: true });
+  }, []);
+
   const loadAudit = useCallback(async () => {
     try {
+      if (!isSupabaseBrowserConfigured()) {
+        setLogs(
+          listClientAuditLogs({
+            actor: actorFilter.trim() || undefined,
+            entity: entityFilter,
+          })
+        );
+        setLoading(false);
+        return;
+      }
+
       const qs = new URLSearchParams();
       if (actorFilter.trim()) qs.set("actor", actorFilter.trim());
       if (entityFilter !== "all") qs.set("entity", entityFilter);
@@ -88,6 +108,7 @@ export default function AuditPage() {
     "grounded_claims",
     "design_briefs",
     "sponsors",
+    "guardrail_tests",
   ];
 
   return (

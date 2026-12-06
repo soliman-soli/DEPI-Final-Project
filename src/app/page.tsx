@@ -60,10 +60,14 @@ export default function LandingPage() {
 
   return (
     <div className="relative">
-      {/* Subtle <=8% Radial Emerald Glow Behind Hero */}
+      {/* Subtle Violet + Cyan Hero Glow & Grid */}
       <div
         aria-hidden="true"
         className="hero-glow-subtle pointer-events-none absolute inset-x-0 top-0 h-[440px]"
+      />
+      <div
+        aria-hidden="true"
+        className="hero-grid-mask pointer-events-none absolute inset-x-0 top-0 h-[380px]"
       />
 
       <div className="relative mx-auto max-w-6xl space-y-16 px-4 py-12 sm:px-6 sm:py-16">
@@ -98,7 +102,7 @@ export default function LandingPage() {
           <div className="relative overflow-hidden rounded-[12px] border border-[var(--border-strong)] bg-[var(--panel)] shadow-[var(--card-shadow)]">
             <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[12px] text-[var(--text-3)]">
               <span className="font-mono">approvals / {previewMatch.external_id}</span>
-              <Badge variant="success" dotColor="primary">
+              <Badge variant="success" dotColor="success">
                 93% tone · 0 banned brands
               </Badge>
             </div>
@@ -114,21 +118,21 @@ export default function LandingPage() {
                     <span className="text-[12px] font-medium text-[var(--text-2)]">
                       Compliance checklist
                     </span>
-                    <Badge variant="success" dotColor="primary">
+                    <Badge variant="success" dotColor="success">
                       Passed
                     </Badge>
                   </div>
                   <ul className="space-y-2 text-[13px] text-[var(--text-2)]">
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-[var(--primary)]" />
+                      <Check className="h-3.5 w-3.5 text-[var(--success)]" />
                       <span>Required tags present (#HyperPulsePro, @HyperPulseGear)</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-[var(--primary)]" />
+                      <Check className="h-3.5 w-3.5 text-[var(--success)]" />
                       <span>All 2 statistical claims grounded to payload paths</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-[var(--primary)]" />
+                      <Check className="h-3.5 w-3.5 text-[var(--success)]" />
                       <span>AI-assisted asset disclosure attached to design brief</span>
                     </li>
                   </ul>

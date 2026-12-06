@@ -1,11 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { Check, CheckSquare, UserCheck, X } from "lucide-react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Check, CheckSquare, ShieldAlert, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { emitStudioRefresh, useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import {
+  listClientPackagesHydrated,
+  recordClientDemoApproval,
+  undoClientDemoApproval,
+  updateOnboardingState,
+} from "@/lib/data/demo-persistence";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -32,7 +40,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
 import type {
   ApprovalDecision,
+  ApprovalRecord,
   HydratedPackage,
+  PackageStatus,
   Platform,
 } from "@/lib/supabase/types";
 
@@ -43,14 +53,20 @@ const PLATFORM_LIMITS: Record<Platform, number> = {
 };
 
 function ageLabel(iso: string): string {
-  const hrs = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 3600000));
+  const hrs = Math.max(
+    1,
+    Math.round((Date.now() - new Date(iso).getTime()) / 3600000)
+  );
   if (hrs < 24) return `${hrs}h`;
   return `${Math.round(hrs / 24)}d`;
 }
 
-export default function ApprovalsPage() {
+function ApprovalsWorkspace() {
   const { t } = useI18n();
   const { user, signInDemo } = useAuth();
+  const searchParams = useSearchParams();
+  const requestedPkgId = searchParams.get("package");
+
   const [packages, setPackages] = useState<HydratedPackage[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,22 +80,31 @@ export default function ApprovalsPage() {
 
   const loadQueue = useCallback(async () => {
     try {
-      const res = await fetch("/api/approvals", { cache: "no-store" });
-      if (!res.ok) throw new Error("Failed to load approvals");
-      const json = (await res.json()) as { items?: HydratedPackage[] };
-      const items = json.items ?? [];
+      let items: HydratedPackage[] = [];
+      if (!isSupabaseBrowserConfigured()) {
+        items = listClientPackagesHydrated();
+      } else {
+        const res = await fetch("/api/approvals", { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to load approvals");
+        const json = (await res.json()) as { items?: HydratedPackage[] };
+        items = json.items ?? [];
+      }
       setPackages(items);
-      setSelectedId((prev) =>
-        prev && items.some((i) => i.pkg.id === prev)
-          ? prev
-          : items[0]?.pkg.id ?? null
-      );
+      setSelectedId((prev) => {
+        if (requestedPkgId && items.some((i) => i.pkg.id === requestedPkgId)) {
+          return requestedPkgId;
+        }
+        if (prev && items.some((i) => i.pkg.id === prev)) {
+          return prev;
+        }
+        return items[0]?.pkg.id ?? null;
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Queue load error");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [requestedPkgId]);
 
   useEffect(() => {
     void loadQueue();
@@ -89,6 +114,29 @@ export default function ApprovalsPage() {
 
   const selected =
     packages.find((p) => p.pkg.id === selectedId) ?? packages[0] ?? null;
+
+  const handleUndo = async (
+    approvalId: string,
+    packageId: string,
+    previousStatus: PackageStatus
+  ) => {
+    try {
+      if (!isSupabaseBrowserConfigured()) {
+        undoClientDemoApproval({ approvalId, packageId, previousStatus });
+      }
+      await fetch(
+        `/api/approvals?id=${encodeURIComponent(approvalId)}&packageId=${encodeURIComponent(
+          packageId
+        )}&previousStatus=${encodeURIComponent(previousStatus)}`,
+        { method: "DELETE" }
+      );
+      emitStudioRefresh("approval_reverted");
+      await loadQueue();
+      toast.info("Decision undone");
+    } catch {
+      toast.error("Failed to undo decision");
+    }
+  };
 
   const submitDecision = async (
     packageId: string,
@@ -109,32 +157,33 @@ export default function ApprovalsPage() {
     }
 
     const previous = packages;
-    const optimisticStatus =
+    const prevStatus =
+      packages.find((p) => p.pkg.id === packageId)?.pkg.status ?? "in_review";
+
+    const optimisticStatus: PackageStatus =
       decision === "approved"
         ? "approved"
         : decision === "changes_requested"
           ? "changes_requested"
           : "rejected";
 
-    // Optimistic UI update
+    const optimisticApproval: ApprovalRecord = {
+      id: `temp-${Date.now()}`,
+      package_id: packageId,
+      reviewer_id: user.id,
+      reviewer_name: user.name,
+      decision,
+      comment: comment.trim(),
+      decided_at: new Date().toISOString(),
+    };
+
     setPackages((curr) =>
       curr.map((item) =>
         item.pkg.id === packageId
           ? {
               ...item,
               pkg: { ...item.pkg, status: optimisticStatus },
-              approvals: [
-                {
-                  id: `temp-${Date.now()}`,
-                  package_id: packageId,
-                  reviewer_id: user.id,
-                  reviewer_name: user.name,
-                  decision,
-                  comment,
-                  decided_at: new Date().toISOString(),
-                },
-                ...item.approvals,
-              ],
+              approvals: [optimisticApproval, ...item.approvals],
             }
           : item
       )
@@ -153,25 +202,41 @@ export default function ApprovalsPage() {
           comment: comment.trim(),
         }),
       });
-      const json = await res.json();
+      const json = (await res.json()) as {
+        approval?: ApprovalRecord;
+        error?: string;
+      };
       if (!res.ok) throw new Error(json.error || "Decision failed");
+
+      const savedApproval = json.approval ?? optimisticApproval;
+      if (!isSupabaseBrowserConfigured()) {
+        recordClientDemoApproval({
+          approval: savedApproval,
+          packageId,
+          decision,
+          reviewerName: user.name,
+          comment: comment.trim(),
+        });
+      }
+
+      if (decision === "approved") {
+        updateOnboardingState({ approved: true });
+      }
 
       setFeedbackModal({ open: false, decision: "changes_requested" });
       setFeedbackText("");
       emitStudioRefresh("approval_recorded");
+      await loadQueue();
 
       toast.success(`${decision.replace("_", " ")} · ${user.name}`, {
         duration: 10000,
         action: {
           label: t.approvals.undo,
           onClick: () => {
-            setPackages(previous);
-            toast.info("Reverted view — reload to sync server state");
+            void handleUndo(savedApproval.id, packageId, prevStatus);
           },
         },
       });
-
-      await loadQueue();
     } catch (err) {
       setPackages(previous);
       toast.error(err instanceof Error ? err.message : "Failed to save decision");
@@ -202,7 +267,7 @@ export default function ApprovalsPage() {
         </div>
 
         {user ? (
-          <Badge variant="success" dotColor="primary">
+          <Badge variant="success" dotColor="success">
             {t.approvals.reviewerName}: {user.name}
           </Badge>
         ) : (
@@ -212,6 +277,19 @@ export default function ApprovalsPage() {
           </Button>
         )}
       </div>
+
+      {!user ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--warning)]/40 bg-[color-mix(in_srgb,var(--warning)_8%,var(--panel))] px-4 py-3 text-[13px]">
+          <div className="flex items-center gap-2 text-[var(--warning-text)]">
+            <ShieldAlert className="h-4 w-4 shrink-0" />
+            <span>{t.approvals.signInRequired}</span>
+          </div>
+          <Button size="sm" onClick={() => signInDemo()}>
+            <UserCheck className="h-3.5 w-3.5" />
+            <span>{t.approvals.signInDemoBtn}</span>
+          </Button>
+        </div>
+      ) : null}
 
       {packages.length === 0 ? (
         <EmptyState
@@ -279,7 +357,6 @@ export default function ApprovalsPage() {
                 </CardHeader>
 
                 <CardContent className="space-y-6 pt-4">
-                  {/* Platform Tabs (EN | AR-EG side-by-side) */}
                   <Tabs defaultValue="x">
                     <TabsList>
                       {(["x", "instagram", "linkedin"] as Platform[]).map((pf) => (
@@ -355,7 +432,6 @@ export default function ApprovalsPage() {
                     })}
                   </Tabs>
 
-                  {/* Compliance Checklist + Design Brief */}
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="space-y-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
                       <div className="flex items-center justify-between">
@@ -364,7 +440,7 @@ export default function ApprovalsPage() {
                         </span>
                         <Badge
                           variant={selected.compliance?.passed ? "success" : "warning"}
-                          dotColor={selected.compliance?.passed ? "primary" : "warning"}
+                          dotColor={selected.compliance?.passed ? "success" : "warning"}
                         >
                           {selected.compliance?.passed ? t.pkg.passed : t.pkg.flagged}
                         </Badge>
@@ -429,7 +505,6 @@ export default function ApprovalsPage() {
                     </div>
                   </div>
 
-                  {/* Grounded Claims Table */}
                   <div className="overflow-hidden rounded-[8px] border border-[var(--border)]">
                     <Table>
                       <TableHeader>
@@ -449,7 +524,7 @@ export default function ApprovalsPage() {
                             <TableCell className="text-end">
                               <Badge
                                 variant={c.verified ? "success" : "danger"}
-                                dotColor={c.verified ? "primary" : "danger"}
+                                dotColor={c.verified ? "success" : "danger"}
                               >
                                 {c.verified ? t.pkg.verified : t.pkg.unsupported}
                               </Badge>
@@ -460,7 +535,6 @@ export default function ApprovalsPage() {
                     </Table>
                   </div>
 
-                  {/* Decision History */}
                   {selected.approvals.length > 0 ? (
                     <div className="space-y-2 border-t border-[var(--border)] pt-4">
                       <div className="text-[12px] font-medium text-[var(--text-2)]">
@@ -491,7 +565,6 @@ export default function ApprovalsPage() {
                   ) : null}
                 </CardContent>
 
-                {/* Sticky Footer Actions */}
                 <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-[12px] border-t border-[var(--border)] bg-[var(--panel)]/95 px-5 py-3 backdrop-blur-md">
                   {!user ? (
                     <span className="text-[12px] text-[var(--text-3)]">
@@ -546,7 +619,6 @@ export default function ApprovalsPage() {
         </div>
       )}
 
-      {/* Dialog for Request Changes / Reject Comment */}
       <Dialog
         open={feedbackModal.open}
         onOpenChange={(open) => setFeedbackModal((p) => ({ ...p, open }))}
@@ -608,5 +680,20 @@ export default function ApprovalsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function ApprovalsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Skeleton className="h-[460px] lg:col-span-4" />
+          <Skeleton className="h-[460px] lg:col-span-8" />
+        </div>
+      }
+    >
+      <ApprovalsWorkspace />
+    </Suspense>
   );
 }

@@ -5,7 +5,9 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpDown, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import { listClientMatchesWithPackages } from "@/lib/data/demo-persistence";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -31,6 +33,11 @@ export default function MatchesPage() {
 
   const loadMatches = useCallback(async () => {
     try {
+      if (!isSupabaseBrowserConfigured()) {
+        setItems(listClientMatchesWithPackages());
+        setLoading(false);
+        return;
+      }
       const res = await fetch("/api/matches", { cache: "no-store" });
       if (!res.ok) throw new Error("Failed to load matches");
       const json = await res.json();

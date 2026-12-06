@@ -6,7 +6,12 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Package } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import {
+  getClientDemoStore,
+  hydrateClientPackage,
+} from "@/lib/data/demo-persistence";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,6 +44,14 @@ export default function PackageDetailPage() {
 
   const loadPkg = useCallback(async () => {
     try {
+      if (!isSupabaseBrowserConfigured()) {
+        const local = hydrateClientPackage(getClientDemoStore(), params.id);
+        if (local) {
+          setData(local);
+          setLoading(false);
+          return;
+        }
+      }
       const res = await fetch(`/api/packages/${params.id}`, { cache: "no-store" });
       if (!res.ok) throw new Error("Package not found");
       const json = await res.json();
@@ -98,7 +111,9 @@ export default function PackageDetailPage() {
         <div className="flex items-center gap-2.5">
           <StatusBadge status={data.pkg.status} />
           <Button asChild size="sm">
-            <Link href="/approvals">{t.pkg.goToApproval}</Link>
+            <Link href={`/approvals?package=${encodeURIComponent(data.pkg.id)}`}>
+              {t.pkg.goToApproval}
+            </Link>
           </Button>
         </div>
       </div>
@@ -191,7 +206,7 @@ export default function PackageDetailPage() {
             <CardTitle>{t.pkg.complianceTitle}</CardTitle>
             <Badge
               variant={data.compliance?.passed ? "success" : "warning"}
-              dotColor={data.compliance?.passed ? "primary" : "warning"}
+              dotColor={data.compliance?.passed ? "success" : "warning"}
             >
               {data.compliance?.passed ? t.pkg.passed : t.pkg.flagged}
             </Badge>
@@ -252,7 +267,7 @@ export default function PackageDetailPage() {
                     </Badge>
                     <Badge
                       variant={brief.ai_assisted ? "warning" : "success"}
-                      dotColor={brief.ai_assisted ? "warning" : "primary"}
+                      dotColor={brief.ai_assisted ? "warning" : "success"}
                     >
                       {brief.ai_assisted ? t.pkg.yesLabeled : t.pkg.noManual}
                     </Badge>
@@ -289,7 +304,7 @@ export default function PackageDetailPage() {
                 <TableCell className="text-end">
                   <Badge
                     variant={claim.verified ? "success" : "danger"}
-                    dotColor={claim.verified ? "primary" : "danger"}
+                    dotColor={claim.verified ? "success" : "danger"}
                   >
                     {claim.verified ? t.pkg.verified : t.pkg.unsupported}
                   </Badge>
