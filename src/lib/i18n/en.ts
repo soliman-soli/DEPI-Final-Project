@@ -104,6 +104,14 @@ export const en = {
     automationTitle: "Automation",
     automationSub: "Five coordinated n8n workflows backed by Supabase and Slack.",
     footerNote: "Match-Day Studio Portal • Bilingual Esports Content & Sponsor Compliance",
+    preview: {
+      badgeSummary: "93% tone · 0 banned brands",
+      checklistTitle: "Compliance checklist",
+      statusPassed: "Passed",
+      rule1: "Required tags present (#HyperPulsePro, @HyperPulseGear)",
+      rule2: "All 2 statistical claims grounded to payload paths",
+      rule3: "AI-assisted asset disclosure attached to design brief",
+    },
   },
   dashboard: {
     title: "Overview",
@@ -135,6 +143,7 @@ export const en = {
   matches: {
     title: "Matches",
     subtitle: "Verified match payloads processed through the studio pipeline.",
+    searchPlaceholder: "Search match ID, team, league, or sponsor...",
     matchCol: "Match",
     teamsCol: "Teams & series score",
     statusCol: "Status",
@@ -202,6 +211,9 @@ export const en = {
     decisionHistory: "Decision history",
     emptyQueue: "No packages in queue.",
     packagesList: "Packages",
+    searchPlaceholder: "Search team, match ID, or sponsor...",
+    editCopy: "Edit",
+    savedCopy: "Saved draft copy",
     undo: "Undo",
     checkSponsorRules: "Sponsor rules",
     checkFactsGrounded: "Facts grounded",

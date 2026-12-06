@@ -339,7 +339,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                   onClick={() => isDrawer && setMobileOpen(false)}
                   title={collapsed && !isDrawer ? item.label : undefined}
                   className={cn(
-                    "relative flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] font-medium transition-colors duration-100",
+                    "relative flex h-9 items-center gap-2.5 rounded-[6px] px-2.5 text-[13px] font-medium transition-colors duration-100",
                     active
                       ? "bg-[var(--hover)] text-[var(--text)]"
                       : "text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
@@ -353,13 +353,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                           ? { duration: 0 }
                           : { duration: 0.16, ease: [0.2, 0, 0, 1] }
                       }
-                      className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--primary)]"
+                      className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--text-2)]"
                     />
                   ) : null}
                   <Icon
                     className={cn(
                       "h-4 w-4 shrink-0",
-                      active ? "text-[var(--primary)]" : "text-[var(--text-3)]"
+                      active ? "text-[var(--text)]" : "text-[var(--text-3)]"
                     )}
                   />
                   {!collapsed || isDrawer ? (
@@ -384,7 +384,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <div className="space-y-2 border-t border-[var(--border)] p-3">
           <div
             title={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
-            className="flex items-center justify-between rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]"
+            className="flex items-center justify-between rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]"
           >
             <span className="flex items-center gap-1.5">
               <span

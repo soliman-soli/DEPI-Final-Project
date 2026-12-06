@@ -103,24 +103,24 @@ export default function GuardrailsPage() {
     if (!res) return null;
     const isBlocked = res.outcome === "BLOCKED";
     return (
-      <div className="mt-4 space-y-3">
-        <div className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Badge
               variant={isBlocked ? "danger" : "success"}
               dotColor={isBlocked ? "danger" : "success"}
             >
               {res.outcome}
             </Badge>
-            <span className="font-mono text-[11px] text-[var(--text-3)]">
-              {res.mode === "live" ? t.trace.liveBadge : t.trace.demoBadge}
-            </span>
+            {res.explanation ? (
+              <span className="text-[13px] text-[var(--text)]">
+                {res.explanation}
+              </span>
+            ) : null}
           </div>
-          {res.explanation ? (
-            <p className="mt-2 text-[13px] text-[var(--text)]">
-              {res.explanation}
-            </p>
-          ) : null}
+          <span className="font-mono text-[11px] text-[var(--text-3)]">
+            {res.mode === "live" ? t.trace.liveBadge : t.trace.demoBadge}
+          </span>
         </div>
 
         {Array.isArray(res.steps) && res.steps.length > 0 ? (
@@ -137,13 +137,13 @@ export default function GuardrailsPage() {
           />
         ) : null}
 
-        <details className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)]">
-          <summary className="cursor-pointer px-3.5 py-2 text-xs font-medium text-[var(--text-2)] hover:text-[var(--text)]">
+        <details className="border-t border-[var(--border)] pt-2">
+          <summary className="cursor-pointer py-1 text-xs font-medium text-[var(--text-2)] hover:text-[var(--text)]">
             {t.guardrails.evidenceTitle}
           </summary>
           <pre
             dir="ltr"
-            className="max-h-64 overflow-auto border-t border-[var(--border)] p-3.5 text-left font-mono text-[12px] leading-relaxed text-[var(--text-2)]"
+            className="mt-1.5 max-h-64 overflow-auto rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-left font-mono text-[12px] leading-relaxed text-[var(--text-2)]"
           >
             {JSON.stringify(res.evidence, null, 2)}
           </pre>

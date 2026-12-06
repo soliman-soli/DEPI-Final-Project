@@ -256,6 +256,37 @@ export function undoClientDemoApproval(input: {
   saveClientDemoStore(store);
 }
 
+export function updateClientDemoVariantBody(input: {
+  variantId: string;
+  packageId: string;
+  body: string;
+  editorName: string;
+}): void {
+  const store = getClientDemoStore();
+  const variant = store.variants.find(
+    (v) => v.id === input.variantId && v.package_id === input.packageId,
+  );
+  if (variant) {
+    variant.body = input.body;
+    variant.char_count = input.body.length;
+  }
+  store.auditLogs.unshift({
+    id: `audit-edit-${Date.now()}`,
+    actor: input.editorName,
+    action: "variant.edited",
+    entity: "post_variants",
+    entity_id: input.variantId,
+    meta: {
+      package_id: input.packageId,
+      platform: variant?.platform ?? null,
+      language: variant?.language ?? null,
+      char_count: input.body.length,
+    },
+    at: new Date().toISOString(),
+  });
+  saveClientDemoStore(store);
+}
+
 export function upsertClientDemoSponsor(sponsor: SponsorRecord): void {
   const store = getClientDemoStore();
   const idx = store.sponsors.findIndex((s) => s.id === sponsor.id);

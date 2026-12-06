@@ -88,9 +88,11 @@ export default function LandingPage() {
       <section aria-label="Approval workspace preview">
         <div className="overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-[var(--panel)]">
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[12px] text-[var(--text-3)]">
-            <span className="font-mono">approvals / {previewMatch.external_id}</span>
+            <span dir="ltr" className="font-mono">
+              approvals / {previewMatch.external_id}
+            </span>
             <Badge variant="success" dotColor="success">
-              93% tone · 0 banned brands
+              {t.landing.preview.badgeSummary}
             </Badge>
           </div>
 
@@ -103,24 +105,24 @@ export default function LandingPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[12px] font-medium text-[var(--text-2)]">
-                    Compliance checklist
+                    {t.landing.preview.checklistTitle}
                   </span>
                   <Badge variant="success" dotColor="success">
-                    Passed
+                    {t.landing.preview.statusPassed}
                   </Badge>
                 </div>
                 <ul className="space-y-2 text-[13px] text-[var(--text-2)]">
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[var(--success)]" />
-                    <span>Required tags present (#HyperPulsePro, @HyperPulseGear)</span>
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" />
+                    <span>{t.landing.preview.rule1}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[var(--success)]" />
-                    <span>All 2 statistical claims grounded to payload paths</span>
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" />
+                    <span>{t.landing.preview.rule2}</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[var(--success)]" />
-                    <span>AI-assisted asset disclosure attached to design brief</span>
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" />
+                    <span>{t.landing.preview.rule3}</span>
                   </li>
                 </ul>
               </div>

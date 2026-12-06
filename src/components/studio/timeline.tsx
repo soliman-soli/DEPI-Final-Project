@@ -27,9 +27,9 @@ export function Timeline({ steps }: { steps: TimelineStep[] }) {
               className={cn(
                 "relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border",
                 step.status === "done" &&
-                  "border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,var(--panel))] text-[var(--primary)]",
+                  "border-[var(--border-strong)] bg-[var(--elevated)] text-[var(--text)]",
                 step.status === "current" &&
-                  "border-[var(--warning)] bg-[color-mix(in_srgb,var(--warning)_14%,var(--panel))] text-[var(--warning)]",
+                  "border-[var(--warning)] bg-[var(--panel)] text-[var(--warning-text)]",
                 step.status === "pending" &&
                   "border-[var(--border)] bg-[var(--panel)] text-[var(--text-3)]"
               )}

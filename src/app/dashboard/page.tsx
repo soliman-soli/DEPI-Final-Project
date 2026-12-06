@@ -31,7 +31,6 @@ import {
   updateOnboardingState,
   type OnboardingState,
 } from "@/lib/data/demo-persistence";
-import { CountUp } from "@/components/react-bits/count-up";
 import { StatCard } from "@/components/studio/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -252,24 +251,22 @@ export default function OverviewPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label={t.dashboard.kpis.matchesProcessed}
-          value={<CountUp to={data.kpis.matchesProcessed} />}
+          value={data.kpis.matchesProcessed}
           icon={<Swords className="h-4 w-4" />}
         />
         <StatCard
           label={t.dashboard.kpis.avgApprovalTime}
-          value={
-            <CountUp to={data.kpis.avgApprovalMinutes} decimals={1} suffix="m" />
-          }
+          value={`${data.kpis.avgApprovalMinutes.toFixed(1)}m`}
           icon={<Clock className="h-4 w-4" />}
         />
         <StatCard
           label={t.dashboard.kpis.approvalRate}
           value={
             <span>
-              <CountUp to={data.kpis.approvedCount} />
+              {data.kpis.approvedCount}
               <span className="mx-1 text-[var(--text-3)]">/</span>
               <span className="text-[var(--text-2)]">
-                <CountUp to={data.kpis.rejectedCount} />
+                {data.kpis.rejectedCount}
               </span>
             </span>
           }
@@ -277,7 +274,7 @@ export default function OverviewPage() {
         />
         <StatCard
           label={t.dashboard.kpis.complianceCatches}
-          value={<CountUp to={data.kpis.complianceCatches} />}
+          value={data.kpis.complianceCatches}
           icon={<ShieldAlert className="h-4 w-4" />}
         />
       </div>
@@ -321,16 +318,16 @@ export default function OverviewPage() {
                 <Line
                   type="monotone"
                   dataKey="approved"
-                  stroke="var(--primary)"
+                  stroke="var(--chart-1)"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "var(--primary)" }}
+                  dot={{ r: 3, fill: "var(--chart-1)" }}
                 />
                 <Line
                   type="monotone"
                   dataKey="flagged"
-                  stroke="var(--info)"
+                  stroke="var(--chart-2)"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "var(--info)" }}
+                  dot={{ r: 3, fill: "var(--chart-2)" }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -352,7 +349,7 @@ export default function OverviewPage() {
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
                   <div
-                    className="h-full rounded-full bg-[var(--primary)]"
+                    className="h-full rounded-full bg-[var(--bar-fill)]"
                     style={{
                       width: `${Math.round((item.count / maxReasonCount) * 100)}%`,
                     }}

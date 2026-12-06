@@ -136,11 +136,11 @@ export function ExecutionTrace({
       </button>
 
       {open ? (
-        <div className="border-t border-[var(--border)] px-3.5 py-2.5">
+        <div className="border-t border-[var(--border)]">
           {steps.length === 0 ? (
-            <p className="text-xs text-[var(--text-3)]">{emptyText}</p>
+            <p className="px-3.5 py-2.5 text-xs text-[var(--text-3)]">{emptyText}</p>
           ) : (
-            <ol className="space-y-2">
+            <ol className="divide-y divide-[var(--border)]">
               {steps.map((step, index) => {
                 const isExpanded = Boolean(expandedSteps[step.id]);
                 const hasEvidence =
@@ -148,10 +148,10 @@ export function ExecutionTrace({
                 return (
                   <motion.li
                     key={step.id}
-                    initial={{ opacity: 0, y: 2 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.14 }}
-                    className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-3 py-2"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.12 }}
+                    className="px-3.5 py-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
@@ -213,7 +213,7 @@ export function ExecutionTrace({
           )}
 
           {onRetry && hasBlocking ? (
-            <div className="mt-2.5 flex justify-end">
+            <div className="flex justify-end border-t border-[var(--border)] px-3.5 py-2">
               <button
                 type="button"
                 onClick={onRetry}

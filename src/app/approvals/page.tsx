@@ -1,8 +1,16 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, CheckSquare, ShieldAlert, UserCheck, X } from "lucide-react";
+import {
+  Check,
+  CheckSquare,
+  Pencil,
+  Search,
+  ShieldAlert,
+  UserCheck,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
@@ -12,14 +20,14 @@ import {
   listClientPackagesHydrated,
   recordClientDemoApproval,
   undoClientDemoApproval,
+  updateClientDemoVariantBody,
   updateOnboardingState,
 } from "@/lib/data/demo-persistence";
 import { cn } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -45,6 +53,7 @@ import type {
   HydratedPackage,
   PackageStatus,
   Platform,
+  PostVariantRecord,
 } from "@/lib/supabase/types";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
 
@@ -53,6 +62,15 @@ const PLATFORM_LIMITS: Record<Platform, number> = {
   instagram: 2200,
   linkedin: 3000,
 };
+
+const QUEUE_FILTERS = [
+  "all",
+  "in_review",
+  "changes_requested",
+  "approved",
+  "published",
+  "rejected",
+] as const;
 
 function ageLabel(iso: string): string {
   const hrs = Math.max(
@@ -73,7 +91,16 @@ function ApprovalsWorkspace() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const appliedQueryRef = React.useRef<string | null>(null);
+  const appliedQueryRef = useRef<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] =
+    useState<(typeof QUEUE_FILTERS)[number]>("all");
+
+  const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+  const [draftBody, setDraftBody] = useState("");
+  const [savingVariant, setSavingVariant] = useState(false);
+
   const [decisionTrace, setDecisionTrace] = useState<{
     packageId: string;
     mode: "live" | "fallback";
@@ -125,8 +152,81 @@ function ApprovalsWorkspace() {
 
   useRealtimeFeed(loadQueue);
 
+  const filteredPackages = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return packages.filter((item) => {
+      if (statusFilter !== "all" && item.pkg.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.match.external_id.toLowerCase().includes(q) ||
+        item.match.payload.sponsor.toLowerCase().includes(q) ||
+        item.match.payload.teams.home.name.toLowerCase().includes(q) ||
+        item.match.payload.teams.away.name.toLowerCase().includes(q)
+      );
+    });
+  }, [packages, searchQuery, statusFilter]);
+
   const selected =
-    packages.find((p) => p.pkg.id === selectedId) ?? packages[0] ?? null;
+    filteredPackages.find((p) => p.pkg.id === selectedId) ??
+    filteredPackages[0] ??
+    packages.find((p) => p.pkg.id === selectedId) ??
+    null;
+
+  const handleSaveVariant = async (
+    packageId: string,
+    variant: PostVariantRecord,
+  ) => {
+    const trimmed = draftBody.trim();
+    if (!trimmed) return;
+    setSavingVariant(true);
+    try {
+      const editorName = user?.name ?? "Studio Reviewer";
+      const res = await fetch(`/api/packages/${encodeURIComponent(packageId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          variantId: variant.id,
+          body: trimmed,
+          editorName,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error || "Failed to update draft");
+
+      if (!isSupabaseBrowserConfigured()) {
+        updateClientDemoVariantBody({
+          variantId: variant.id,
+          packageId,
+          body: trimmed,
+          editorName,
+        });
+      }
+
+      setPackages((curr) =>
+        curr.map((item) =>
+          item.pkg.id === packageId
+            ? {
+                ...item,
+                variants: item.variants.map((v) =>
+                  v.id === variant.id
+                    ? { ...v, body: trimmed, char_count: trimmed.length }
+                    : v,
+                ),
+              }
+            : item,
+        ),
+      );
+      setEditingVariantId(null);
+      emitStudioRefresh("variant_edited");
+      toast.success(t.approvals.savedCopy);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save draft");
+    } finally {
+      setSavingVariant(false);
+    }
+  };
 
   const handleUndo = async (
     approvalId: string,
@@ -278,12 +378,100 @@ function ApprovalsWorkspace() {
     );
   }
 
-  const allClaimsVerified =
-    selected ? selected.claims.every((c) => c.verified) : false;
+  const allClaimsVerified = selected
+    ? selected.claims.every((c) => c.verified)
+    : false;
   const verifiedCount = selected
     ? selected.claims.filter((c) => c.verified).length
     : 0;
   const firstBrief = selected?.briefs[0];
+
+  const renderVariantPane = (
+    packageId: string,
+    variant: PostVariantRecord | undefined,
+    limit: number,
+    label: string,
+    isRtl: boolean,
+  ) => {
+    const isEditing = variant ? editingVariantId === variant.id : false;
+    const currentLen = isEditing ? draftBody.length : variant?.body.length ?? 0;
+
+    return (
+      <div className="space-y-2 rounded-[6px] bg-[var(--canvas)] p-3.5">
+        <div className="flex items-center justify-between gap-2 text-[12px]">
+          <span className="font-medium text-[var(--text-2)]">{label}</span>
+          <div className="flex items-center gap-2">
+            {variant ? (
+              <span
+                className={cn(
+                  "font-mono text-[11px] tabular-nums",
+                  currentLen <= limit ? "text-[var(--text-3)]" : "text-[var(--danger-text)]",
+                )}
+              >
+                {currentLen}/{limit} {t.pkg.chars}
+              </span>
+            ) : null}
+            {variant && !isEditing ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingVariantId(variant.id);
+                  setDraftBody(variant.body);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--border)] px-1.5 py-0.5 text-[11px] text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+              >
+                <Pencil className="h-2.5 w-2.5" />
+                <span>{t.approvals.editCopy}</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {isEditing && variant ? (
+          <div className="space-y-2">
+            <Textarea
+              dir={isRtl ? "rtl" : "ltr"}
+              value={draftBody}
+              onChange={(e) => setDraftBody(e.target.value)}
+              className={cn(
+                "min-h-[104px] text-[13px] leading-relaxed",
+                isRtl ? "text-right font-[var(--font-arabic)]" : "text-left",
+              )}
+            />
+            <div className="flex justify-end gap-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={savingVariant}
+                onClick={() => setEditingVariantId(null)}
+              >
+                {t.common.cancel}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={savingVariant || !draftBody.trim()}
+                onClick={() => void handleSaveVariant(packageId, variant)}
+              >
+                {t.common.save}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p
+            dir={isRtl ? "rtl" : "ltr"}
+            className={cn(
+              "text-[13px] leading-relaxed text-[var(--text)]",
+              isRtl ? "text-right font-[var(--font-arabic)]" : "",
+            )}
+          >
+            {variant?.body ?? t.common.empty}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -328,127 +516,173 @@ function ApprovalsWorkspace() {
           message={t.approvals.emptyQueue}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Package List */}
-          <Card className="overflow-hidden lg:col-span-4">
-            <CardHeader className="border-b border-[var(--border)] py-3">
-              <CardTitle className="text-[13px] font-medium text-[var(--text-2)]">
-                {t.approvals.packagesList} ({packages.length})
-              </CardTitle>
-            </CardHeader>
-            <div className="divide-y divide-[var(--border)]">
-              {packages.map((item) => {
-                const active = selected?.pkg.id === item.pkg.id;
-                return (
-                  <button
-                    key={item.pkg.id}
-                    type="button"
-                    onClick={() => setSelectedId(item.pkg.id)}
-                    className={cn(
-                      "flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-start transition-colors",
-                      active ? "bg-[var(--hover)]" : "hover:bg-[var(--hover)]",
-                    )}
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="truncate text-[13px] font-medium text-[var(--text)]">
-                        {item.match.payload.teams.home.name} vs{" "}
-                        {item.match.payload.teams.away.name}
-                      </div>
-                      <div className="font-mono text-[11px] text-[var(--text-3)]">
-                        {item.match.external_id}
-                      </div>
-                      <StatusBadge status={item.pkg.status} />
-                    </div>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-3)]">
-                      {ageLabel(item.pkg.created_at)}
-                    </span>
-                  </button>
-                );
-              })}
+        <div className="grid grid-cols-1 overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--panel)] lg:grid-cols-12">
+          {/* Left Queue Pane */}
+          <div className="flex flex-col border-b border-[var(--border)] lg:col-span-4 lg:border-b-0 lg:border-e">
+            <div className="space-y-2.5 border-b border-[var(--border)] p-3.5">
+              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--text-2)]">
+                <span>
+                  {t.approvals.packagesList} ({filteredPackages.length})
+                </span>
+              </div>
+
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-3)]" />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t.approvals.searchPlaceholder}
+                  className="h-8 ps-8 text-xs"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1">
+                {QUEUE_FILTERS.map((status) => {
+                  const active = statusFilter === status;
+                  return (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setStatusFilter(status)}
+                      className={cn(
+                        "cursor-pointer rounded-[4px] border px-2 py-0.5 text-[11px] font-medium transition-colors",
+                        active
+                          ? "border-[var(--border-strong)] bg-[var(--hover)] text-[var(--text)]"
+                          : "border-[var(--border)] bg-transparent text-[var(--text-3)] hover:bg-[var(--hover)] hover:text-[var(--text-2)]",
+                      )}
+                    >
+                      {status === "all" ? t.common.all : status.replace("_", " ")}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </Card>
 
-          {/* Right Detail & Sticky Footer */}
+            {filteredPackages.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[var(--text-3)]">
+                {t.common.empty}
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {filteredPackages.map((item) => {
+                  const active = selected?.pkg.id === item.pkg.id;
+                  return (
+                    <button
+                      key={item.pkg.id}
+                      type="button"
+                      onClick={() => {
+                        setEditingVariantId(null);
+                        setSelectedId(item.pkg.id);
+                      }}
+                      className={cn(
+                        "flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-start transition-colors",
+                        active ? "bg-[var(--hover)]" : "hover:bg-[var(--hover)]",
+                      )}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="truncate text-[13px] font-medium text-[var(--text)]">
+                          {item.match.payload.teams.home.name} vs{" "}
+                          {item.match.payload.teams.away.name}
+                        </div>
+                        <div className="font-mono text-[11px] text-[var(--text-3)]">
+                          {item.match.external_id}
+                        </div>
+                        <StatusBadge status={item.pkg.status} />
+                      </div>
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-3)]">
+                        {ageLabel(item.pkg.created_at)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Right Open Review Canvas */}
           {selected ? (
-            <div className="flex flex-col gap-4 lg:col-span-8">
-              <Card>
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[var(--border)]">
-                  <div>
-                    <CardTitle>
-                      {selected.match.payload.teams.home.name}{" "}
-                      {selected.match.payload.teams.home.score} -{" "}
-                      {selected.match.payload.teams.away.score}{" "}
-                      {selected.match.payload.teams.away.name}
-                    </CardTitle>
-                    <p className="mt-0.5 font-mono text-[11px] text-[var(--text-3)]">
-                      {selected.match.external_id} · {selected.match.payload.sponsor}
-                    </p>
-                  </div>
-                  <StatusBadge status={selected.pkg.status} />
-                </CardHeader>
+            <div className="flex flex-col lg:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[var(--text)]">
+                    {selected.match.payload.teams.home.name}{" "}
+                    {selected.match.payload.teams.home.score} -{" "}
+                    {selected.match.payload.teams.away.score}{" "}
+                    {selected.match.payload.teams.away.name}
+                  </h2>
+                  <p className="mt-0.5 font-mono text-[11px] text-[var(--text-3)]">
+                    {selected.match.external_id} · {selected.match.payload.sponsor}
+                  </p>
+                </div>
+                <StatusBadge status={selected.pkg.status} />
+              </div>
 
-                <CardContent className="space-y-5 pt-4">
-                  {/* Three One-Line Guardrail Check Rows */}
-                  <div className="divide-y divide-[var(--border)] rounded-[6px] border border-[var(--border)] bg-[var(--canvas)]">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[12px]">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            "h-2 w-2 rounded-full",
-                            selected.compliance?.passed
-                              ? "bg-[var(--success)]"
-                              : "bg-[var(--warning)]",
-                          )}
-                        />
-                        <span className="font-medium text-[var(--text)]">
-                          {t.approvals.checkSponsorRules}
-                        </span>
-                      </div>
-                      <span className="text-[var(--text-2)]">
-                        {selected.compliance?.passed
-                          ? `${t.pkg.passed} · ${Math.round(Number(selected.compliance.tone_score) * 100)}% tone · 0 banned`
-                          : selected.compliance?.notes ?? t.pkg.flagged}
+              <div className="divide-y divide-[var(--border)]">
+                {/* 3 One-Line Checks (Hairline List) */}
+                <div className="divide-y divide-[var(--border)] px-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[12px]">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "h-2 w-2 rounded-full",
+                          selected.compliance?.passed
+                            ? "bg-[var(--success)]"
+                            : "bg-[var(--warning)]",
+                        )}
+                      />
+                      <span className="font-medium text-[var(--text)]">
+                        {t.approvals.checkSponsorRules}
                       </span>
                     </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[12px]">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            "h-2 w-2 rounded-full",
-                            allClaimsVerified
-                              ? "bg-[var(--success)]"
-                              : "bg-[var(--danger)]",
-                          )}
-                        />
-                        <span className="font-medium text-[var(--text)]">
-                          {t.approvals.checkFactsGrounded}
-                        </span>
-                      </div>
-                      <span className="font-mono text-[var(--text-2)] tabular-nums">
-                        {verifiedCount}/{selected.claims.length} verified
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[12px]">
-                      <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
-                        <span className="font-medium text-[var(--text)]">
-                          {t.approvals.checkAssetsIp}
-                        </span>
-                      </div>
-                      <span className="truncate text-[var(--text-2)]">
-                        {firstBrief
-                          ? `${firstBrief.asset_license} · ${
-                              firstBrief.ai_assisted ? t.pkg.yesLabeled : t.pkg.noManual
-                            }`
-                          : t.common.empty}
-                      </span>
-                    </div>
+                    <span className="text-[var(--text-2)]">
+                      {selected.compliance?.passed
+                        ? `${t.pkg.passed} · ${Math.round(Number(selected.compliance.tone_score) * 100)}% tone · 0 banned`
+                        : selected.compliance?.notes ?? t.pkg.flagged}
+                    </span>
                   </div>
 
-                  {/* Bilingual Posts Tabs */}
-                  <Tabs defaultValue="x">
+                  <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[12px]">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "h-2 w-2 rounded-full",
+                          allClaimsVerified
+                            ? "bg-[var(--success)]"
+                            : "bg-[var(--danger)]",
+                        )}
+                      />
+                      <span className="font-medium text-[var(--text)]">
+                        {t.approvals.checkFactsGrounded}
+                      </span>
+                    </div>
+                    <span className="font-mono tabular-nums text-[var(--text-2)]">
+                      {verifiedCount}/{selected.claims.length} verified
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[12px]">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+                      <span className="font-medium text-[var(--text)]">
+                        {t.approvals.checkAssetsIp}
+                      </span>
+                    </div>
+                    <span className="truncate text-[var(--text-2)]">
+                      {firstBrief
+                        ? `${firstBrief.asset_license} · ${
+                            firstBrief.ai_assisted ? t.pkg.yesLabeled : t.pkg.noManual
+                          }`
+                        : t.common.empty}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bilingual Posts Tabs + Inline Edit */}
+                <div className="p-5">
+                  <Tabs
+                    defaultValue="x"
+                    onValueChange={() => setEditingVariantId(null)}
+                  >
                     <TabsList>
                       {(["x", "instagram", "linkedin"] as Platform[]).map((pf) => (
                         <TabsTrigger key={pf} value={pf}>
@@ -469,167 +703,134 @@ function ApprovalsWorkspace() {
                       return (
                         <TabsContent key={pf} value={pf}>
                           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
-                              <div className="flex items-center justify-between text-[12px]">
-                                <span className="font-medium text-[var(--text-2)]">
-                                  {t.pkg.englishCol}
-                                </span>
-                                {enVar ? (
-                                  <span
-                                    className={cn(
-                                      "font-mono text-[11px] tabular-nums",
-                                      enVar.body.length <= limit
-                                        ? "text-[var(--text-3)]"
-                                        : "text-[var(--danger)]",
-                                    )}
-                                  >
-                                    {enVar.body.length}/{limit} {t.pkg.chars}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <p
-                                dir="ltr"
-                                className="text-[13px] leading-relaxed text-[var(--text)]"
-                              >
-                                {enVar?.body ?? t.common.empty}
-                              </p>
-                            </div>
-
-                            <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
-                              <div className="flex items-center justify-between text-[12px]">
-                                <span className="font-medium text-[var(--text-2)]">
-                                  {t.pkg.arabicCol}
-                                </span>
-                                {arVar ? (
-                                  <span
-                                    className={cn(
-                                      "font-mono text-[11px] tabular-nums",
-                                      arVar.body.length <= limit
-                                        ? "text-[var(--text-3)]"
-                                        : "text-[var(--danger)]",
-                                    )}
-                                  >
-                                    {arVar.body.length}/{limit} {t.pkg.chars}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <p
-                                dir="rtl"
-                                className="text-right font-[var(--font-arabic)] text-[13px] leading-relaxed text-[var(--text)]"
-                              >
-                                {arVar?.body ?? t.common.empty}
-                              </p>
-                            </div>
+                            {renderVariantPane(
+                              selected.pkg.id,
+                              enVar,
+                              limit,
+                              t.pkg.englishCol,
+                              false,
+                            )}
+                            {renderVariantPane(
+                              selected.pkg.id,
+                              arVar,
+                              limit,
+                              t.pkg.arabicCol,
+                              true,
+                            )}
                           </div>
                         </TabsContent>
                       );
                     })}
                   </Tabs>
+                </div>
 
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="space-y-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[12px] font-medium text-[var(--text-2)]">
-                          {t.pkg.complianceTitle}
+                {/* Compliance + Design Brief Summary Split */}
+                <div className="grid grid-cols-1 divide-y divide-[var(--border)] md:grid-cols-2 md:divide-x md:divide-y-0 rtl:md:divide-x-reverse">
+                  <div className="space-y-2.5 p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-medium text-[var(--text-2)]">
+                        {t.pkg.complianceTitle}
+                      </span>
+                      <Badge
+                        variant={selected.compliance?.passed ? "success" : "warning"}
+                        dotColor={selected.compliance?.passed ? "success" : "warning"}
+                      >
+                        {selected.compliance?.passed ? t.pkg.passed : t.pkg.flagged}
+                      </Badge>
+                    </div>
+                    <div className="space-y-1.5 text-[12px] text-[var(--text-2)]">
+                      <div className="flex justify-between">
+                        <span>{t.pkg.toneScore}</span>
+                        <span className="font-mono tabular-nums text-[var(--text)]">
+                          {selected.compliance
+                            ? `${Math.round(Number(selected.compliance.tone_score) * 100)}%`
+                            : "—"}
                         </span>
-                        <Badge
-                          variant={selected.compliance?.passed ? "success" : "warning"}
-                          dotColor={selected.compliance?.passed ? "success" : "warning"}
-                        >
-                          {selected.compliance?.passed ? t.pkg.passed : t.pkg.flagged}
-                        </Badge>
                       </div>
+                      <div className="flex justify-between">
+                        <span>{t.pkg.bannedFound}</span>
+                        <span className="text-[var(--text)]">
+                          {selected.compliance?.banned_found.length
+                            ? selected.compliance.banned_found.join(", ")
+                            : t.pkg.none}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>{t.pkg.missingDisclaimers}</span>
+                        <span className="text-[var(--text)]">
+                          {selected.compliance?.missing_disclaimers.length
+                            ? selected.compliance.missing_disclaimers.join(", ")
+                            : t.pkg.none}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 p-5">
+                    <span className="text-[12px] font-medium text-[var(--text-2)]">
+                      {t.pkg.briefTitle}
+                    </span>
+                    {firstBrief ? (
                       <div className="space-y-1.5 text-[12px] text-[var(--text-2)]">
                         <div className="flex justify-between">
-                          <span>{t.pkg.toneScore}</span>
+                          <span>{t.pkg.dimensions}</span>
                           <span className="font-mono tabular-nums text-[var(--text)]">
-                            {selected.compliance
-                              ? `${Math.round(Number(selected.compliance.tone_score) * 100)}%`
-                              : "—"}
+                            {firstBrief.width}×{firstBrief.height}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span>{t.pkg.bannedFound}</span>
+                          <span>{t.pkg.aiAssisted}</span>
                           <span className="text-[var(--text)]">
-                            {selected.compliance?.banned_found.length
-                              ? selected.compliance.banned_found.join(", ")
-                              : t.pkg.none}
+                            {firstBrief.ai_assisted
+                              ? t.pkg.yesLabeled
+                              : t.pkg.noManual}
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span>{t.pkg.missingDisclaimers}</span>
-                          <span className="text-[var(--text)]">
-                            {selected.compliance?.missing_disclaimers.length
-                              ? selected.compliance.missing_disclaimers.join(", ")
-                              : t.pkg.none}
-                          </span>
+                        <div className="truncate text-[11px] text-[var(--text-3)]">
+                          {firstBrief.asset_license}
                         </div>
                       </div>
-                    </div>
-
-                    <div className="space-y-2.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
-                      <span className="text-[12px] font-medium text-[var(--text-2)]">
-                        {t.pkg.briefTitle}
-                      </span>
-                      {firstBrief ? (
-                        <div className="space-y-1.5 text-[12px] text-[var(--text-2)]">
-                          <div className="flex justify-between">
-                            <span>{t.pkg.dimensions}</span>
-                            <span className="font-mono tabular-nums text-[var(--text)]">
-                              {firstBrief.width}×{firstBrief.height}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>{t.pkg.aiAssisted}</span>
-                            <span className="text-[var(--text)]">
-                              {firstBrief.ai_assisted
-                                ? t.pkg.yesLabeled
-                                : t.pkg.noManual}
-                            </span>
-                          </div>
-                          <div className="truncate text-[11px] text-[var(--text-3)]">
-                            {firstBrief.asset_license}
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-[12px] text-[var(--text-3)]">
-                          {t.common.empty}
-                        </p>
-                      )}
-                    </div>
+                    ) : (
+                      <p className="text-[12px] text-[var(--text-3)]">
+                        {t.common.empty}
+                      </p>
+                    )}
                   </div>
+                </div>
 
-                  <div className="overflow-hidden rounded-[6px] border border-[var(--border)]">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t.pkg.claim}</TableHead>
-                          <TableHead>{t.pkg.sourcePath}</TableHead>
-                          <TableHead className="text-end">{t.pkg.verification}</TableHead>
+                {/* Grounded Claims Table */}
+                <div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t.pkg.claim}</TableHead>
+                        <TableHead>{t.pkg.sourcePath}</TableHead>
+                        <TableHead className="text-end">{t.pkg.verification}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {selected.claims.map((c) => (
+                        <TableRow key={c.id}>
+                          <TableCell>{c.claim}</TableCell>
+                          <TableCell className="font-mono text-[12px] text-[var(--text-2)]">
+                            {c.source_path}
+                          </TableCell>
+                          <TableCell className="text-end">
+                            <Badge
+                              variant={c.verified ? "success" : "danger"}
+                              dotColor={c.verified ? "success" : "danger"}
+                            >
+                              {c.verified ? t.pkg.verified : t.pkg.unsupported}
+                            </Badge>
+                          </TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {selected.claims.map((c) => (
-                          <TableRow key={c.id}>
-                            <TableCell>{c.claim}</TableCell>
-                            <TableCell className="font-mono text-[12px] text-[var(--text-2)]">
-                              {c.source_path}
-                            </TableCell>
-                            <TableCell className="text-end">
-                              <Badge
-                                variant={c.verified ? "success" : "danger"}
-                                dotColor={c.verified ? "success" : "danger"}
-                              >
-                                {c.verified ? t.pkg.verified : t.pkg.unsupported}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
 
-                  {decisionTrace && decisionTrace.packageId === selected.pkg.id ? (
+                {decisionTrace && decisionTrace.packageId === selected.pkg.id ? (
+                  <div className="p-5">
                     <ExecutionTrace
                       title={t.approvals.traceTitle}
                       steps={decisionTrace.steps}
@@ -641,87 +842,87 @@ function ApprovalsWorkspace() {
                         statusMap: t.trace.statuses,
                       }}
                     />
-                  ) : null}
-
-                  {selected.approvals.length > 0 ? (
-                    <div className="space-y-2 border-t border-[var(--border)] pt-4">
-                      <div className="text-[12px] font-medium text-[var(--text-2)]">
-                        {t.approvals.decisionHistory}
-                      </div>
-                      <div className="space-y-1.5">
-                        {selected.approvals.map((app) => (
-                          <div
-                            key={app.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-3 py-2 text-[12px]"
-                          >
-                            <div>
-                              <span className="font-medium text-[var(--text)]">
-                                {app.reviewer_name}
-                              </span>{" "}
-                              <span className="font-mono text-[var(--accent)]">
-                                {app.decision}
-                              </span>
-                              {app.comment ? ` · ${app.comment}` : ""}
-                            </div>
-                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-3)]">
-                              {new Date(app.decided_at).toLocaleString()}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </CardContent>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-[8px] border-t border-[var(--border)] bg-[var(--panel)] px-5 py-3 lg:sticky lg:bottom-0 lg:pe-16">
-                  {!user ? (
-                    <span className="text-[12px] text-[var(--text-3)]">
-                      {t.approvals.signInRequired}
-                    </span>
-                  ) : (
-                    <span className="text-[12px] text-[var(--text-3)]">
-                      {t.approvals.reviewerName}: {user.name}
-                    </span>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      disabled={!user || submitting}
-                      onClick={() => {
-                        setFeedbackText("");
-                        setFeedbackModal({ open: true, decision: "rejected" });
-                      }}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      <span>{t.approvals.reject}</span>
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={!user || submitting}
-                      onClick={() => {
-                        setFeedbackText("");
-                        setFeedbackModal({
-                          open: true,
-                          decision: "changes_requested",
-                        });
-                      }}
-                    >
-                      <span>{t.approvals.requestChanges}</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={!user || submitting}
-                      onClick={() => void submitDecision(selected.pkg.id, "approved")}
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>{t.approvals.approve}</span>
-                    </Button>
                   </div>
+                ) : null}
+
+                {selected.approvals.length > 0 ? (
+                  <div className="space-y-2 p-5">
+                    <div className="text-[12px] font-medium text-[var(--text-2)]">
+                      {t.approvals.decisionHistory}
+                    </div>
+                    <div className="divide-y divide-[var(--border)] rounded-[6px] border border-[var(--border)]">
+                      {selected.approvals.map((app) => (
+                        <div
+                          key={app.id}
+                          className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12px]"
+                        >
+                          <div>
+                            <span className="font-medium text-[var(--text)]">
+                              {app.reviewer_name}
+                            </span>{" "}
+                            <span className="font-mono text-[var(--accent)]">
+                              {app.decision}
+                            </span>
+                            {app.comment ? ` · ${app.comment}` : ""}
+                          </div>
+                          <span className="font-mono text-[11px] tabular-nums text-[var(--text-3)]">
+                            {new Date(app.decided_at).toLocaleString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--panel)] px-5 py-3 lg:sticky lg:bottom-0 lg:pe-16">
+                {!user ? (
+                  <span className="text-[12px] text-[var(--text-3)]">
+                    {t.approvals.signInRequired}
+                  </span>
+                ) : (
+                  <span className="text-[12px] text-[var(--text-3)]">
+                    {t.approvals.reviewerName}: {user.name}
+                  </span>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={!user || submitting}
+                    onClick={() => {
+                      setFeedbackText("");
+                      setFeedbackModal({ open: true, decision: "rejected" });
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>{t.approvals.reject}</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!user || submitting}
+                    onClick={() => {
+                      setFeedbackText("");
+                      setFeedbackModal({
+                        open: true,
+                        decision: "changes_requested",
+                      });
+                    }}
+                  >
+                    <span>{t.approvals.requestChanges}</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!user || submitting}
+                    onClick={() => void submitDecision(selected.pkg.id, "approved")}
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>{t.approvals.approve}</span>
+                  </Button>
                 </div>
-              </Card>
+              </div>
             </div>
           ) : null}
         </div>

@@ -26,7 +26,7 @@ export function JsonViewer({
   };
 
   return (
-    <div className="overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--panel)]">
+    <div className="overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--panel)]">
       {title ? (
         <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
           <span className="text-[13px] font-semibold text-[var(--text)]">

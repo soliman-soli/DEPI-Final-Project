@@ -22,8 +22,14 @@
   --warning-text: #99411A;
   --danger: #C93B37;
   --danger-text: #A62B27;
+  --danger-text-on-fill: #FFFFFF;
   --info: #3D669E;
   --info-text: #2F5282;
+
+  /* Data visualization tokens (neutral slate so amber stays reserved for CTAs) */
+  --chart-1: #334155;
+  --chart-2: #3D669E;
+  --bar-fill: #64748B;
 
   /* Compatibility aliases */
   --bg: var(--canvas);
@@ -54,8 +60,14 @@
   --warning-text: #F08A5D;
   --danger: #C9403B;
   --danger-text: #F07A75;
+  --danger-text-on-fill: #FFFFFF;
   --info: #6A93C9;
   --info-text: #8CB2E3;
+
+  /* Data visualization tokens */
+  --chart-1: #9AA9C0;
+  --chart-2: #6A93C9;
+  --bar-fill: #4B6080;
 
   --bg: var(--canvas);
   --surface: var(--panel);

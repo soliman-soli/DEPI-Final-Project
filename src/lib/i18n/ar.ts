@@ -103,6 +103,14 @@ export const ar = {
     automationTitle: "الأتمتة",
     automationSub: "خمسة مسارات n8n متكاملة مع Supabase وSlack.",
     footerNote: "استوديو يوم المباراة • محتوى الرياضات الإلكترونية والامتثال للرعاة",
+    preview: {
+      badgeSummary: "نبرة ٩٣٪ · ٠ علامات محظورة",
+      checklistTitle: "قائمة الامتثال للرعاة",
+      statusPassed: "ناجح",
+      rule1: "الوسوم الإلزامية متوفرة (#HyperPulsePro, @HyperPulseGear)",
+      rule2: "كلتا الإحصائيتين مؤصّلتان لمسارات JSON الموثقة",
+      rule3: "إفصاح الأصول بالذكاء الاصطناعي مرفق بموجز التصميم",
+    },
   },
   dashboard: {
     title: "نظرة عامة",
@@ -134,6 +142,7 @@ export const ar = {
   matches: {
     title: "المباريات",
     subtitle: "بيانات المباريات الموثقة التي تمت معالجتها في خط الإنتاج.",
+    searchPlaceholder: "ابحث برقم المباراة أو الفريق أو الدوري أو الراعي...",
     matchCol: "المباراة",
     teamsCol: "الفرق والنتيجة",
     statusCol: "الحالة",
@@ -201,6 +210,9 @@ export const ar = {
     decisionHistory: "سجل القرارات",
     emptyQueue: "لا توجد باقات في قائمة الانتظار.",
     packagesList: "الباقات",
+    searchPlaceholder: "ابحث بالفريق أو المعرف أو الراعي...",
+    editCopy: "تعديل",
+    savedCopy: "تم حفظ النص",
     undo: "تراجع",
     checkSponsorRules: "قواعد الرعاة",
     checkFactsGrounded: "تأصيل الحقائق",
