@@ -1,13 +1,21 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
 import Link from "next/link";
+
+import MarketingNavbar from "./marketing-navbar";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
+
 import {
-  Activity,
+  House,
   BookOpen,
   CheckSquare,
   ChevronLeft,
@@ -19,7 +27,6 @@ import {
   LogOut,
   Menu,
   Moon,
-  PanelLeft,
   RotateCcw,
   ScrollText,
   Search,
@@ -29,89 +36,273 @@ import {
   UserCheck,
   X,
   Zap,
+  Bell,
 } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
-import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
-import { emitStudioRefresh, useRealtimeFeed } from "@/hooks/use-realtime-feed";
+
+import {
+  isSupabaseBrowserConfigured,
+} from "@/lib/supabase/client";
+
+import {
+  emitStudioRefresh,
+  useRealtimeFeed,
+} from "@/hooks/use-realtime-feed";
+
 import {
   listClientPackagesHydrated,
   resetClientDemoStore,
 } from "@/lib/data/demo-persistence";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CommandPalette } from "@/components/layout/command-palette";
-import { PageTransition } from "@/components/studio/page-transition";
-import { AssistantButton } from "@/components/studio/assistant-button";
-import { DemoMatchRunner } from "@/components/demo/demo-match-fab";
-import { HoldButton } from "@/components/react-bits/hold-button";
-import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
-import type { HydratedPackage } from "@/lib/supabase/types";
 
-export const OPEN_DEMO_MODAL_EVENT = "matchday-studio:open-demo";
+import {
+  CommandPalette,
+} from "@/components/layout/command-palette";
+
+import {
+  PageTransition,
+} from "@/components/studio/page-transition";
+
+import {
+  AssistantButton,
+} from "@/components/studio/assistant-button";
+
+import {
+  DemoMatchRunner,
+} from "@/components/demo/demo-match-fab";
+
+import {
+  HoldButton,
+} from "@/components/react-bits/hold-button";
+
+import {
+  WarmTooltip,
+} from "@/components/react-bits/warm-tooltip";
+
+import type {
+  HydratedPackage,
+} from "@/lib/supabase/types";
+
+
+/* ======================================================
+   DEMO MODAL EVENTS
+   ====================================================== */
+
+export const OPEN_DEMO_MODAL_EVENT =
+  "matchday-studio:open-demo";
 
 export function triggerDemoModal() {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(OPEN_DEMO_MODAL_EVENT));
+    window.dispatchEvent(
+      new CustomEvent(OPEN_DEMO_MODAL_EVENT)
+    );
   }
 }
 
-const SIDEBAR_COLLAPSE_KEY = "matchday-studio-sidebar-collapsed";
+const SIDEBAR_COLLAPSE_KEY =
+  "matchday-studio-sidebar-collapsed";
 
-export function PortalShell({ children }: { children: React.ReactNode }) {
+
+/* ======================================================
+   NEXUS LOGO
+   ====================================================== */
+
+function NexusLogo({
+  collapsed = false,
+}: {
+  collapsed?: boolean;
+}) {
+  const gradientId = React.useId();
+
+  return (
+    <div className="nexus-brand">
+
+      <svg
+        width="38"
+        height="38"
+        viewBox="0 0 48 48"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <defs>
+          <linearGradient
+            id={gradientId}
+            x1="4"
+            y1="44"
+            x2="44"
+            y2="4"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop stopColor="#1764C0" />
+            <stop offset="0.5" stopColor="#00BFF3" />
+            <stop offset="1" stopColor="#76F5CF" />
+          </linearGradient>
+        </defs>
+
+        <path
+          d="M5 42L13 7L23 17L16 38L5 42Z"
+          fill={`url(#${gradientId})`}
+        />
+
+        <path
+          d="M14 7L24 10L37 32L32 42L14 7Z"
+          fill={`url(#${gradientId})`}
+          opacity="0.8"
+        />
+
+        <path
+          d="M33 10L44 5L37 39L28 26L33 10Z"
+          fill={`url(#${gradientId})`}
+        />
+      </svg>
+
+      {!collapsed && (
+        <div className="nexus-brand-text">
+          <span>NEXUS</span>
+          <span>STUDIO</span>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+
+/* ======================================================
+   PORTAL SHELL
+   ====================================================== */
+
+export function PortalShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
+
   const { theme, setTheme } = useTheme();
-  const { lang, dir, toggleLang, t } = useI18n();
-  const { user, signInDemo, signOut } = useAuth();
+
+  const {
+    lang,
+    dir,
+    toggleLang,
+    t,
+  } = useI18n();
+
+  const {
+    user,
+    signInDemo,
+    signOut,
+  } = useAuth();
+
   const prefersReduced = useReducedMotion();
 
   const [mounted, setMounted] = useState(false);
+
   const [collapsed, setCollapsed] = useState(false);
+
   const [mobileOpen, setMobileOpen] = useState(false);
+
   const [cmdOpen, setCmdOpen] = useState(false);
+
   const [demoOpen, setDemoOpen] = useState(false);
+
   const [pendingCount, setPendingCount] = useState(0);
 
   const isMarketing = pathname === "/";
+
   const isLive = isSupabaseBrowserConfigured();
+
   const isDark = mounted ? theme === "dark" : true;
+
+
+  /* ====================================================
+     INITIALIZATION
+     ==================================================== */
 
   useEffect(() => {
     setMounted(true);
-    const saved = window.localStorage.getItem(SIDEBAR_COLLAPSE_KEY);
-    if (saved === "true") setCollapsed(true);
+
+    const saved = window.localStorage.getItem(
+      SIDEBAR_COLLAPSE_KEY
+    );
+
+    if (saved === "true") {
+      setCollapsed(true);
+    }
 
     const onOpenDemo = () => setDemoOpen(true);
-    window.addEventListener(OPEN_DEMO_MODAL_EVENT, onOpenDemo);
-    return () => window.removeEventListener(OPEN_DEMO_MODAL_EVENT, onOpenDemo);
+
+    window.addEventListener(
+      OPEN_DEMO_MODAL_EVENT,
+      onOpenDemo
+    );
+
+    return () => {
+      window.removeEventListener(
+        OPEN_DEMO_MODAL_EVENT,
+        onOpenDemo
+      );
+    };
   }, []);
 
-  const loadPendingApprovals = useCallback(async () => {
-    try {
-      if (!isLive) {
-        const items = listClientPackagesHydrated();
-        setPendingCount(
-          items.filter(
-            (p) =>
-              p.pkg.status === "in_review" ||
-              p.pkg.status === "changes_requested"
-          ).length
+
+  /* ====================================================
+     PENDING APPROVALS
+     ==================================================== */
+
+  const loadPendingApprovals = useCallback(
+    async () => {
+      try {
+        if (!isLive) {
+          const items =
+            listClientPackagesHydrated();
+
+          setPendingCount(
+            items.filter(
+              (p) =>
+                p.pkg.status === "in_review" ||
+                p.pkg.status === "changes_requested"
+            ).length
+          );
+
+          return;
+        }
+
+        const res = await fetch(
+          "/api/approvals",
+          {
+            cache: "no-store",
+          }
         );
-        return;
+
+        if (!res.ok) {
+          return;
+        }
+
+        const json = (await res.json()) as {
+          items?: HydratedPackage[];
+        };
+
+        const count = (json.items ?? []).filter(
+          (p) =>
+            p.pkg.status === "in_review" ||
+            p.pkg.status === "changes_requested"
+        ).length;
+
+        setPendingCount(count);
+
+      } catch {
+        // Keep the existing count on network errors.
       }
-      const res = await fetch("/api/approvals", { cache: "no-store" });
-      if (!res.ok) return;
-      const json = (await res.json()) as { items?: HydratedPackage[] };
-      const count = (json.items ?? []).filter(
-        (p) =>
-          p.pkg.status === "in_review" || p.pkg.status === "changes_requested"
-      ).length;
-      setPendingCount(count);
-    } catch {
-      // ignore silently
-    }
-  }, [isLive]);
+    },
+    [isLive]
+  );
 
   useEffect(() => {
     if (!isMarketing) {
@@ -121,202 +312,309 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   useRealtimeFeed(loadPendingApprovals);
 
+
+  /* ====================================================
+     DEMO RESET
+     ==================================================== */
+
   const handleResetDemo = async () => {
     resetClientDemoStore();
+
     try {
-      await fetch("/api/demo/reset", { method: "POST" });
+      await fetch("/api/demo/reset", {
+        method: "POST",
+      });
+
     } catch {
-      // Ignore network issues if offline
+      // Browser demo mode can continue offline.
     }
+
     emitStudioRefresh("demo_reset");
+
     toast.success(t.common.demoResetSuccess);
   };
 
+
+  /* ====================================================
+     SIDEBAR COLLAPSE
+     ==================================================== */
+
   const toggleCollapse = () => {
     const next = !collapsed;
+
     setCollapsed(next);
-    window.localStorage.setItem(SIDEBAR_COLLAPSE_KEY, String(next));
+
+    window.localStorage.setItem(
+      SIDEBAR_COLLAPSE_KEY,
+      String(next)
+    );
   };
+
+
+  /* ====================================================
+     NAVIGATION
+
+     Existing routes are preserved.
+     ==================================================== */
 
   const navGroups = [
     {
       title: t.nav.groups.workspace,
+
       items: [
-        { href: "/dashboard", label: t.nav.dashboard, icon: Activity },
+        {
+          href: "/dashboard",
+          label: lang === "en" ? "Home" : "الرئيسية",
+          icon: House,
+          badge: undefined,
+        },
+        {
+          href: "/matches",
+          label: t.nav.matches,
+          icon: Swords,
+          badge: undefined,
+        },
+        {
+          href: "/run-demo",
+          label: t.nav.runDemo,
+          icon: Zap,
+          badge: undefined,
+        },
         {
           href: "/approvals",
           label: t.nav.approvals,
           icon: CheckSquare,
-          badge: pendingCount > 0 ? pendingCount : undefined,
+          badge:
+            pendingCount > 0
+              ? pendingCount
+              : undefined,
         },
-        { href: "/run-demo", label: t.nav.runDemo, icon: Zap },
-        { href: "/matches", label: t.nav.matches, icon: Swords },
       ],
     },
+
     {
       title: t.nav.groups.compliance,
+
       items: [
-        { href: "/guardrails", label: t.nav.guardrails, icon: ShieldCheck },
-        { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
+        {
+          href: "/guardrails",
+          label: t.nav.guardrails,
+          icon: ShieldCheck,
+          badge: undefined,
+        },
+        {
+          href: "/playbook",
+          label: t.nav.playbook,
+          icon: BookOpen,
+          badge: undefined,
+        },
       ],
     },
+
     {
       title: t.nav.groups.insights,
+
       items: [
-        { href: "/reports", label: t.nav.reports, icon: FileBarChart2 },
-        { href: "/audit", label: t.nav.audit, icon: ScrollText },
-        { href: "/architecture", label: t.nav.architecture, icon: GitBranch },
+        {
+          href: "/reports",
+          label: t.nav.reports,
+          icon: FileBarChart2,
+          badge: undefined,
+        },
+        {
+          href: "/audit",
+          label: t.nav.audit,
+          icon: ScrollText,
+          badge: undefined,
+        },
+        {
+          href: "/architecture",
+          label: t.nav.architecture,
+          icon: GitBranch,
+          badge: undefined,
+        },
       ],
     },
   ];
 
+
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+    href === "/"
+      ? pathname === "/"
+      : pathname === href ||
+        pathname.startsWith(`${href}/`);
+
 
   const getPageTitle = () => {
-    if (pathname.startsWith("/dashboard")) return t.nav.dashboard;
-    if (pathname.startsWith("/run-demo")) return t.nav.runDemo;
-    if (pathname.startsWith("/matches")) return t.nav.matches;
-    if (pathname.startsWith("/packages")) return t.pkg.title;
-    if (pathname.startsWith("/approvals")) return t.nav.approvals;
-    if (pathname.startsWith("/playbook")) return t.nav.playbook;
-    if (pathname.startsWith("/guardrails")) return t.nav.guardrails;
-    if (pathname.startsWith("/reports")) return t.nav.reports;
-    if (pathname.startsWith("/audit")) return t.nav.audit;
-    if (pathname.startsWith("/architecture")) return t.nav.architecture;
+    if (pathname.startsWith("/dashboard")) {
+      return t.nav.dashboard;
+    }
+
+    if (pathname.startsWith("/run-demo")) {
+      return t.nav.runDemo;
+    }
+
+    if (pathname.startsWith("/matches")) {
+      return t.nav.matches;
+    }
+
+    if (pathname.startsWith("/packages")) {
+      return t.pkg.title;
+    }
+
+    if (pathname.startsWith("/approvals")) {
+      return t.nav.approvals;
+    }
+
+    if (pathname.startsWith("/playbook")) {
+      return t.nav.playbook;
+    }
+
+    if (pathname.startsWith("/guardrails")) {
+      return t.nav.guardrails;
+    }
+
+    if (pathname.startsWith("/reports")) {
+      return t.nav.reports;
+    }
+
+    if (pathname.startsWith("/audit")) {
+      return t.nav.audit;
+    }
+
+    if (pathname.startsWith("/architecture")) {
+      return t.nav.architecture;
+    }
+
     return t.common.brand;
   };
 
-  /* Marketing Layout (/) */
+
+  /* ====================================================
+     MARKETING LAYOUT
+     ==================================================== */
+
   if (isMarketing) {
     return (
-      <div className="min-h-screen bg-[var(--canvas)] text-[var(--text)]">
-        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--panel)]">
-          <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-[var(--primary-text)]">
-                MD
-              </div>
-              <span className="text-[14px] font-semibold tracking-tight text-[var(--text)]">
-                {t.common.brand}
-              </span>
+      <div className="stadium-marketing min-h-screen bg-[var(--canvas)] text-[var(--text)]">
+
+        <MarketingNavbar>
+
+          <div className="mx-auto flex h-20 max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8">
+
+            <Link href="/">
+              <NexusLogo />
             </Link>
 
             <nav
               aria-label="Marketing navigation"
-              className="hidden items-center gap-6 text-[13px] font-medium text-[var(--text-2)] md:flex"
+              className="hidden items-center gap-8 text-sm font-medium text-[var(--text-2)] md:flex"
             >
-              <a
-                href="#pipeline"
-                className="transition-colors hover:text-[var(--text)]"
-              >
+              <a href="#pipeline">
                 {t.nav.pipeline}
               </a>
-              <a
-                href="#guardrails"
-                className="transition-colors hover:text-[var(--text)]"
-              >
+
+              <a href="#guardrails">
                 {t.nav.guardrails}
               </a>
-              <Link
-                href="/architecture"
-                className="transition-colors hover:text-[var(--text)]"
-              >
+
+              <Link href="/architecture">
                 {t.nav.architecture}
               </Link>
             </nav>
 
             <div className="flex items-center gap-2">
+
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Toggle color theme"
-                onClick={() => setTheme(isDark ? "light" : "dark")}
+                onClick={() =>
+                  setTheme(isDark ? "light" : "dark")
+                }
               >
                 {isDark ? (
-                  <Sun className="h-4 w-4 text-[var(--text-2)]" />
+                  <Sun className="h-4 w-4" />
                 ) : (
-                  <Moon className="h-4 w-4 text-[var(--text-2)]" />
+                  <Moon className="h-4 w-4" />
                 )}
               </Button>
+
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label="Toggle language EN/AR"
                 onClick={toggleLang}
+                aria-label="Toggle language"
               >
-                <Languages className="h-4 w-4 text-[var(--text-2)]" />
-                <span className="font-mono text-xs">
+                <Languages className="h-4 w-4" />
+
+                <span className="text-xs">
                   {lang === "en" ? "AR" : "EN"}
                 </span>
               </Button>
-              <Button asChild size="sm">
-                <Link href="/dashboard">{t.common.openDashboard}</Link>
-              </Button>
+
+              <Link
+                href="/dashboard"
+                className="stadium-primary-button"
+              >
+                {t.common.openDashboard}
+              </Link>
+
             </div>
+
           </div>
-        </header>
+
+        </MarketingNavbar>
 
         <main>
-          <PageTransition>{children}</PageTransition>
+          <PageTransition>
+            {children}
+          </PageTransition>
         </main>
 
-        <DemoMatchRunner open={demoOpen} onOpenChange={setDemoOpen} />
+        <DemoMatchRunner
+          open={demoOpen}
+          onOpenChange={setDemoOpen}
+        />
+
         <CommandPalette
           open={cmdOpen}
           onOpenChange={setCmdOpen}
           onRunDemo={() => setDemoOpen(true)}
           onResetDemo={() => void handleResetDemo()}
         />
+
       </div>
     );
   }
 
-  /* Workspace Left Sidebar Layout (App Pages) */
-  const renderSidebarLinks = (isDrawer = false) => (
-    <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center justify-between border-b border-[var(--border)] px-3">
+
+  /* ====================================================
+     LEFT SIDEBAR CONTENT
+     ==================================================== */
+
+  const renderSidebarLinks = (
+    isDrawer = false
+  ) => (
+    <div className="nexus-sidebar-inner">
+
+      {/* Logo */}
+
+      <div className="nexus-sidebar-header">
+
         <Link
           href="/"
-          onClick={() => isDrawer && setMobileOpen(false)}
-          className="flex min-w-0 items-center gap-2.5 px-1"
+          onClick={() =>
+            isDrawer && setMobileOpen(false)
+          }
+          className="min-w-0"
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--primary)] text-xs font-semibold text-[var(--primary-text)]">
-            MD
-          </div>
-          {!collapsed || isDrawer ? (
-            <div className="min-w-0 leading-tight">
-              <div className="truncate text-[13px] font-semibold tracking-tight text-[var(--text)]">
-                {t.common.brand}
-              </div>
-              <div className="truncate font-mono text-[10px] text-[var(--text-3)]">
-                {t.common.brandSub}
-              </div>
-            </div>
-          ) : null}
+          <NexusLogo
+            collapsed={collapsed && !isDrawer}
+          />
         </Link>
 
-        {!isDrawer ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleCollapse}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="hidden h-7 w-7 lg:inline-flex"
-          >
-            {collapsed ? (
-              dir === "rtl" ? (
-                <ChevronLeft className="h-4 w-4" />
-              ) : (
-                <ChevronRight className="h-4 w-4" />
-              )
-            ) : dir === "rtl" ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <ChevronLeft className="h-4 w-4" />
-            )}
-          </Button>
-        ) : (
+        {isDrawer ? (
           <Button
             variant="ghost"
             size="icon"
@@ -325,64 +623,118 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           >
             <X className="h-4 w-4" />
           </Button>
+
+        ) : (
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            aria-label={
+              collapsed
+                ? "Expand sidebar"
+                : "Collapse sidebar"
+            }
+            className="nexus-collapse-button"
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </button>
         )}
+
       </div>
+
+
+      {/* Navigation */}
 
       <nav
         aria-label="Sidebar navigation"
-        className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
+        className="nexus-sidebar-nav"
       >
         {navGroups.map((group) => (
-          <div key={group.title} className="space-y-1">
-            {!collapsed || isDrawer ? (
-              <div className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-[var(--text-3)]">
+          <div
+            key={group.title}
+            className="space-y-1.5"
+          >
+            {(!collapsed || isDrawer) && (
+              <div className="nexus-nav-heading">
                 {group.title}
               </div>
-            ) : null}
+            )}
+
             {group.items.map((item) => {
               const active = isActive(item.href);
+
               const Icon = item.icon;
+
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => isDrawer && setMobileOpen(false)}
-                  title={collapsed && !isDrawer ? item.label : undefined}
+                  aria-current={
+                    active ? "page" : undefined
+                  }
+                  onClick={() =>
+                    isDrawer && setMobileOpen(false)
+                  }
+                  title={
+                    collapsed && !isDrawer
+                      ? item.label
+                      : undefined
+                  }
                   className={cn(
-                    "relative flex h-9 items-center gap-2.5 rounded-[6px] px-2.5 text-[13px] font-medium transition-colors duration-100",
+                    "stadium-nav-link relative flex items-center gap-3 px-3 text-sm font-medium",
+                    collapsed &&
+                      !isDrawer &&
+                      "justify-center px-0",
                     active
-                      ? "bg-[var(--hover)] text-[var(--accent)]"
-                      : "text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]",
+                      ? "text-[var(--text)]"
+                      : "text-[var(--text-2)]"
                   )}
                 >
-                  {active ? (
+                  {active && (
                     <motion.span
-                      layoutId={isDrawer ? undefined : "sidebar-active"}
+                      layoutId={
+                        isDrawer
+                          ? undefined
+                          : "sidebar-active"
+                      }
                       transition={
                         prefersReduced
                           ? { duration: 0 }
-                          : { duration: 0.16, ease: [0.2, 0, 0, 1] }
+                          : { duration: 0.2 }
                       }
-                      className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--accent)]"
+                      className="nexus-active-indicator"
                     />
-                  ) : null}
+                  )}
+
                   <Icon
                     className={cn(
-                      "h-4 w-4 shrink-0",
-                      active ? "text-[var(--accent)]" : "text-[var(--text-3)]",
+                      "h-[19px] w-[19px] shrink-0",
+                      active
+                        ? "text-[var(--stadium-mint)]"
+                        : "text-[var(--text-2)]"
                     )}
                   />
-                  {!collapsed || isDrawer ? (
+
+                  {(!collapsed || isDrawer) && (
                     <>
-                      <span className="flex-1 truncate">{item.label}</span>
+                      <span
+                        dir={dir}
+                        className="flex-1 truncate"
+                      >
+                        {item.label}
+                      </span>
+
                       {item.badge ? (
-                        <span className="rounded-[6px] border border-[var(--border)] bg-[var(--elevated)] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--text-2)]">
+                        <span className="nexus-nav-badge">
                           {item.badge}
                         </span>
                       ) : null}
                     </>
-                  ) : null}
+                  )}
+
                 </Link>
               );
             })}
@@ -390,81 +742,134 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* Sidebar Footer: Mode Status Pill + Reset Demo Data (Hold to confirm) */}
-      {!collapsed || isDrawer ? (
-        <div className="space-y-2 border-t border-[var(--border)] p-3">
+
+      {/* Workspace Footer */}
+
+      {(!collapsed || isDrawer) && (
+        <div className="nexus-sidebar-footer">
+
           <WarmTooltip
             side="top"
-            content={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
+            content={
+              isLive
+                ? t.common.liveTooltip
+                : t.common.demoDataTooltip
+            }
             className="w-full"
           >
-            <div className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-1.5 font-medium text-[var(--text)]">
+            <div className="nexus-workspace-status">
+
+              <NexusLogo collapsed />
+
+              <div className="min-w-0 flex-1">
+
+                <div className="truncate text-xs font-semibold">
+                  Nexus Football
+                </div>
+
+                <div className="mt-1 flex items-center gap-1.5 text-[10px] text-[var(--text-2)]">
+
                   <span
                     className={cn(
-                      "h-1.5 w-1.5 shrink-0 rounded-full",
-                      isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]",
+                      "h-1.5 w-1.5 rounded-full",
+                      isLive
+                        ? "bg-[var(--success)]"
+                        : "bg-[var(--accent)]"
                     )}
                   />
-                  <span className="truncate">
-                    {isLive ? t.trace.liveBadge : t.trace.demoBadge}
-                  </span>
+
+                  {isLive
+                    ? t.trace.liveBadge
+                    : t.trace.demoBadge}
+
                 </div>
-                <div className="truncate font-mono text-[10px] text-[var(--text-3)]">
-                  {isLive ? "WF1–WF5 active" : "Browser demo store"}
-                </div>
+
               </div>
-              <Info className="h-3.5 w-3.5 shrink-0 text-[var(--text-3)]" />
+
+              <Info className="h-4 w-4 shrink-0 text-[var(--text-3)]" />
+
             </div>
           </WarmTooltip>
 
-          {!isLive ? (
+          {!isLive && (
             <HoldButton
-              icon={<RotateCcw className="h-3.5 w-3.5" />}
+              icon={
+                <RotateCcw className="h-3.5 w-3.5" />
+              }
               holdingLabel="Hold to reset..."
               holdTime={800}
               onHold={() => void handleResetDemo()}
-              className="w-full justify-start text-[12px]"
+              className="w-full justify-start text-xs"
             >
               {t.common.resetDemoData}
             </HoldButton>
-          ) : null}
+          )}
+
         </div>
-      ) : null}
+      )}
+
     </div>
   );
 
+
+  /* ====================================================
+     IMMERSIVE STADIUM WORKSPACE
+     ==================================================== */
+
   return (
-    <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--text)]">
-      {/* Desktop Sidebar */}
+    <div
+      dir="ltr"
+      className="stadium-workspace nexus-workspace"
+    >
+
+      {/* Desktop Sidebar — Always Left */}
+
       <aside
+        dir="ltr"
         className={cn(
-          "sticky top-0 z-30 hidden h-screen shrink-0 border-e border-[var(--border)] bg-[var(--panel)] transition-[width] duration-150 lg:block",
-          collapsed ? "w-16" : "w-[228px]",
+          "stadium-sidebar nexus-desktop-sidebar hidden lg:block",
+          collapsed ? "w-[80px]" : "w-[240px]"
         )}
       >
         {renderSidebarLinks(false)}
       </aside>
 
-      {/* Mobile Sidebar Drawer */}
-      {mobileOpen ? (
+
+      {/* Mobile Sidebar */}
+
+      {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/45"
+
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="fixed inset-y-0 start-0 z-50 w-64 border-e border-[var(--border)] bg-[var(--panel)]">
+
+          <aside
+            dir="ltr"
+            className="stadium-sidebar nexus-mobile-sidebar"
+          >
             {renderSidebarLinks(true)}
           </aside>
-        </div>
-      ) : null}
 
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar (56px, sticky, hairline border) */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--panel)] px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
+        </div>
+      )}
+
+
+      {/* Main Content Column */}
+
+      <div className="stadium-main-column flex min-w-0 flex-1 flex-col">
+
+        {/* Top Bar */}
+
+        <header
+          dir="ltr"
+          className="stadium-topbar nexus-topbar"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+
             <Button
               variant="ghost"
               size="icon"
@@ -472,28 +877,68 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               aria-label="Open navigation menu"
               className="lg:hidden"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-5 w-5" />
             </Button>
-            <span className="hidden text-[var(--text-3)] lg:inline-flex">
-              <PanelLeft className="h-4 w-4" />
-            </span>
-            <span className="truncate text-[13px] font-medium text-[var(--text)]">
-              {getPageTitle()}
-            </span>
+
+            <div className="nexus-page-location">
+
+              <div className="nexus-page-icon">
+                {(() => {
+                  const activeItem = navGroups
+                    .flatMap((group) => group.items)
+                    .find((item) => isActive(item.href));
+
+                  const Icon = activeItem?.icon ?? House;
+
+                  return <Icon className="h-5 w-5" />;
+                })()}
+              </div>
+
+              <div className="nexus-page-text" dir={dir}>
+
+                <span className="nexus-page-eyebrow">
+                  {lang === "ar"
+                    ? "مساحة العمل"
+                    : "Workspace"}
+                </span>
+
+                <span
+                  key={pathname}
+                  className="nexus-page-name"
+                >
+                  {pathname === "/dashboard"
+                    ? lang === "ar" ? "الرئيسية" : "Home"
+                    : getPageTitle()}
+                </span>
+
+              </div>
+
+            </div>
+
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="nexus-topbar-search-region">
+
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              title="Open command palette (Ctrl+K / ⌘K)"
-              className="hidden h-8 items-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 text-[12px] text-[var(--text-3)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-2)] sm:inline-flex cursor-pointer"
+              aria-label={t.common.searchOrJump}
+              title="Open command palette (Ctrl+K)"
+              className="nexus-search hidden sm:flex"
             >
-              <Search className="h-3.5 w-3.5" />
-              <span>{t.common.searchOrJump}</span>
-              <kbd className="rounded-[4px] border border-[var(--border)] bg-[var(--panel)] px-1.5 py-0.5 font-mono text-[10px]">
-                ⌘K
+
+              <Search className="h-5 w-5 shrink-0" />
+
+              <span className="flex-1 truncate text-left">
+                {lang === "en"
+                  ? "Search anything..."
+                  : t.common.searchOrJump}
+              </span>
+
+              <kbd className="nexus-search-shortcut">
+                Ctrl K
               </kbd>
+
             </button>
 
             <Button
@@ -506,71 +951,123 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <Search className="h-4 w-4" />
             </Button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Toggle language EN/AR"
-              onClick={toggleLang}
-            >
-              <Languages className="h-4 w-4 text-[var(--text-2)]" />
-              <span className="font-mono text-xs">
-                {lang === "en" ? "AR" : "EN"}
-              </span>
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Toggle color theme"
-              onClick={() => setTheme(isDark ? "light" : "dark")}
-            >
-              {isDark ? (
-                <Sun className="h-4 w-4 text-[var(--text-2)]" />
-              ) : (
-                <Moon className="h-4 w-4 text-[var(--text-2)]" />
-              )}
-            </Button>
-
-            {user ? (
-              <div
-                title={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
-                className="flex h-8 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 text-[12px]"
-              >
-                <UserCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
-                <span className="hidden max-w-[110px] truncate font-medium sm:inline">
-                  {user.name}
-                </span>
-                {!isLive ? (
-                  <Badge variant="outline" className="hidden px-1.5 py-0 text-[10px] xl:inline-flex">
-                    {t.common.demoData}
-                  </Badge>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => void signOut()}
-                  aria-label={t.common.signOut}
-                  className="text-[var(--text-3)] hover:text-[var(--danger)] cursor-pointer"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => signInDemo()}
-              >
-                <UserCheck className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t.common.signIn}</span>
-              </Button>
-            )}
           </div>
+
+          <div className="nexus-topbar-actions">
+
+            <div className="nexus-topbar-tools">
+
+              <Link
+                href="/approvals"
+                className="nexus-notification"
+                aria-label={
+                  `Pending approvals: ${pendingCount}`
+                }
+              >
+                <Bell className="h-5 w-5" />
+
+                {pendingCount > 0 && (
+                  <span className="nexus-notification-dot" />
+                )}
+              </Link>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Toggle language"
+                onClick={toggleLang}
+              >
+                <Languages className="h-4 w-4" />
+
+                <span className="font-mono text-xs">
+                  {lang === "en" ? "AR" : "EN"}
+                </span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Toggle color theme"
+                onClick={() =>
+                  setTheme(isDark ? "light" : "dark")
+                }
+              >
+                {isDark ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </Button>
+
+            </div>
+
+            <div className="nexus-topbar-account">
+
+              {user ? (
+                <div className="nexus-profile">
+
+                  <div className="nexus-avatar">
+                    {user.name.slice(0, 1).toUpperCase()}
+                  </div>
+
+                  <span className="hidden max-w-[100px] truncate text-xs font-medium xl:inline">
+                    {user.name}
+                  </span>
+
+                  {!isLive && (
+                    <Badge
+                      variant="outline"
+                      className="hidden text-[10px] 2xl:inline-flex"
+                    >
+                      {t.common.demoData}
+                    </Badge>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    aria-label={t.common.signOut}
+                    className="text-[var(--text-2)] hover:text-[var(--danger)]"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+
+                </div>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => signInDemo()}
+                >
+                  <UserCheck className="h-4 w-4" />
+
+                  <span className="hidden sm:inline">
+                    {t.common.signIn}
+                  </span>
+                </Button>
+              )}
+
+            </div>
+
+          </div>
+
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 p-6 pb-20 sm:p-8 sm:pb-24">
-          <PageTransition>{children}</PageTransition>
+        {/* Page Content */}
+
+        <main
+          dir={dir}
+          className="stadium-main nexus-main"
+        >
+          <PageTransition>
+            {children}
+          </PageTransition>
         </main>
+
       </div>
+
+
+      {/* Global Studio Tools */}
 
       <AssistantButton />
 
@@ -580,7 +1077,12 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         onRunDemo={() => setDemoOpen(true)}
         onResetDemo={() => void handleResetDemo()}
       />
-      <DemoMatchRunner open={demoOpen} onOpenChange={setDemoOpen} />
+
+      <DemoMatchRunner
+        open={demoOpen}
+        onOpenChange={setDemoOpen}
+      />
+
     </div>
   );
 }

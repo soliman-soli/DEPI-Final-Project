@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Check,
@@ -11,6 +11,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
+import "@/app/nexus-review.css";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
@@ -52,7 +53,6 @@ import { ExecutionTrace } from "@/components/studio/execution-trace";
 import { AnimatedList } from "@/components/react-bits/animated-list";
 import { FuseButton } from "@/components/react-bits/fuse-button";
 import { HoldButton } from "@/components/react-bits/hold-button";
-import { SegmentedControl } from "@/components/react-bits/segmented-control";
 import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
 import type {
   ApprovalDecision,
@@ -89,7 +89,8 @@ function ageLabel(iso: string): string {
 }
 
 function ApprovalsWorkspace() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const tr = (en: string, ar: string) => lang === "ar" ? ar : en;
   const { user, signInDemo } = useAuth();
   const searchParams = useSearchParams();
   const requestedPkgId = searchParams.get("package");
@@ -123,6 +124,7 @@ function ApprovalsWorkspace() {
   const [feedbackModal, setFeedbackModal] = useState<{
     open: boolean;
     decision: "changes_requested" | "rejected";
+    packageId?: string;
   }>({ open: false, decision: "changes_requested" });
   const [feedbackText, setFeedbackText] = useState("");
 
@@ -187,7 +189,6 @@ function ApprovalsWorkspace() {
   const selected =
     filteredPackages.find((p) => p.pkg.id === selectedId) ??
     filteredPackages[0] ??
-    packages.find((p) => p.pkg.id === selectedId) ??
     null;
 
   const handleSaveVariant = async (
@@ -400,7 +401,7 @@ function ApprovalsWorkspace() {
   }
 
   const allClaimsVerified = selected
-    ? selected.claims.every((c) => c.verified)
+    ? selected.claims.length > 0 && selected.claims.every((c) => c.verified)
     : false;
   const verifiedCount = selected
     ? selected.claims.filter((c) => c.verified).length
@@ -418,7 +419,7 @@ function ApprovalsWorkspace() {
     const currentLen = isEditing ? draftBody.length : variant?.body.length ?? 0;
 
     return (
-      <div className="space-y-2 rounded-[6px] bg-[var(--canvas)] p-3.5">
+      <div className="nexus-review-post space-y-3">
         <div className="flex items-center justify-between gap-2 text-[12px]">
           <span className="font-medium text-[var(--text-2)]">{label}</span>
           <div className="flex items-center gap-2">
@@ -448,6 +449,7 @@ function ApprovalsWorkspace() {
           </div>
         </div>
 
+        {variant && <div className="nexus-review-meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(currentLen, limit)}><span className={currentLen > limit ? "over" : ""} style={{ width: `${Math.min(100, currentLen / limit * 100)}%` }} /></div>}
         {isEditing && variant ? (
           <div className="space-y-2">
             <Textarea
@@ -483,7 +485,7 @@ function ApprovalsWorkspace() {
           <p
             dir={isRtl ? "rtl" : "ltr"}
             className={cn(
-              "text-[13px] leading-relaxed text-[var(--text)]",
+              "whitespace-pre-wrap break-words text-[14px] leading-relaxed text-[var(--text)]",
               isRtl ? "text-right font-[var(--font-arabic)]" : "",
             )}
           >
@@ -495,7 +497,8 @@ function ApprovalsWorkspace() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="nexus-review space-y-6">
+      <div className="nexus-review-heading">
       <PageHeader
         title={t.approvals.title}
         subtitle={t.approvals.subtitle}
@@ -513,6 +516,15 @@ function ApprovalsWorkspace() {
         }
       />
 
+      </div>
+      {!errorMsg && <div className="nexus-review-metrics">
+        {[
+          [tr("Total packages", "إجمالي الحزم"), packages.length],
+          [tr("Awaiting review", "بانتظار المراجعة"), packages.filter(p => p.pkg.status === "in_review").length],
+          [tr("Changes requested", "مطلوب تعديل"), packages.filter(p => p.pkg.status === "changes_requested").length],
+          [tr("Approved or published", "تمت الموافقة أو النشر"), packages.filter(p => p.pkg.status === "approved" || p.pkg.status === "published").length],
+        ].map(([label, value]) => <div key={label} className="nexus-review-metric"><span>{label}</span><strong>{value}</strong></div>)}
+      </div>}
       {errorMsg ? (
         <ErrorState
           message={errorMsg}
@@ -540,9 +552,9 @@ function ApprovalsWorkspace() {
           message={t.approvals.emptyQueue}
         />
       ) : (
-        <div className="grid grid-cols-1 overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--panel)] lg:grid-cols-12">
+        <div className="nexus-review-layout">
           {/* Left Queue Pane */}
-          <div className="flex flex-col border-b border-[var(--border)] lg:col-span-4 lg:border-b-0 lg:border-e">
+          <div className="nexus-review-queue">
             <div className="space-y-2.5 border-b border-[var(--border)] p-3.5">
               <div className="flex items-center justify-between text-[12px] font-medium text-[var(--text-2)]">
                 <span>
@@ -554,22 +566,15 @@ function ApprovalsWorkspace() {
                 <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-3)]" />
                 <Input
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setEditingVariantId(null); setSearchQuery(e.target.value); }}
                   placeholder={t.approvals.searchPlaceholder}
                   className="h-8 ps-8 text-xs"
                 />
               </div>
 
-              <SegmentedControl
-                layoutId="approvals-queue-filter"
-                size="xs"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={QUEUE_FILTERS.map((status) => ({
-                  value: status,
-                  label: status === "all" ? t.common.all : status.replace("_", " "),
-                }))}
-              />
+              <select className="nexus-review-select" aria-label={tr("Filter packages", "تصفية الحزم")} value={statusFilter} onChange={e => { setEditingVariantId(null); setStatusFilter(e.target.value as (typeof QUEUE_FILTERS)[number]); }}>
+                {QUEUE_FILTERS.map(status => <option key={status} value={status}>{status === "all" ? t.common.all : status.replaceAll("_", " ")}</option>)}
+              </select>
             </div>
 
             {filteredPackages.length === 0 ? (
@@ -609,8 +614,8 @@ function ApprovalsWorkspace() {
 
           {/* Right Open Review Canvas */}
           {selected ? (
-            <div className="flex flex-col lg:col-span-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+            <div className="nexus-review-canvas">
+              <div className="nexus-review-match-head">
                 <div>
                   <h2 className="text-[15px] font-semibold text-[var(--text)]">
                     {selected.match.payload.teams.home.name}{" "}
@@ -625,7 +630,8 @@ function ApprovalsWorkspace() {
                 <StatusBadge status={selected.pkg.status} />
               </div>
 
-              <div className="divide-y divide-[var(--border)]">
+              <div className="nexus-review-score" dir="ltr"><strong>{selected.match.payload.teams.home.tag}</strong><b>{selected.match.payload.teams.home.score} : {selected.match.payload.teams.away.score}</b><strong>{selected.match.payload.teams.away.tag}</strong></div>
+              <div className="nexus-review-body divide-y divide-[var(--border)]">
                 {/* 3 One-Line Checks (Hairline List) */}
                 <div className="divide-y divide-[var(--border)] px-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[12px]">
@@ -646,8 +652,8 @@ function ApprovalsWorkspace() {
                     </div>
                     <span className="text-[var(--text-2)]">
                       {selected.compliance?.passed
-                        ? `${t.pkg.passed} · ${Math.round(Number(selected.compliance.tone_score) * 100)}% tone · 0 banned`
-                        : selected.compliance?.notes ?? t.pkg.flagged}
+                        ? `${t.pkg.passed} · ${Math.round(Number(selected.compliance.tone_score) * 100)}% tone · ${selected.compliance.banned_found.length} banned`
+                        : selected.compliance?.notes ?? tr("No check recorded", "لا يوجد تحقق مسجل")}
                     </span>
                   </div>
 
@@ -674,7 +680,7 @@ function ApprovalsWorkspace() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[12px]">
                     <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+                      <span className={cn("h-2 w-2 rounded-full", firstBrief ? "bg-[var(--accent)]" : "bg-[var(--warning)]")} />
                       <span className="font-medium text-[var(--text)]">
                         {t.approvals.checkAssetsIp}
                       </span>
@@ -695,7 +701,7 @@ function ApprovalsWorkspace() {
                     defaultValue="x"
                     onValueChange={() => setEditingVariantId(null)}
                   >
-                    <TabsList>
+                    <TabsList className="nexus-review-tabs">
                       {(["x", "instagram", "linkedin"] as Platform[]).map((pf) => (
                         <TabsTrigger key={pf} value={pf}>
                           {t.pkg.platforms[pf]}
@@ -713,8 +719,8 @@ function ApprovalsWorkspace() {
                       const limit = PLATFORM_LIMITS[pf];
 
                       return (
-                        <TabsContent key={pf} value={pf}>
-                          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <TabsContent key={pf} value={pf} className="nexus-review-tab-content">
+                          <div className="nexus-review-post-grid">
                             {renderVariantPane(
                               selected.pkg.id,
                               enVar,
@@ -747,7 +753,7 @@ function ApprovalsWorkspace() {
                         variant={selected.compliance?.passed ? "success" : "warning"}
                         dotColor={selected.compliance?.passed ? "success" : "warning"}
                       >
-                        {selected.compliance?.passed ? t.pkg.passed : t.pkg.flagged}
+                        {selected.compliance ? (selected.compliance.passed ? t.pkg.passed : t.pkg.flagged) : tr("Not recorded", "غير مسجل")}
                       </Badge>
                     </div>
                     <div className="space-y-1.5 text-[12px] text-[var(--text-2)]">
@@ -764,7 +770,7 @@ function ApprovalsWorkspace() {
                         <span className="text-[var(--text)]">
                           {selected.compliance?.banned_found.length
                             ? selected.compliance.banned_found.join(", ")
-                            : t.pkg.none}
+                            : selected.compliance ? t.pkg.none : "—"}
                         </span>
                       </div>
                       <div className="flex justify-between">
@@ -772,7 +778,7 @@ function ApprovalsWorkspace() {
                         <span className="text-[var(--text)]">
                           {selected.compliance?.missing_disclaimers.length
                             ? selected.compliance.missing_disclaimers.join(", ")
-                            : t.pkg.none}
+                            : selected.compliance ? t.pkg.none : "—"}
                         </span>
                       </div>
                     </div>
@@ -811,7 +817,9 @@ function ApprovalsWorkspace() {
                 </div>
 
                 {/* Grounded Claims Table */}
-                <div>
+                <details className="nexus-review-details" open={selected.claims.some(c => !c.verified) || undefined}>
+                  <summary>{t.pkg.groundingTitle} · {verifiedCount}/{selected.claims.length}</summary>
+                  <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -839,7 +847,8 @@ function ApprovalsWorkspace() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                  </div>
+                </details>
 
                 {decisionTrace && decisionTrace.packageId === selected.pkg.id ? (
                   <div className="p-5">
@@ -887,7 +896,7 @@ function ApprovalsWorkspace() {
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--panel)] px-5 py-3 lg:sticky lg:bottom-0 lg:pe-16">
+              <div className="nexus-review-actions">
                 {!user ? (
                   <span className="text-[12px] text-[var(--text-3)]">
                     {t.approvals.signInRequired}
@@ -902,10 +911,10 @@ function ApprovalsWorkspace() {
                   <Button
                     variant="destructive"
                     size="sm"
-                    disabled={!user || submitting}
+                    disabled={!user || submitting || savingVariant || !!errorMsg}
                     onClick={() => {
                       setFeedbackText("");
-                      setFeedbackModal({ open: true, decision: "rejected" });
+                      setFeedbackModal({ open: true, decision: "rejected", packageId: selected.pkg.id });
                     }}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -914,12 +923,13 @@ function ApprovalsWorkspace() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    disabled={!user || submitting}
+                    disabled={!user || submitting || savingVariant || !!errorMsg}
                     onClick={() => {
                       setFeedbackText("");
                       setFeedbackModal({
                         open: true,
                         decision: "changes_requested",
+                        packageId: selected.pkg.id,
                       });
                     }}
                   >
@@ -931,7 +941,7 @@ function ApprovalsWorkspace() {
                     undoLabel={t.approvals.undo}
                     icon={<Check className="h-3.5 w-3.5" />}
                     undoWindow={10000}
-                    disabled={!user || submitting}
+                    disabled={!user || submitting || savingVariant || !!errorMsg}
                     onCommit={async () => {
                       await submitDecision(selected.pkg.id, "approved");
                     }}
@@ -949,7 +959,7 @@ function ApprovalsWorkspace() {
                 </div>
               </div>
             </div>
-          ) : null}
+          ) : <div className="nexus-review-canvas nexus-review-empty">{tr("Select a content package to review", "اختر حزمة محتوى للمراجعة")}</div>}
         </div>
       )}
 
@@ -969,9 +979,9 @@ function ApprovalsWorkspace() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!selected) return;
+              if (!feedbackModal.packageId) return;
               void submitDecision(
-                selected.pkg.id,
+                feedbackModal.packageId,
                 feedbackModal.decision,
                 feedbackText,
               );
@@ -1006,8 +1016,8 @@ function ApprovalsWorkspace() {
                   icon={<X className="h-3.5 w-3.5" />}
                   disabled={submitting || feedbackText.trim().length < 3}
                   onHold={() => {
-                    if (!selected) return;
-                    void submitDecision(selected.pkg.id, "rejected", feedbackText);
+                    if (!feedbackModal.packageId) return;
+                    void submitDecision(feedbackModal.packageId, "rejected", feedbackText);
                   }}
                 >
                   {t.approvals.reject}

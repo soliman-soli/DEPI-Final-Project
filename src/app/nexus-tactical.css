@@ -1,0 +1,928 @@
+/* ==============================================
+   NEXUS STUDIO
+   TACTICAL AI NETWORK
+   ============================================== */
+
+.tactical-network {
+  position: relative;
+  isolation: isolate;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 24px;
+
+  border: 1px solid #28525A;
+  border-radius: 18px;
+
+  color: #F4F7F8;
+
+  background:
+    radial-gradient(
+      ellipse at 90% 0%,
+      rgba(20, 92, 80, 0.30),
+      transparent 45%
+    ),
+    linear-gradient(
+      135deg,
+      #0C282E,
+      #03171D 70%
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(197, 245, 208, 0.06),
+    0 10px 40px rgba(0, 0, 0, 0.18);
+
+  direction: ltr;
+}
+
+
+/* HEADER */
+
+.tactical-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 14px;
+}
+
+.tactical-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: #54C6DA;
+
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.tactical-header h2 {
+  margin-top: 8px;
+
+  color: #F4F7F8;
+
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.tactical-header p {
+  margin-top: 4px;
+
+  color: #A8BEC5;
+  font-size: 12px;
+}
+
+.tactical-header-actions {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+}
+
+.tactical-mode {
+  display: flex;
+  align-items: center;
+
+  gap: 6px;
+
+  padding: 7px 10px;
+
+  border: 1px solid #28525A;
+  border-radius: 6px;
+
+  color: #C5F5D0;
+
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+}
+
+.tactical-mode-dot {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: #65DDA1;
+}
+
+.tactical-icon-button {
+  display: grid;
+  place-items: center;
+
+  width: 32px;
+  height: 32px;
+
+  color: #A8BEC5;
+
+  border: 1px solid #28525A;
+  border-radius: 8px;
+
+  background: #061F23;
+
+  cursor: pointer;
+
+  transition:
+    color 250ms ease,
+    border-color 250ms ease;
+}
+
+.tactical-icon-button:hover {
+  color: #C5F5D0;
+  border-color: #65DDA1;
+}
+
+
+/* PROGRESS */
+
+.tactical-progress {
+  margin-top: 22px;
+  margin-bottom: 18px;
+}
+
+.tactical-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 8px;
+
+  color: #A8BEC5;
+  font-size: 11px;
+}
+
+.tactical-progress-label strong {
+  color: #C5F5D0;
+  font-size: 12px;
+}
+
+.tactical-progress-track {
+  height: 4px;
+
+  overflow: hidden;
+
+  border-radius: 10px;
+
+  background: #28525A;
+}
+
+.tactical-progress-fill {
+  height: 100%;
+
+  border-radius: 10px;
+
+  background:
+    linear-gradient(
+      90deg,
+      #54C6DA,
+      #65DDA1,
+      #C5F5D0
+    );
+
+  box-shadow:
+    0 0 10px #65DDA1;
+}
+
+
+/* FOOTBALL PITCH */
+
+.tactical-pitch {
+  position: relative;
+
+  height: clamp(330px, 33vw, 490px);
+
+  overflow: hidden;
+
+  border: 1px solid rgba(101, 221, 161, 0.16);
+  border-radius: 14px;
+
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(20, 92, 80, 0.35),
+      transparent 78%
+    ),
+    #061F23;
+}
+
+.tactical-pitch-texture {
+  position: absolute;
+  inset: 0;
+
+  pointer-events: none;
+
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(101, 221, 161, 0.025) 0%,
+      rgba(101, 221, 161, 0.025) 10%,
+      transparent 10%,
+      transparent 20%
+    );
+}
+
+.tactical-pitch-glow {
+  position: absolute;
+  inset: 0;
+
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(101, 221, 161, 0.07),
+      transparent 70%
+    );
+
+  animation:
+    tactical-pitch-breathe
+    8s ease-in-out infinite alternate;
+}
+
+@keyframes tactical-pitch-breathe {
+  from {
+    opacity: 0.4;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.tactical-pitch-lines,
+.tactical-connections {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  pointer-events: none;
+}
+
+.tactical-pitch-lines {
+  color: rgba(101, 221, 161, 0.22);
+}
+
+.tactical-connections {
+  z-index: 1;
+}
+
+
+/* CONNECTIONS */
+
+.tactical-active-path {
+  animation:
+    tactical-data-flow 1.2s linear infinite;
+
+  filter:
+    drop-shadow(
+      0 0 4px rgba(101, 221, 161, 0.5)
+    );
+}
+
+@keyframes tactical-data-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.tactical-data-particle {
+  filter:
+    drop-shadow(0 0 7px #65DDA1);
+}
+
+
+/* AGENT POSITIONS */
+
+.tactical-node-position {
+  position: absolute;
+
+  z-index: 3;
+
+  transform: translate(-50%, -34%);
+}
+
+
+/* AGENT BUTTON */
+
+.tactical-agent {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+
+  gap: 4px;
+
+  min-width: 0;
+
+  color: #F4F7F8;
+
+  cursor: pointer;
+}
+
+.tactical-agent-orb {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: 68px;
+  height: 68px;
+
+  margin-bottom: 6px;
+
+  border: 1px solid #28525A;
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle at 35% 25%,
+      rgba(20, 92, 80, 0.8),
+      #061F23 80%
+    );
+
+  color: var(--agent-color);
+
+  box-shadow:
+    0 0 0 6px rgba(101, 221, 161, 0.025),
+    inset 0 0 15px rgba(84, 198, 218, 0.06);
+
+  transition:
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.tactical-orb-ring {
+  position: absolute;
+  inset: -8px;
+
+  border: 1px dashed
+    rgba(101, 221, 161, 0.2);
+
+  border-radius: 50%;
+}
+
+.tactical-agent-number {
+  position: absolute;
+
+  top: -7px;
+  right: -5px;
+
+  display: grid;
+  place-items: center;
+
+  width: 23px;
+  height: 23px;
+
+  border-radius: 50%;
+  border: 1px solid #28525A;
+
+  background: #03171D;
+  color: #A8BEC5;
+
+  font-family: monospace;
+  font-size: 9px;
+}
+
+.tactical-agent-name {
+  color: #F4F7F8;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  white-space: nowrap;
+
+  text-shadow:
+    0 2px 6px #03171D;
+}
+
+.tactical-agent-description {
+  color: #A8BEC5;
+
+  font-size: 10px;
+
+  white-space: nowrap;
+}
+
+.tactical-agent-status {
+  display: flex;
+  align-items: center;
+
+  gap: 4px;
+
+  color: var(--agent-color);
+  font-size: 9px;
+}
+
+.tactical-agent-status > span {
+  width: 5px;
+  height: 5px;
+
+  border-radius: 50%;
+
+  background: var(--agent-color);
+}
+
+
+/* AGENT INTERACTION */
+
+.tactical-agent:hover
+.tactical-agent-orb,
+
+.tactical-selected
+.tactical-agent-orb {
+  border-color: #65DDA1;
+
+  box-shadow:
+    0 0 20px rgba(101, 221, 161, 0.25),
+    0 0 0 7px rgba(101, 221, 161, 0.06);
+}
+
+
+/* RUNNING AGENT */
+
+.tactical-agent-running
+.tactical-agent-orb {
+  border-color: #54C6DA;
+
+  box-shadow:
+    0 0 25px rgba(84, 198, 218, 0.32);
+}
+
+.tactical-agent-running
+.tactical-orb-ring {
+  border-color: #54C6DA;
+
+  animation:
+    tactical-orbit 8s linear infinite;
+}
+
+@keyframes tactical-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* RADAR PULSE */
+
+.tactical-radar-ring {
+  position: absolute;
+  inset: 0;
+
+  border: 1px solid #54C6DA;
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  animation:
+    tactical-radar 2.6s ease-out infinite;
+}
+
+.tactical-radar-delay {
+  animation-delay: 1.3s;
+}
+
+@keyframes tactical-radar {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+
+/* COMPLETED AGENT */
+
+.tactical-agent-done
+.tactical-agent-orb {
+  border-color: #65DDA1;
+
+  box-shadow:
+    0 0 20px rgba(101, 221, 161, 0.13);
+}
+
+.tactical-status-icon {
+  position: absolute;
+
+  right: -2px;
+  bottom: -2px;
+
+  display: grid;
+  place-items: center;
+
+  width: 20px;
+  height: 20px;
+
+  border-radius: 50%;
+
+  background: #145C50;
+  border: 1px solid #65DDA1;
+
+  color: #C5F5D0;
+}
+
+
+/* BLOCKED AND FAILED */
+
+.tactical-agent-blocked
+.tactical-agent-orb,
+
+.tactical-agent-failed
+.tactical-agent-orb {
+  border-color: #EF7777;
+
+  box-shadow:
+    0 0 22px rgba(239, 119, 119, 0.20);
+}
+
+.tactical-agent-blocked
+.tactical-status-icon,
+
+.tactical-agent-failed
+.tactical-status-icon {
+  background: #562C30;
+  border-color: #EF7777;
+  color: #FFAAAA;
+}
+
+
+/* PITCH LABELS */
+
+.tactical-pitch-caption,
+.tactical-pitch-count {
+  position: absolute;
+
+  bottom: 11px;
+
+  color: rgba(168, 190, 197, 0.65);
+
+  font-family: monospace;
+  font-size: 8px;
+  letter-spacing: 0.09em;
+
+  pointer-events: none;
+}
+
+.tactical-pitch-caption {
+  left: 14px;
+}
+
+.tactical-pitch-count {
+  right: 14px;
+}
+
+
+/* AGENT DETAILS */
+
+.tactical-agent-details {
+  margin-top: 16px;
+  padding: 18px;
+
+  border: 1px solid #28525A;
+  border-radius: 12px;
+
+  background: #061F23;
+}
+
+.tactical-details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 12px;
+}
+
+.tactical-details-header h3 {
+  color: #C5F5D0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tactical-details-header p {
+  color: #A8BEC5;
+  font-size: 11px;
+
+  margin-top: 3px;
+}
+
+.tactical-details-meta {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  margin-top: 14px;
+}
+
+.tactical-details-meta > span {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 5px;
+
+  padding: 5px 9px;
+
+  border: 1px solid #28525A;
+  border-radius: 6px;
+
+  color: #A8BEC5;
+
+  font-size: 10px;
+}
+
+.tactical-step-title,
+.tactical-empty-details {
+  margin-top: 12px;
+
+  color: #A8BEC5;
+  font-size: 12px;
+}
+
+.tactical-evidence {
+  max-height: 250px;
+
+  margin-top: 12px;
+  padding: 12px;
+
+  overflow: auto;
+
+  border: 1px solid #28525A;
+  border-radius: 8px;
+
+  background: #03171D;
+  color: #A8BEC5;
+
+  font-size: 11px;
+}
+
+
+/* EXECUTION CONSOLE */
+
+.tactical-console {
+  margin-top: 16px;
+
+  border: 1px solid #28525A;
+  border-radius: 10px;
+
+  background: #03171D;
+
+  overflow: hidden;
+}
+
+.tactical-console-header {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 10px 14px;
+
+  border-bottom:
+    1px solid #28525A;
+
+  background: #061F23;
+  color: #65DDA1;
+
+  font-family: monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.tactical-console-dots {
+  display: flex;
+
+  gap: 4px;
+
+  margin-left: auto;
+}
+
+.tactical-console-dots > span {
+  width: 5px;
+  height: 5px;
+
+  border-radius: 50%;
+
+  background: #28525A;
+}
+
+.tactical-console-dots > span:first-child {
+  background: #65DDA1;
+}
+
+.tactical-console-content {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  min-height: 54px;
+
+  padding: 14px;
+
+  color: #A8BEC5;
+
+  font-family: monospace;
+  font-size: 11px;
+  line-height: 1.7;
+
+  overflow-wrap: anywhere;
+}
+
+.tactical-console-prefix {
+  color: #65DDA1;
+}
+
+.tactical-console-cursor {
+  color: #65DDA1;
+
+  animation:
+    tactical-cursor 1s step-end infinite;
+}
+
+@keyframes tactical-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+
+.tactical-trace-note {
+  padding: 0 14px 14px;
+
+  color: #A8BEC5;
+  font-size: 10px;
+}
+
+
+/* HUMAN APPROVAL GATE */
+
+.tactical-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  padding-top: 16px;
+}
+
+.tactical-approval-gate {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+}
+
+.tactical-lock-icon {
+  display: grid;
+  place-items: center;
+
+  width: 36px;
+  height: 36px;
+
+  border: 1px solid #28525A;
+  border-radius: 9px;
+
+  background: rgba(20, 92, 80, 0.25);
+  color: #65DDA1;
+}
+
+.tactical-approval-gate strong {
+  color: #F4F7F8;
+
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tactical-approval-gate p {
+  margin-top: 3px;
+
+  color: #A8BEC5;
+  font-size: 10px;
+}
+
+.tactical-policy-label {
+  color: #C5F5D0;
+
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+
+/* EXPANDED MODE */
+
+.tactical-network.tactical-expanded {
+  position: fixed;
+
+  inset: 18px;
+  z-index: 100;
+
+  width: auto;
+
+  overflow: auto;
+
+  padding: 32px;
+
+  box-shadow:
+    0 0 0 50px rgba(3, 23, 29, 0.88);
+}
+
+.tactical-expanded .tactical-pitch {
+  height: clamp(370px, 55vh, 700px);
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1200px) {
+  .tactical-agent-name {
+    font-size: 10px;
+  }
+
+  .tactical-agent-description {
+    font-size: 9px;
+  }
+
+  .tactical-agent-orb {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tactical-network {
+    padding: 14px;
+  }
+
+  .tactical-pitch {
+    height: 330px;
+  }
+
+  .tactical-agent-orb {
+    width: 42px;
+    height: 42px;
+  }
+
+  .tactical-agent-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .tactical-agent-name {
+    max-width: 72px;
+
+    white-space: normal;
+    text-align: center;
+
+    font-size: 9px;
+  }
+
+  .tactical-agent-description {
+    display: none;
+  }
+
+  .tactical-agent-status {
+    font-size: 8px;
+  }
+
+  .tactical-agent-number {
+    width: 17px;
+    height: 17px;
+
+    font-size: 8px;
+  }
+
+  .tactical-network.tactical-expanded {
+    inset: 6px;
+    padding: 14px;
+  }
+}
+
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .tactical-network *,
+  .tactical-network *::before,
+  .tactical-network *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .tactical-radar-ring,
+  .tactical-data-particle {
+    display: none;
+  }
+}

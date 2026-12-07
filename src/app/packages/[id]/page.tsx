@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Package } from "lucide-react";
+import "@/app/nexus-review.css";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -40,7 +41,8 @@ const PLATFORM_LIMITS: Record<Platform, number> = {
 
 export default function PackageDetailPage() {
   const params = useParams<{ id: string }>();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const tr = (en: string, ar: string) => lang === "ar" ? ar : en;
   const [data, setData] = useState<HydratedPackage | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -100,7 +102,8 @@ export default function PackageDetailPage() {
   const platforms: Platform[] = ["x", "instagram", "linkedin"];
 
   return (
-    <div className="space-y-6">
+    <div className="nexus-review nexus-package-detail space-y-6">
+      <div className="nexus-review-heading">
       <PageHeader
         title={`${t.pkg.title}: ${data.match.payload.teams.home.tag} vs ${data.match.payload.teams.away.tag}`}
         subtitle={`${data.match.external_id} · ${data.match.payload.sponsor}`}
@@ -118,13 +121,22 @@ export default function PackageDetailPage() {
         }
       />
 
-      <Card>
+      </div>
+      <div className="nexus-review-metrics">
+        {[
+          [tr("Content variants", "نسخ المحتوى"), data.variants.length],
+          [tr("Verified claims", "الحقائق الموثقة"), `${data.claims.filter(c => c.verified).length}/${data.claims.length}`],
+          [tr("Design briefs", "مواصفات التصميم"), data.briefs.length],
+          [tr("Rewrite rounds", "جولات التعديل"), data.pkg.rewrite_rounds],
+        ].map(([label, value]) => <div className="nexus-review-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}
+      </div>
+      <Card className="nexus-review-surface">
         <CardHeader>
           <CardTitle>{t.pkg.title}</CardTitle>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="x">
-            <TabsList>
+            <TabsList className="nexus-review-tabs">
               {platforms.map((pf) => (
                 <TabsTrigger key={pf} value={pf}>
                   {t.pkg.platforms[pf]}
@@ -142,9 +154,9 @@ export default function PackageDetailPage() {
               const limit = PLATFORM_LIMITS[pf];
 
               return (
-                <TabsContent key={pf} value={pf}>
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-4">
+                <TabsContent key={pf} value={pf} className="nexus-review-tab-content">
+                  <div className="nexus-review-post-grid">
+                    <div className="nexus-review-post space-y-3">
                       <div className="flex items-center justify-between text-[12px]">
                         <span className="font-medium text-[var(--text-2)]">
                           {t.pkg.englishCol}
@@ -162,12 +174,13 @@ export default function PackageDetailPage() {
                           </span>
                         ) : null}
                       </div>
-                      <p dir="ltr" className="text-[13px] leading-relaxed text-[var(--text)]">
+                      {enVar && <div className="nexus-review-meter"><span className={enVar.body.length > limit ? "over" : ""} style={{ width: `${Math.min(100, enVar.body.length / limit * 100)}%` }} /></div>}
+                      <p dir="ltr" className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-[var(--text)]">
                         {enVar?.body ?? t.common.empty}
                       </p>
                     </div>
 
-                    <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-4">
+                    <div className="nexus-review-post space-y-3">
                       <div className="flex items-center justify-between text-[12px]">
                         <span className="font-medium text-[var(--text-2)]">
                           {t.pkg.arabicCol}
@@ -185,9 +198,10 @@ export default function PackageDetailPage() {
                           </span>
                         ) : null}
                       </div>
+                      {arVar && <div className="nexus-review-meter"><span className={arVar.body.length > limit ? "over" : ""} style={{ width: `${Math.min(100, arVar.body.length / limit * 100)}%` }} /></div>}
                       <p
                         dir="rtl"
-                        className="text-right font-[var(--font-arabic)] text-[13px] leading-relaxed text-[var(--text)]"
+                        className="whitespace-pre-wrap break-words text-right font-[var(--font-arabic)] text-[14px] leading-relaxed text-[var(--text)]"
                       >
                         {arVar?.body ?? t.common.empty}
                       </p>
@@ -201,14 +215,14 @@ export default function PackageDetailPage() {
       </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="nexus-review-surface">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>{t.pkg.complianceTitle}</CardTitle>
             <Badge
               variant={data.compliance?.passed ? "success" : "warning"}
               dotColor={data.compliance?.passed ? "success" : "warning"}
             >
-              {data.compliance?.passed ? t.pkg.passed : t.pkg.flagged}
+              {data.compliance ? (data.compliance.passed ? t.pkg.passed : t.pkg.flagged) : tr("Not recorded", "غير مسجل")}
             </Badge>
           </CardHeader>
           <CardContent className="space-y-3 text-[13px]">
@@ -248,7 +262,7 @@ export default function PackageDetailPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="nexus-review-surface">
           <CardHeader>
             <CardTitle>{t.pkg.briefTitle}</CardTitle>
           </CardHeader>
@@ -282,7 +296,7 @@ export default function PackageDetailPage() {
         </Card>
       </div>
 
-      <Card className="overflow-hidden">
+      <Card className="nexus-review-surface overflow-x-auto">
         <CardHeader>
           <CardTitle>{t.pkg.groundingTitle}</CardTitle>
         </CardHeader>

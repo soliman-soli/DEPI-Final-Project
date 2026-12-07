@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { Download, ScrollText } from "lucide-react";
+import "../nexus-insights.css";
+import { motion, useReducedMotion } from "framer-motion";
+
+import { useCallback, useEffect, useState } from "react";
+import { Download, ScrollText, Activity, Users, Database } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -10,18 +13,9 @@ import {
   listClientAuditLogs,
   updateOnboardingState,
 } from "@/lib/data/demo-persistence";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/studio/empty-state";
 import { ErrorState } from "@/components/studio/error-state";
@@ -41,7 +35,9 @@ function formatRelativeTime(iso: string): string {
 }
 
 export default function AuditPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const reducedMotion = useReducedMotion();
+  const tr = (en: string, ar: string) => lang === "ar" ? ar : en;
   const [logs, setLogs] = useState<AuditLogRecord[]>([]);
   const [actorFilter, setActorFilter] = useState("");
   const [entityFilter, setEntityFilter] = useState("all");
@@ -94,7 +90,10 @@ export default function AuditPage() {
 
   const exportCsv = () => {
     const header = ["id", "actor", "action", "entity", "entity_id", "at", "meta"];
-    const escape = (val: string) => `"${val.replace(/"/g, '""')}"`;
+    const escape = (val: string) => {
+      const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(val) ? "'" + val : val;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = logs.map((r) =>
       [
         r.id,
@@ -133,111 +132,16 @@ export default function AuditPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t.audit.title}
-        subtitle={t.audit.subtitle}
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={exportCsv}
-            disabled={logs.length === 0}
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>{t.common.exportCsv}</span>
-          </Button>
-        }
-      />
-
-      {errorMsg ? (
-        <ErrorState
-          message={errorMsg}
-          onRetry={() => void loadAudit()}
-          retryLabel={t.common.retry}
-        />
-      ) : (
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b border-[var(--border)]">
-            <CardTitle className="font-mono text-[13px] text-[var(--text-2)]">
-              audit_log ({logs.length})
-            </CardTitle>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                value={actorFilter}
-                onChange={(e) => setActorFilter(e.target.value)}
-                placeholder={t.audit.filterActor}
-                className="w-56"
-              />
-              <div className="w-48">
-                <GlideSelect
-                  ariaLabel={t.audit.filterEntity}
-                  value={entityFilter}
-                  onChange={setEntityFilter}
-                  options={entities.map((ent) => ({
-                    value: ent,
-                    label: ent === "all" ? t.common.all : ent,
-                  }))}
-                />
-              </div>
-            </div>
-          </CardHeader>
-
-          {loading ? (
-            <div className="p-4">
-              <Skeleton className="h-64 w-full" />
-            </div>
-          ) : logs.length === 0 ? (
-            <EmptyState
-              icon={<ScrollText className="h-4 w-4" />}
-              message={t.common.empty}
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t.audit.actor}</TableHead>
-                  <TableHead>{t.audit.action}</TableHead>
-                  <TableHead>{t.audit.entity}</TableHead>
-                  <TableHead>{t.audit.entityId}</TableHead>
-                  <TableHead className="text-end">{t.audit.timestamp}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {logs.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="font-medium">{row.actor}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="font-mono text-[11px]">
-                        {row.action}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-[12px] text-[var(--text-2)]">
-                      {row.entity}
-                    </TableCell>
-                    <TableCell className="font-mono text-[12px] text-[var(--text-3)]">
-                      {row.entity_id ? `${row.entity_id.slice(0, 12)}...` : "—"}
-                    </TableCell>
-                    <TableCell
-                      title={new Date(row.at).toLocaleString()}
-                      className="text-end font-mono text-[12px] tabular-nums text-[var(--text-3)]"
-                    >
-                      {formatRelativeTime(row.at)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-
-          <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[11px] text-[var(--text-3)]">
-            <span className="font-mono">
-              Audit ledger append-only · trg_audit_log_immutable
-            </span>
-          </div>
-        </Card>
-      )}
+    <div className="nexus-insights">
+      <section className="nexus-insights-header"><span>NEXUS / ACTIVITY LEDGER</span><PageHeader title={t.audit.title} subtitle={t.audit.subtitle} actions={<Button variant="secondary" onClick={exportCsv} disabled={loading || !!errorMsg || logs.length === 0}><Download size={16}/>{t.common.exportCsv}</Button>}/></section>
+      {errorMsg ? <ErrorState message={errorMsg} onRetry={loadAudit} retryLabel={t.common.retry}/> : <>
+        {!loading && <div className="nexus-insights-metrics">{[{label:tr("Matching events","الأحداث المطابقة"),value:logs.length,Icon:Activity},{label:tr("Actors","الجهات المنفذة"),value:new Set(logs.map(r=>r.actor)).size,Icon:Users},{label:tr("Entity types","أنواع الكيانات"),value:new Set(logs.map(r=>r.entity)).size,Icon:Database}].map(({label,value,Icon},i)=><motion.div key={label} className="nexus-insights-metric" initial={reducedMotion?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:reducedMotion?0:i*.08}}><Icon size={24}/><strong>{value}</strong><span>{label}</span></motion.div>)}</div>}
+        <section className="nexus-insights-panel">
+          <div className="nexus-insights-toolbar"><h2>{tr("Activity timeline","سجل النشاط")}</h2><Input value={actorFilter} onChange={e=>setActorFilter(e.target.value)} placeholder={t.audit.filterActor} aria-label={t.audit.filterActor}/><div className="nexus-insights-select"><GlideSelect ariaLabel={t.audit.filterEntity} value={entityFilter} onChange={setEntityFilter} options={entities.map(ent=>({value:ent,label:ent==="all"?t.common.all:ent}))}/></div></div>
+          {loading ? <Skeleton className="h-64 w-full"/> : logs.length===0 ? <EmptyState icon={<ScrollText size={18}/>} message={t.common.empty}/> : <div className="nexus-audit-timeline">{logs.map((row,i)=><motion.article key={row.id} className="nexus-audit-event" initial={reducedMotion?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:reducedMotion?0:Math.min(i,10)*.035}}><div className="nexus-audit-dot"><Activity size={15}/></div><details><summary><div className="nexus-audit-main"><strong>{row.actor}</strong><Badge variant="outline">{row.action}</Badge><span>{row.entity}</span></div><time dateTime={row.at} title={new Date(row.at).toLocaleString()}>{formatRelativeTime(row.at)}</time></summary><div className="nexus-audit-detail"><p>{t.audit.entityId}: {row.entity_id ?? "—"}</p><p>{new Date(row.at).toLocaleString()}</p><pre dir="ltr">{JSON.stringify(row.meta,null,2)}</pre></div></details></motion.article>)}</div>}
+          <footer className="nexus-insights-ledger-note">Audit ledger · trg_audit_log_immutable</footer>
+        </section>
+      </>}
     </div>
   );
 }

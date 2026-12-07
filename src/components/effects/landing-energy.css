@@ -1,0 +1,446 @@
+/* ==========================================
+   NEXUS — CINEMATIC ENERGY ENGINE
+   ========================================== */
+
+.nexus-landing-energy {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+
+  overflow: hidden;
+  isolation: isolate;
+
+  pointer-events: none;
+  user-select: none;
+}
+
+
+/* 01 — AMBIENT ENERGY */
+
+.energy-ambient {
+  position: absolute;
+
+  width: 650px;
+  height: 650px;
+
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  will-change: transform, opacity;
+}
+
+.energy-ambient-blue {
+  top: -250px;
+  right: -180px;
+
+  background: radial-gradient(
+    circle,
+    rgba(23, 100, 192, .22),
+    transparent 68%
+  );
+
+  animation:
+    energy-ambient-float
+    14s ease-in-out infinite alternate;
+}
+
+.energy-ambient-green {
+  bottom: -380px;
+  left: 25%;
+
+  background: radial-gradient(
+    circle,
+    rgba(0, 139, 121, .17),
+    transparent 70%
+  );
+
+  animation:
+    energy-ambient-float
+    18s ease-in-out infinite alternate-reverse;
+}
+
+
+/* 02 — FLOATING ENERGY SHARDS */
+
+.energy-shards {
+  position: absolute;
+  inset: 0;
+}
+
+.energy-shard {
+  position: absolute;
+
+  left: var(--x);
+  top: var(--y);
+
+  opacity: 0;
+
+  will-change: transform, opacity;
+
+  animation:
+    energy-shard-drift
+    var(--duration)
+    linear
+    var(--delay)
+    infinite;
+}
+
+.energy-shard > span {
+  display: block;
+
+  width: var(--size);
+  height: calc(var(--size) * 2.5);
+
+  clip-path: polygon(
+    48% 0%,
+    100% 60%,
+    24% 100%,
+    0% 32%
+  );
+
+  animation:
+    energy-shard-rotate
+    7s linear infinite;
+}
+
+.energy-shard-blue > span {
+  background: linear-gradient(
+    145deg,
+    rgba(165, 231, 255, .9),
+    rgba(56, 217, 245, .35) 32%,
+    rgba(23, 100, 192, .08) 58%,
+    rgba(56, 217, 245, .8)
+  );
+}
+
+.energy-shard-green > span {
+  background: linear-gradient(
+    145deg,
+    rgba(118, 245, 207, .9),
+    rgba(55, 230, 176, .25) 36%,
+    rgba(0, 139, 121, .08) 60%,
+    rgba(55, 230, 176, .8)
+  );
+}
+
+.energy-shard:nth-child(5n) {
+  filter: blur(1px);
+}
+
+.energy-shard:nth-child(7n) {
+  filter: blur(2px);
+}
+
+
+/* 03 — SHOOTING ENERGY TRAILS */
+
+.energy-trail {
+  position: absolute;
+
+  height: 1.5px;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(56, 217, 245, .18),
+    #38d9f5,
+    transparent
+  );
+
+  box-shadow:
+    0 0 8px rgba(56, 217, 245, .6);
+
+  opacity: 0;
+
+  transform: rotate(-35deg);
+
+  animation:
+    energy-trail-flight
+    9s linear infinite;
+}
+
+.energy-trail-one {
+  width: 190px;
+  top: 20%;
+  right: 5%;
+}
+
+.energy-trail-two {
+  width: 110px;
+  top: 70%;
+  right: 15%;
+
+  animation-delay: -4s;
+  animation-duration: 12s;
+}
+
+.energy-trail-three {
+  width: 150px;
+  top: 40%;
+  right: 40%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #37e6b0,
+    transparent
+  );
+
+  animation-delay: -7s;
+  animation-duration: 14s;
+}
+
+
+/* 04 — STADIUM LIGHT BEAMS */
+
+.energy-beam {
+  position: absolute;
+
+  top: -15%;
+
+  width: 150px;
+  height: 85%;
+
+  transform-origin: top center;
+
+  background: linear-gradient(
+    180deg,
+    rgba(56, 217, 245, .08),
+    transparent 85%
+  );
+
+  clip-path: polygon(
+    48% 0,
+    52% 0,
+    100% 100%,
+    0 100%
+  );
+
+  filter: blur(5px);
+
+  animation:
+    energy-beam-sweep
+    18s ease-in-out infinite alternate;
+}
+
+.energy-beam-one {
+  left: 65%;
+}
+
+.energy-beam-two {
+  left: 85%;
+
+  background: linear-gradient(
+    180deg,
+    rgba(165, 231, 255, .09),
+    transparent
+  );
+
+  animation-delay: -9s;
+  animation-direction: alternate-reverse;
+}
+
+
+/* 05 — GROUND MIST */
+
+.energy-mist {
+  position: absolute;
+
+  left: -30%;
+  bottom: 0;
+
+  width: 160%;
+  height: 190px;
+
+  background:
+    radial-gradient(
+      ellipse at 35% 65%,
+      rgba(23, 100, 192, .13),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 75% 85%,
+      rgba(0, 139, 121, .12),
+      transparent 50%
+    );
+
+  filter: blur(24px);
+
+  animation:
+    energy-mist-flow
+    20s ease-in-out infinite alternate;
+}
+
+
+/* 06 — CINEMATIC SCANNER */
+
+.energy-scanner {
+  position: absolute;
+
+  top: 0;
+  left: 0;
+  right: 0;
+
+  height: 120px;
+
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(56, 217, 245, .025),
+    transparent
+  );
+
+  animation:
+    energy-scanner-flow
+    12s linear infinite;
+}
+
+
+/* 07 — KEYFRAMES */
+
+@keyframes energy-shard-drift {
+  0% {
+    opacity: 0;
+
+    transform:
+      translate3d(0, 130px, 0)
+      scale(.65);
+  }
+
+  15% {
+    opacity: .65;
+  }
+
+  65% {
+    opacity: .45;
+  }
+
+  100% {
+    opacity: 0;
+
+    transform:
+      translate3d(var(--drift), -280px, 0)
+      scale(1.15);
+  }
+}
+
+@keyframes energy-shard-rotate {
+  from {
+    transform:
+      rotate(var(--rotation))
+      rotateY(0deg);
+  }
+
+  to {
+    transform:
+      rotate(calc(var(--rotation) + 360deg))
+      rotateY(360deg);
+  }
+}
+
+@keyframes energy-trail-flight {
+  0%,
+  72% {
+    opacity: 0;
+    translate: 160px 100px;
+  }
+
+  78% {
+    opacity: .7;
+  }
+
+  92%,
+  100% {
+    opacity: 0;
+    translate: -400px -250px;
+  }
+}
+
+@keyframes energy-ambient-float {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: .6;
+  }
+
+  to {
+    transform: translate3d(-80px, 50px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes energy-beam-sweep {
+  from {
+    transform: rotate(-30deg);
+    opacity: .35;
+  }
+
+  to {
+    transform: rotate(25deg);
+    opacity: .75;
+  }
+}
+
+@keyframes energy-mist-flow {
+  from {
+    transform: translateX(-5%);
+    opacity: .4;
+  }
+
+  to {
+    transform: translateX(12%);
+    opacity: .85;
+  }
+}
+
+@keyframes energy-scanner-flow {
+  from {
+    transform: translateY(-120px);
+  }
+
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+
+/* 08 — PERFORMANCE */
+
+.energy-paused *,
+.energy-paused *::before,
+.energy-paused *::after {
+  animation-play-state: paused !important;
+}
+
+
+/* 09 — MOBILE OPTIMIZATION */
+
+@media (max-width: 768px) {
+  .energy-shard:nth-child(n + 17) {
+    display: none;
+  }
+
+  .energy-beam {
+    opacity: .3;
+  }
+
+  .energy-mist {
+    height: 110px;
+    filter: blur(15px);
+  }
+
+  .energy-trail-three {
+    display: none;
+  }
+}
+
+
+/* 10 — ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-landing-energy {
+    display: none;
+  }
+}

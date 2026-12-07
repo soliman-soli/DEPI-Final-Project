@@ -16,7 +16,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-strong)] bg-[var(--panel)] p-4 text-[13px]"
+      className="nxf-error"
     >
       <div className="flex items-center gap-2.5 text-[var(--danger-text)]">
         <AlertCircle className="h-4 w-4 shrink-0" />

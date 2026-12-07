@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { BookOpen, Database, FileText, FileUp, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
+import "../nexus-compliance.css";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -43,7 +44,8 @@ function createSamplePlaybookFile(): File {
 }
 
 export default function PlaybookPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const tr = (en: string, ar: string) => lang === "ar" ? ar : en;
   const [sponsors, setSponsors] = useState<SponsorRecord[]>([]);
   const [chunks, setChunks] = useState<PlaybookChunkRecord[]>([]);
   const [totalChunks, setTotalChunks] = useState(0);
@@ -53,7 +55,6 @@ export default function PlaybookPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [targetSponsorId, setTargetSponsorId] = useState<string>("none");
   const [ingesting, setIngesting] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [ingestTrace, setIngestTrace] = useState<{
     mode: "live" | "fallback";
     steps: ExecutionTraceStep[];
@@ -72,7 +73,7 @@ export default function PlaybookPage() {
       if (!isSupabaseBrowserConfigured()) {
         const store = getClientDemoStore();
         setSponsors(store.sponsors);
-        const searchRes = searchClientDemoChunks(searchQuery);
+        const searchRes = searchClientDemoChunks("");
         setChunks(searchRes.items);
         setTotalChunks(searchRes.totalChunks);
         return;
@@ -81,6 +82,7 @@ export default function PlaybookPage() {
         fetch("/api/sponsors", { cache: "no-store" }),
         fetch("/api/playbook/search", { cache: "no-store" }),
       ]);
+      if (!sRes.ok || !cRes.ok) throw new Error("Failed to load playbook and sponsors");
       const sJson = await sRes.json();
       const cJson = await cRes.json();
       setSponsors(sJson.items ?? []);
@@ -90,7 +92,7 @@ export default function PlaybookPage() {
       setErrorMsg("Failed to load playbook and sponsors");
       toast.error("Failed to load playbook & sponsors");
     }
-  }, [searchQuery]);
+  }, []);
 
   useEffect(() => {
     void loadAll();
@@ -110,6 +112,7 @@ export default function PlaybookPage() {
         `/api/playbook/search?q=${encodeURIComponent(searchQuery)}`,
         { cache: "no-store" },
       );
+      if (!res.ok) throw new Error("Search failed");
       const json = await res.json();
       setChunks(json.items ?? []);
       setTotalChunks(json.totalChunks ?? 0);
@@ -131,10 +134,7 @@ export default function PlaybookPage() {
     }
 
     setIngesting(true);
-    setProgress(25);
-    const timer = window.setInterval(() => {
-      setProgress((p) => (p < 85 ? p + 15 : p));
-    }, 180);
+    setIngestTrace(null);
 
     try {
       const fd = new FormData();
@@ -154,7 +154,6 @@ export default function PlaybookPage() {
       };
       if (!res.ok) throw new Error(json.error || "Ingestion failed");
 
-      setProgress(100);
       if (!isSupabaseBrowserConfigured() && json.chunks) {
         addClientDemoChunks(json.chunks, fileToUpload.name);
       }
@@ -173,9 +172,7 @@ export default function PlaybookPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
-      window.clearInterval(timer);
       setIngesting(false);
-      window.setTimeout(() => setProgress(0), 600);
     }
   };
 
@@ -236,10 +233,12 @@ export default function PlaybookPage() {
   };
 
   const handleDeleteSponsor = async (id: string) => {
+    if (!window.confirm(tr("Remove this sponsor and its rules?", "حذف الراعي وقواعده؟"))) return;
     try {
-      await fetch(`/api/sponsors?id=${encodeURIComponent(id)}`, {
+      const response = await fetch(`/api/sponsors?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
+      if (!response.ok) throw new Error("Failed to remove sponsor");
       if (!isSupabaseBrowserConfigured()) {
         deleteClientDemoSponsor(id);
       }
@@ -252,11 +251,14 @@ export default function PlaybookPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="nexus-compliance nexus-playbook space-y-6">
+      <div className="nexus-compliance-hero">
+      <div className="nexus-compliance-kicker"><BookOpen size={15} /> NEXUS / KNOWLEDGE BASE</div>
       <PageHeader
         title={t.playbook.title}
         subtitle={t.playbook.subtitle}
       />
+      </div>
 
       {errorMsg ? (
         <ErrorState
@@ -287,7 +289,7 @@ export default function PlaybookPage() {
 
       {/* 2. Upload PDF + Search Indexed Rules */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="nexus-compliance-card">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle>{t.playbook.uploadTitle}</CardTitle>
@@ -313,6 +315,7 @@ export default function PlaybookPage() {
                 <select
                   value={targetSponsorId}
                   onChange={(e) => setTargetSponsorId(e.target.value)}
+                  disabled={ingesting}
                   className="flex h-9 w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)]"
                 >
                   <option value="none">General playbook</option>
@@ -324,8 +327,8 @@ export default function PlaybookPage() {
                 </select>
               </div>
 
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[6px] border border-dashed border-[var(--border-strong)] bg-[var(--canvas)] px-4 py-6 text-center transition-colors hover:bg-[var(--hover)]">
-                <FileUp className="h-4 w-4 text-[var(--text-3)]" />
+              <label className="nexus-playbook-upload flex cursor-pointer flex-col items-center justify-center gap-3 text-center">
+                <span className="nexus-compliance-icon"><FileUp size={25} /></span>
                 <span className="text-[13px] text-[var(--text-2)]">
                   {selectedFile
                     ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
@@ -334,21 +337,20 @@ export default function PlaybookPage() {
                 <input
                   type="file"
                   accept="application/pdf,.pdf"
+                  disabled={ingesting}
                   className="sr-only"
                   onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
                 />
               </label>
 
-              {progress > 0 ? (
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-200"
-                    style={{ width: `${progress}%` }}
-                  />
+              {ingesting ? (
+                <div role="status" className="nexus-ingest-status">
+                  <div className="nexus-ingest-track"><span /></div>
+                  <p>{tr("Processing PDF — awaiting response", "جاري معالجة الملف — في انتظار النتيجة")}</p>
                 </div>
               ) : null}
 
-              <Button type="submit" disabled={ingesting} className="w-full">
+              <Button type="submit" disabled={ingesting || !selectedFile} className="w-full">
                 {ingesting ? t.common.loading : t.playbook.ingestBtn}
               </Button>
             </form>
@@ -369,7 +371,7 @@ export default function PlaybookPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="nexus-compliance-card">
           <CardHeader>
             <CardTitle>{t.playbook.searchTitle}</CardTitle>
           </CardHeader>
@@ -392,11 +394,11 @@ export default function PlaybookPage() {
                 message={t.common.empty}
               />
             ) : (
-              <div className="max-h-80 space-y-2 overflow-y-auto">
+              <div className="max-h-[420px] space-y-3 overflow-y-auto">
                 {chunks.map((chunk) => (
                   <div
                     key={chunk.id}
-                    className="space-y-1 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3"
+                    className="nexus-playbook-chunk space-y-2"
                   >
                     <div className="flex items-center justify-between font-mono text-[11px] text-[var(--text-3)]">
                       <span>Page {chunk.source_page}</span>
@@ -419,7 +421,7 @@ export default function PlaybookPage() {
 
       {/* 3. Sponsors Rules Directory + Add Sponsor */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="overflow-hidden lg:col-span-2">
+        <Card className="nexus-compliance-card overflow-hidden lg:col-span-2">
           <CardHeader>
             <CardTitle>{t.playbook.sponsorsTitle}</CardTitle>
           </CardHeader>
@@ -429,6 +431,7 @@ export default function PlaybookPage() {
                 <TableHead>{t.playbook.sponsorName}</TableHead>
                 <TableHead>Tags</TableHead>
                 <TableHead>Banned brands</TableHead>
+                <TableHead>{t.playbook.requiredDisclaimers}</TableHead>
                 <TableHead className="text-end">{t.common.actions}</TableHead>
               </TableRow>
             </TableHeader>
@@ -459,6 +462,11 @@ export default function PlaybookPage() {
                       ))}
                     </div>
                   </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {s.required_disclaimers.map((text, index) => <Badge key={index} variant="outline">{text}</Badge>)}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-end">
                     <Button
                       variant="ghost"
@@ -475,7 +483,7 @@ export default function PlaybookPage() {
           </Table>
         </Card>
 
-        <Card>
+        <Card className="nexus-compliance-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Plus className="h-4 w-4 text-[var(--accent)]" />

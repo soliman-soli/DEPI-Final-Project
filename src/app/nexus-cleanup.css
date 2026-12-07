@@ -1,0 +1,479 @@
+/* ======================================================
+   NEXUS STUDIO
+   USER EXPERIENCE & MOTION CLEANUP
+   ====================================================== */
+
+:root {
+  --nexus-premium-ease:
+    cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+/* ======================================================
+   EXECUTION CONSOLE
+   ====================================================== */
+
+.tactical-network .tactical-console {
+  display: none !important;
+}
+
+
+/* ======================================================
+   DASHBOARD HIERARCHY
+   ====================================================== */
+
+.nexus-dashboard {
+  gap: 20px;
+}
+
+.nexus-dashboard-details {
+  min-width: 0;
+}
+
+.nexus-overview-card {
+  min-height: 92px;
+}
+
+.nexus-dashboard .nexus-dashboard-hero {
+  border-radius: 18px;
+
+  overflow: hidden;
+}
+
+
+/* ======================================================
+   ADVANCED ANALYTICS
+   ====================================================== */
+
+.nexus-advanced-analytics {
+  overflow: hidden;
+
+  border: 1px solid var(--border);
+  border-radius: 14px;
+
+  background: var(--panel);
+}
+
+.dark .nexus-advanced-analytics {
+  background:
+    linear-gradient(
+      135deg,
+      #071C2C,
+      #061724 70%,
+      #082735
+    );
+}
+
+.nexus-analytics-summary {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+  padding: 20px;
+
+  cursor: pointer;
+  list-style: none;
+
+  transition:
+    background-color 300ms ease;
+}
+
+.nexus-analytics-summary::-webkit-details-marker {
+  display: none;
+}
+
+.nexus-analytics-summary::marker {
+  content: "";
+}
+
+.nexus-analytics-summary h3 {
+  color: var(--text);
+
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nexus-analytics-summary p {
+  margin-top: 4px;
+
+  color: var(--text-2);
+
+  font-size: 12px;
+}
+
+.nexus-analytics-summary:hover {
+  background-color:
+    color-mix(
+      in srgb,
+      var(--accent) 5%,
+      transparent
+    );
+}
+
+.nexus-analytics-chevron {
+  display: grid;
+
+  place-items: center;
+
+  flex-shrink: 0;
+
+  width: 32px;
+  height: 32px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  color: var(--accent);
+
+  transition:
+    transform 350ms var(--nexus-premium-ease);
+}
+
+.nexus-advanced-analytics[open]
+.nexus-analytics-chevron {
+  transform: rotate(180deg);
+}
+
+.nexus-analytics-body {
+  padding: 20px;
+
+  border-top: 1px solid var(--border);
+}
+
+.nexus-advanced-analytics[open]
+.nexus-analytics-body {
+  animation:
+    nexus-analytics-reveal
+    400ms var(--nexus-premium-ease) both;
+}
+
+@keyframes nexus-analytics-reveal {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+
+/* ======================================================
+   HUMAN APPROVAL FOOTER
+   ====================================================== */
+
+.tactical-footer {
+  margin-top: 20px;
+  padding-top: 20px;
+
+  border-top: 1px solid var(--border);
+}
+
+.tactical-footer > a {
+  min-height: 42px;
+
+  padding: 10px 18px;
+
+  border-radius: 10px;
+
+  transition:
+    transform 400ms var(--nexus-premium-ease),
+    box-shadow 400ms ease,
+    border-color 400ms ease;
+}
+
+.tactical-footer > a:hover {
+  transform: translateY(-2px);
+}
+
+
+/* ======================================================
+   SMOOTH CAMERA
+   ====================================================== */
+
+.nexus-launch-network {
+  scroll-margin-top: 0;
+
+  transition:
+    border-color 650ms ease,
+    box-shadow 650ms ease;
+}
+
+.nexus-launch-enter .tactical-pitch {
+  animation:
+    nexus-clean-pitch-enter
+    1200ms var(--nexus-premium-ease) both;
+}
+
+@keyframes nexus-clean-pitch-enter {
+  from {
+    filter: brightness(0.88);
+  }
+
+  to {
+    filter: brightness(1);
+  }
+}
+
+.nexus-launch-enter
+.tactical-node-position {
+  animation: none;
+}
+
+
+/* ======================================================
+   NETWORK ACTIVATION
+   ====================================================== */
+
+.tactical-network.nexus-launch-running {
+  animation:
+    nexus-clean-energy
+    4.5s ease-in-out infinite alternate;
+}
+
+@keyframes nexus-clean-energy {
+  from {
+    box-shadow:
+      0 8px 30px rgba(0, 0, 0, 0.15),
+      0 0 12px rgba(0, 191, 243, 0.035);
+  }
+
+  to {
+    box-shadow:
+      0 8px 30px rgba(0, 0, 0, 0.15),
+      0 0 24px rgba(0, 191, 243, 0.10);
+  }
+}
+
+
+/* ======================================================
+   RADAR SCANNER
+   ====================================================== */
+
+.nexus-launch-running
+.tactical-pitch::before {
+  width: 24%;
+
+  box-shadow: none;
+
+  animation:
+    nexus-clean-scanner
+    6s linear infinite;
+
+  will-change: transform;
+}
+
+@keyframes nexus-clean-scanner {
+  from {
+    transform: translate3d(-110%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(430%, 0, 0);
+  }
+}
+
+.nexus-launch-running
+.tactical-pitch::after {
+  opacity: 0.45;
+
+  animation-duration: 16s;
+}
+
+.nexus-launch-running
+.tactical-pitch-lines {
+  animation: none;
+}
+
+
+/* ======================================================
+   AGENT TRANSITIONS
+   ====================================================== */
+
+.tactical-agent-orb {
+  transition:
+    background 650ms ease,
+    border-color 650ms ease,
+    color 500ms ease,
+    box-shadow 650ms ease;
+}
+
+.tactical-agent-icon {
+  transition:
+    color 450ms ease,
+    filter 450ms ease;
+}
+
+.tactical-agent-name,
+.tactical-agent-status,
+.tactical-agent-description {
+  transition:
+    color 450ms ease,
+    opacity 450ms ease;
+}
+
+.tactical-radar-ring {
+  animation:
+    nexus-clean-radar
+    3s ease-out infinite;
+}
+
+.tactical-radar-delay {
+  animation-delay: 1.5s;
+}
+
+@keyframes nexus-clean-radar {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+
+  80%,
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.tactical-agent-done
+.tactical-status-icon {
+  animation:
+    nexus-clean-check
+    600ms var(--nexus-premium-ease) both;
+}
+
+@keyframes nexus-clean-check {
+  from {
+    opacity: 0;
+    scale: 0.75;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+
+/* ======================================================
+   DATA FLOW
+   ====================================================== */
+
+.tactical-active-path {
+  animation-duration: 1.4s;
+}
+
+.tactical-data-particle {
+  filter: drop-shadow(0 0 5px #38D9F5);
+}
+
+.tactical-progress-track {
+  height: 5px;
+}
+
+
+/* ======================================================
+   RESULT REVEAL
+   ====================================================== */
+
+.nexus-launch-settled {
+  animation: none;
+}
+
+.nexus-match-intake
+~ .stadium-glass-card {
+  animation:
+    nexus-clean-result
+    900ms var(--nexus-premium-ease) both;
+}
+
+@keyframes nexus-clean-result {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+
+/* ======================================================
+   RUN BUTTON
+   ====================================================== */
+
+.nexus-launch-button {
+  transition:
+    transform 400ms var(--nexus-premium-ease),
+    box-shadow 400ms ease,
+    background 400ms ease,
+    border-color 400ms ease;
+}
+
+.nexus-launch-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.dark .nexus-launch-button-running {
+  animation-duration: 4s;
+}
+
+
+/* ======================================================
+   RESPONSIVE
+   ====================================================== */
+
+@media (max-width: 768px) {
+  .nexus-dashboard {
+    gap: 14px;
+  }
+
+  .nexus-overview-card {
+    min-height: 80px;
+  }
+
+  .nexus-analytics-summary {
+    padding: 15px;
+  }
+
+  .nexus-analytics-body {
+    padding: 12px;
+  }
+}
+
+
+/* ======================================================
+   ACCESSIBILITY
+   ====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .tactical-network,
+  .tactical-network *,
+  .tactical-network *::before,
+  .tactical-network *::after,
+  .nexus-launch-button,
+  .nexus-analytics-chevron,
+  .nexus-analytics-body,
+  .nexus-match-intake
+  ~ .stadium-glass-card {
+
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .tactical-footer > a {
+    transform: none;
+  }
+
+  .nexus-launch-running
+  .tactical-pitch::before {
+    display: none;
+  }
+}

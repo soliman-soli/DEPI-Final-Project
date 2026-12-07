@@ -1,0 +1,550 @@
+/* ==========================================
+   NEXUS STUDIO — CINEMATIC EFFECTS
+   ========================================== */
+
+:root {
+  --nexus-motion-duration: 350ms;
+  --nexus-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+
+/* ==========================================
+   1. IMMERSIVE STADIUM ATMOSPHERE
+   ========================================== */
+
+.dark .nexus-workspace::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 5% 5%,
+      rgba(56, 217, 245, 0.1),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 95% 95%,
+      rgba(23, 100, 192, 0.18),
+      transparent 42%
+    );
+
+  animation: nexus-atmosphere 10s ease-in-out infinite alternate;
+}
+
+@keyframes nexus-atmosphere {
+  from {
+    opacity: 0.45;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+
+/* ==========================================
+   2. CINEMATIC HERO IMAGE
+   ========================================== */
+
+.nexus-dashboard-hero {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.nexus-hero-image {
+  transform: scale(1.025);
+
+  animation:
+    nexus-stadium-breathe 18s ease-in-out infinite alternate;
+
+  will-change: transform;
+}
+
+@keyframes nexus-stadium-breathe {
+  from {
+    transform: scale(1.025);
+  }
+
+  to {
+    transform: scale(1.075);
+  }
+}
+
+
+/* Seamless image edges */
+
+.dark .nexus-dashboard-hero {
+  border-radius: 18px;
+  border: 1px solid rgba(0, 191, 243, 0.18);
+  background-color: #020811;
+}
+
+.dark .nexus-hero-overlay {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(2, 8, 17, 0.88),
+      rgba(2, 8, 17, 0.45) 38%,
+      transparent 72%
+    ),
+    linear-gradient(
+      0deg,
+      #020811 0%,
+      rgba(2, 8, 17, 0.28) 14%,
+      transparent 34%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(2, 8, 17, 0.35),
+      transparent 15%
+    );
+}
+
+
+/* ==========================================
+   3. MOVING STADIUM LIGHT
+   ========================================== */
+
+.dark .nexus-dashboard-hero::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  z-index: 1;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(0, 191, 243, 0.025) 43%,
+      rgba(165, 231, 255, 0.07) 49%,
+      transparent 58%
+    );
+
+  background-size: 220% 100%;
+
+  animation:
+    nexus-light-sweep 12s ease-in-out infinite;
+}
+
+@keyframes nexus-light-sweep {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+
+  50% {
+    background-position: 0 0;
+  }
+}
+
+
+/* ==========================================
+   4. HERO TEXT REVEAL
+   ========================================== */
+
+.nexus-hero-heading > span {
+  animation:
+    nexus-text-enter 900ms
+    var(--nexus-motion-ease) both;
+}
+
+.nexus-hero-heading > span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.nexus-hero-subtitle {
+  animation:
+    nexus-text-enter 850ms
+    var(--nexus-motion-ease) 300ms both;
+}
+
+.nexus-hero-actions {
+  animation:
+    nexus-text-enter 850ms
+    var(--nexus-motion-ease) 450ms both;
+}
+
+@keyframes nexus-text-enter {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+    filter: blur(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+
+/* ==========================================
+   5. PREMIUM BUTTON SHINE
+   ========================================== */
+
+.dark .stadium-primary-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.dark .stadium-primary-button::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      110deg,
+      transparent 25%,
+      rgba(165, 231, 255, 0.15) 50%,
+      transparent 75%
+    );
+
+  transform: translateX(-120%);
+
+  transition:
+    transform 700ms var(--nexus-motion-ease);
+}
+
+.dark .stadium-primary-button:hover::before {
+  transform: translateX(120%);
+}
+
+.dark .stadium-primary-button:hover {
+  box-shadow:
+    0 0 24px rgba(56, 217, 245, 0.18),
+    inset 0 0 14px rgba(165, 231, 255, 0.06);
+}
+
+.stadium-primary-button svg {
+  transition: transform 300ms ease;
+}
+
+.stadium-primary-button:hover svg {
+  transform: scale(1.12) rotate(-8deg);
+}
+
+
+/* ==========================================
+   6. STAGGERED CARD ENTRANCE
+   ========================================== */
+
+.nexus-match-banner {
+  animation:
+    nexus-card-enter 800ms
+    var(--nexus-motion-ease) 150ms both;
+}
+
+.nexus-overview-card {
+  animation:
+    nexus-card-enter 750ms
+    var(--nexus-motion-ease) both;
+}
+
+.nexus-overview-card:nth-child(1) {
+  animation-delay: 200ms;
+}
+
+.nexus-overview-card:nth-child(2) {
+  animation-delay: 280ms;
+}
+
+.nexus-overview-card:nth-child(3) {
+  animation-delay: 360ms;
+}
+
+.nexus-overview-card:nth-child(4) {
+  animation-delay: 440ms;
+}
+
+.nexus-pipeline-card {
+  animation:
+    nexus-card-enter 800ms
+    var(--nexus-motion-ease) 520ms both;
+}
+
+@keyframes nexus-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+
+/* ==========================================
+   7. GLASS CARD HOVER
+   ========================================== */
+
+.dark .nexus-overview-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  transition:
+    transform 350ms var(--nexus-motion-ease),
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.dark .nexus-overview-card::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  z-index: -1;
+  pointer-events: none;
+
+  opacity: 0;
+
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      rgba(56, 217, 245, 0.13),
+      transparent 70%
+    );
+
+  transition: opacity 350ms ease;
+}
+
+.dark .nexus-overview-card:hover {
+  transform: translateY(-5px);
+
+  border-color:
+    rgba(56, 217, 245, 0.5);
+
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.22),
+    0 0 22px rgba(56, 217, 245, 0.06);
+}
+
+.dark .nexus-overview-card:hover::before {
+  opacity: 1;
+}
+
+.nexus-stat-icon {
+  transition:
+    transform 350ms var(--nexus-motion-ease);
+}
+
+.nexus-overview-card:hover .nexus-stat-icon {
+  transform: scale(1.12);
+}
+
+
+/* ==========================================
+   8. MATCH BANNER AMBIENT GLOW
+   ========================================== */
+
+.dark .nexus-match-banner {
+  animation:
+    nexus-card-enter 800ms
+    var(--nexus-motion-ease) 150ms both,
+    nexus-match-glow 6s ease-in-out 1s infinite;
+}
+
+@keyframes nexus-match-glow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 20px rgba(56, 217, 245, 0.025),
+      0 0 12px rgba(56, 217, 245, 0.035);
+  }
+
+  50% {
+    box-shadow:
+      inset 0 0 30px rgba(56, 217, 245, 0.07),
+      0 0 22px rgba(56, 217, 245, 0.09);
+  }
+}
+
+.nexus-team-crest {
+  transition: transform 350ms ease;
+}
+
+.nexus-team:hover .nexus-team-crest {
+  transform: scale(1.1);
+}
+
+
+/* ==========================================
+   9. PIPELINE INTERACTIONS
+   ========================================== */
+
+.nexus-agent-node {
+  transition:
+    transform 300ms var(--nexus-motion-ease),
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.dark .nexus-agent-node:hover {
+  transform: translateY(-4px);
+
+  border-color:
+    rgba(56, 217, 245, 0.55);
+
+  box-shadow:
+    0 0 18px rgba(56, 217, 245, 0.12);
+}
+
+.nexus-agent-icon {
+  transition: transform 300ms ease;
+}
+
+.nexus-agent-node:hover .nexus-agent-icon {
+  transform: scale(1.12);
+}
+
+.nexus-pipeline-arrow {
+  transition: color 250ms ease;
+}
+
+.nexus-pipeline-card:hover .nexus-pipeline-arrow {
+  color: #A5E7FF;
+}
+
+
+/* ==========================================
+   10. SIDEBAR MICRO INTERACTIONS
+   ========================================== */
+
+.stadium-nav-link {
+  transition:
+    background 300ms ease,
+    border-color 300ms ease,
+    color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.stadium-nav-link svg {
+  transition:
+    transform 300ms var(--nexus-motion-ease);
+}
+
+.stadium-nav-link:hover svg {
+  transform: scale(1.12);
+}
+
+.dark .stadium-nav-link[aria-current="page"] {
+  box-shadow:
+    inset 0 0 14px rgba(56, 217, 245, 0.09),
+    0 0 15px rgba(56, 217, 245, 0.065);
+}
+
+.nexus-brand > svg {
+  transition:
+    filter 350ms ease,
+    transform 350ms ease;
+}
+
+.nexus-brand:hover > svg {
+  transform: translateY(-2px);
+
+  filter:
+    drop-shadow(
+      0 0 8px rgba(0, 191, 243, 0.3)
+    );
+}
+
+
+/* ==========================================
+   11. SIDEBAR SCROLLBAR CLEANUP
+   ========================================== */
+
+.nexus-sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.nexus-sidebar-nav:hover {
+  scrollbar-color: #17445E transparent;
+}
+
+.nexus-sidebar-nav::-webkit-scrollbar {
+  width: 3px;
+}
+
+.nexus-sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nexus-sidebar-nav::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 10px;
+}
+
+.nexus-sidebar-nav:hover::-webkit-scrollbar-thumb {
+  background: #17445E;
+}
+
+
+/* ==========================================
+   12. NOTIFICATION GLOW
+   ========================================== */
+
+.nexus-notification-dot {
+  animation:
+    nexus-notification-pulse 2.8s ease-out infinite;
+}
+
+@keyframes nexus-notification-pulse {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(56, 217, 245, 0.35);
+  }
+
+  70% {
+    box-shadow:
+      0 0 0 7px rgba(56, 217, 245, 0);
+  }
+
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(56, 217, 245, 0);
+  }
+}
+
+
+/* ==========================================
+   13. ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nexus-workspace::before,
+  .nexus-dashboard-hero::after,
+  .nexus-hero-image,
+  .nexus-hero-heading > span,
+  .nexus-hero-subtitle,
+  .nexus-hero-actions,
+  .nexus-match-banner,
+  .nexus-overview-card,
+  .nexus-pipeline-card,
+  .nexus-notification-dot {
+    animation: none !important;
+
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+}

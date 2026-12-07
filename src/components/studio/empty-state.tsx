@@ -9,8 +9,8 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, message, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--panel)] px-6 py-12 text-center">
-      <div className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--elevated)] text-[var(--text-3)]">
+    <div className="nxf-empty">
+      <div className="nxf-empty-icon">
         {icon ?? <Inbox className="h-4 w-4" />}
       </div>
       <p className="max-w-sm text-[13px] text-[var(--text-2)]">{message}</p>

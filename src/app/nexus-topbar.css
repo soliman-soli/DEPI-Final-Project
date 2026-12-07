@@ -1,0 +1,522 @@
+/* ======================================================
+   NEXUS STUDIO — ROUNDED NAVBAR FIX
+   ====================================================== */
+
+:root {
+  --topbar-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 01. MAIN NAVBAR */
+
+.stadium-workspace.nexus-workspace .nexus-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 24px;
+
+  min-height: 72px;
+  height: auto;
+
+  margin: 0 8px 12px;
+  padding: 12px 16px;
+
+  border: 1px solid var(--border);
+  border-radius: 20px;
+
+  background: var(--panel);
+
+  overflow: visible;
+}
+
+.dark .stadium-workspace.nexus-workspace .nexus-topbar {
+  border: 1px solid transparent;
+  border-radius: 20px;
+
+  background:
+    linear-gradient(
+      115deg,
+      #081B2C,
+      #04101D 65%,
+      #062429
+    ) padding-box,
+    linear-gradient(
+      120deg,
+      rgba(23, 100, 192, 0.45),
+      rgba(56, 217, 245, 0.12),
+      rgba(0, 139, 121, 0.35)
+    ) border-box;
+
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.20);
+}
+
+.dark .nexus-topbar::before {
+  display: none;
+}
+
+/* 02. PAGE LOCATION */
+
+.nexus-topbar .nexus-page-location {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  gap: 12px;
+
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.nexus-topbar .nexus-page-icon {
+  display: grid;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: var(--panel);
+  color: var(--accent);
+
+  transition:
+    transform 300ms var(--topbar-ease),
+    border-color 300ms ease;
+}
+
+.dark .nexus-topbar .nexus-page-icon {
+  background: linear-gradient(
+    145deg,
+    #102D49,
+    #071C2C,
+    #082D32
+  );
+
+  border-color: rgba(56, 217, 245, 0.20);
+  color: #A5E7FF;
+}
+
+.nexus-page-location:hover .nexus-page-icon {
+  transform: translateY(-2px);
+}
+
+/* 03. PAGE TITLE */
+
+.nexus-topbar .nexus-page-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+
+  gap: 4px;
+
+  min-width: 0;
+}
+
+.nexus-topbar .nexus-page-eyebrow {
+  display: block;
+
+  font-size: 9px;
+  font-weight: 600;
+
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  color: var(--text-3);
+
+  line-height: 1.2;
+}
+
+.nexus-topbar .nexus-page-name {
+  display: block;
+
+  font-size: 17px;
+  font-weight: 650;
+
+  line-height: 1.2;
+
+  color: var(--text);
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  animation:
+    nexus-page-title-enter
+    350ms var(--topbar-ease) both;
+}
+
+@keyframes nexus-page-title-enter {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* 04. SEARCH REGION */
+
+.nexus-topbar .nexus-topbar-search-region {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 1 1 0;
+
+  min-width: 0;
+}
+
+.nexus-topbar .nexus-search {
+  align-items: center;
+
+  width: 100%;
+  max-width: 460px;
+
+  min-height: 46px;
+
+  padding: 10px 16px;
+
+  gap: 12px;
+
+  border: 1px solid var(--border);
+  border-radius: 999px;
+
+  background: var(--panel);
+  color: var(--text-2);
+
+  transition:
+    border-color 350ms ease,
+    box-shadow 350ms ease,
+    transform 350ms var(--topbar-ease);
+}
+
+.dark .nexus-topbar .nexus-search {
+  background: linear-gradient(
+    110deg,
+    #061523,
+    #091E30 70%,
+    #08272E
+  );
+
+  border-color: rgba(56, 217, 245, 0.18);
+
+  color: #91A9BD;
+}
+
+.dark .nexus-topbar .nexus-search:hover,
+.dark .nexus-topbar .nexus-search:focus-visible {
+  border-color: rgba(56, 217, 245, 0.65);
+
+  color: #F1F6FC;
+
+  box-shadow:
+    0 0 20px rgba(0, 191, 243, 0.10),
+    0 0 12px rgba(55, 230, 176, 0.05);
+}
+
+.nexus-topbar .nexus-search:active {
+  transform: scale(0.985);
+}
+
+/* 05. SEARCH ICON */
+
+.nexus-topbar .nexus-search > svg {
+  width: 19px;
+  height: 19px;
+
+  flex-shrink: 0;
+
+  color: var(--accent);
+
+  transition:
+    transform 300ms var(--topbar-ease);
+}
+
+.nexus-topbar .nexus-search:hover > svg {
+  transform: scale(1.12);
+}
+
+/* 06. KEYBOARD SHORTCUT */
+
+.nexus-topbar .nexus-search-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  padding: 4px 8px;
+
+  min-width: 46px;
+
+  border-radius: 7px;
+  border: 1px solid var(--border);
+
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.dark .nexus-topbar .nexus-search-shortcut {
+  background: rgba(23, 100, 192, 0.12);
+  color: #A5E7FF;
+
+  border-color: rgba(56, 217, 245, 0.15);
+}
+
+/* 07. RIGHT ACTIONS */
+
+.nexus-topbar .nexus-topbar-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 10px;
+
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* 08. TOOLS GROUP */
+
+.nexus-topbar .nexus-topbar-tools {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 4px;
+  padding: 4px 6px;
+
+  flex-shrink: 0;
+
+  border: 1px solid var(--border);
+  border-radius: 999px;
+
+  background: var(--panel);
+}
+
+.dark .nexus-topbar .nexus-topbar-tools {
+  background: linear-gradient(
+    110deg,
+    #061523,
+    #08232D
+  );
+
+  border-color: rgba(56, 217, 245, 0.15);
+}
+
+.nexus-topbar .nexus-topbar-tools button,
+.nexus-topbar .nexus-topbar-tools .nexus-notification {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  min-width: 36px;
+  height: 36px;
+
+  border-radius: 999px;
+
+  transition:
+    background 300ms ease,
+    color 300ms ease,
+    transform 300ms var(--topbar-ease);
+}
+
+.dark .nexus-topbar .nexus-topbar-tools button:hover,
+.dark .nexus-topbar .nexus-notification:hover {
+  background: rgba(0, 191, 243, 0.10);
+  color: #A5E7FF;
+
+  transform: translateY(-1px);
+}
+
+/* 09. NOTIFICATION */
+
+.nexus-topbar .nexus-notification {
+  position: relative;
+}
+
+.dark .nexus-topbar .nexus-notification-dot {
+  background: #37E6B0;
+}
+
+/* 10. ACCOUNT BUTTON */
+
+.nexus-topbar .nexus-topbar-account {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  flex-shrink: 0;
+
+  white-space: nowrap;
+}
+
+.nexus-topbar .nexus-topbar-account > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  flex-shrink: 0;
+
+  min-height: 44px;
+
+  padding-inline: 14px;
+
+  border-radius: 12px;
+
+  transition:
+    border-color 300ms ease,
+    box-shadow 300ms ease,
+    transform 300ms var(--topbar-ease);
+}
+
+.dark .nexus-topbar .nexus-topbar-account > button {
+  background: linear-gradient(
+    115deg,
+    #102D49,
+    #0B263C,
+    #093630
+  );
+
+  border: 1px solid rgba(56, 217, 245, 0.20);
+
+  color: #F1F6FC;
+}
+
+.dark .nexus-topbar .nexus-topbar-account > button:hover {
+  border-color: #37E6B0;
+
+  box-shadow: 0 0 18px rgba(55, 230, 176, 0.08);
+
+  transform: translateY(-1px);
+}
+
+/* 11. TABLET */
+
+@media (max-width: 1200px) {
+  .stadium-workspace.nexus-workspace .nexus-topbar {
+    gap: 14px;
+    padding: 10px 12px;
+  }
+
+  .nexus-topbar .nexus-page-name {
+    font-size: 15px;
+  }
+
+  .nexus-topbar .nexus-page-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .nexus-topbar .nexus-search {
+    max-width: 320px;
+  }
+}
+
+/* 12. MOBILE */
+
+@media (max-width: 768px) {
+  .stadium-workspace.nexus-workspace .nexus-topbar {
+    gap: 8px;
+
+    min-height: 60px;
+    padding: 8px;
+
+    margin-inline: 0;
+    margin-bottom: 8px;
+
+    border-radius: 14px;
+  }
+
+  .dark .stadium-workspace.nexus-workspace .nexus-topbar {
+    border-radius: 14px;
+  }
+
+  .nexus-topbar .nexus-page-icon,
+  .nexus-topbar .nexus-page-eyebrow {
+    display: none;
+  }
+
+  .nexus-topbar .nexus-topbar-actions {
+    gap: 5px;
+  }
+
+  .nexus-topbar .nexus-topbar-tools {
+    gap: 0;
+    padding: 2px;
+  }
+
+  .nexus-topbar .nexus-topbar-tools button,
+  .nexus-topbar .nexus-topbar-tools .nexus-notification {
+    min-width: 32px;
+    height: 32px;
+  }
+
+  .nexus-topbar .nexus-search-shortcut {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .nexus-topbar .nexus-topbar-search-region {
+    flex: 0 0 auto;
+  }
+
+  .nexus-topbar .nexus-page-name {
+    max-width: 85px;
+    font-size: 12px;
+  }
+
+  .nexus-topbar .nexus-topbar-account > button {
+    min-height: 36px;
+    padding-inline: 8px;
+  }
+}
+
+/* 13. ACCESSIBILITY */
+
+.nexus-topbar button:focus-visible,
+.nexus-topbar a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-topbar,
+  .nexus-topbar *,
+  .nexus-topbar *::before,
+  .nexus-topbar *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .nexus-topbar *:hover {
+    transform: none;
+  }
+}

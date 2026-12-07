@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageSquare, Send, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -14,7 +14,8 @@ import { Input } from "@/components/ui/input";
 import type { AuditLogRecord, HydratedPackage } from "@/lib/supabase/types";
 
 export function AssistantButton() {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
+  const busy = useRef(false);
   const prefersReduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -24,7 +25,8 @@ export function AssistantButton() {
 
   const runQuery = async (queryText: string) => {
     const trimmed = queryText.trim();
-    if (!trimmed) return;
+    if (!trimmed || busy.current) return;
+    busy.current = true;
     setLastQuery(trimmed);
     setLoading(true);
     try {
@@ -39,6 +41,7 @@ export function AssistantButton() {
           fetch("/api/audit", { cache: "no-store" }),
           fetch("/api/approvals", { cache: "no-store" }),
         ]);
+        if (!auditRes.ok || !appRes.ok) throw new Error("Unable to load records");
         const auditJson = (await auditRes.json()) as { items?: AuditLogRecord[] };
         const appJson = (await appRes.json()) as { items?: HydratedPackage[] };
         logs = auditJson.items ?? [];
@@ -66,7 +69,7 @@ export function AssistantButton() {
         );
         if (flagged) {
           setAnswer(
-            `${flagged.match.external_id} (${flagged.pkg.status}): ${flagged.compliance?.notes ?? "Missing required sponsor disclaimer."}`,
+            `${flagged.match.external_id} (${flagged.pkg.status}): ${flagged.compliance?.notes ?? "No compliance explanation recorded."}`,
           );
         } else if (blockEvent) {
           setAnswer(`${blockEvent.actor} recorded ${blockEvent.action}.`);
@@ -81,7 +84,9 @@ export function AssistantButton() {
         const unsupported = pkgs.flatMap((p) =>
           p.claims.filter((c) => !c.verified),
         );
-        if (unsupported.length === 0) {
+        if (pkgs.every((p) => p.claims.length === 0)) {
+          setAnswer("No claims recorded yet.");
+        } else if (unsupported.length === 0) {
           setAnswer(
             `All ${pkgs.reduce((acc, p) => acc + p.claims.length, 0)} claims across ${pkgs.length} packages map to verified payload source paths.`,
           );
@@ -117,6 +122,7 @@ export function AssistantButton() {
     } catch {
       setAnswer("Unable to read studio records right now.");
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   };
@@ -124,7 +130,7 @@ export function AssistantButton() {
   const suggestions = [t.assistant.q1, t.assistant.q2, t.assistant.q3];
 
   return (
-    <div className="fixed bottom-5 end-5 z-40 flex flex-col items-end gap-2">
+    <div className="nxf-assistant fixed bottom-5 end-5 z-40 flex flex-col items-end gap-2">
       <AnimatePresence>
         {open ? (
           <motion.div
@@ -132,7 +138,8 @@ export function AssistantButton() {
             animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
             transition={{ duration: 0.14 }}
-            className="w-[min(92vw,360px)] rounded-[8px] border border-[var(--border-strong)] bg-[var(--panel)] p-4"
+            dir={dir}
+            className="nxf-assistant-panel"
           >
             <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div>
@@ -141,6 +148,7 @@ export function AssistantButton() {
                 </div>
                 <div className="text-[12px] text-[var(--text-3)]">
                   {t.assistant.subtitle}
+                  <div className="nxf-assistant-label">Record lookup · Rule-based</div>
                 </div>
               </div>
               <Button
@@ -158,6 +166,7 @@ export function AssistantButton() {
                 <button
                   key={q}
                   type="button"
+                  disabled={loading}
                   onClick={() => void runQuery(q)}
                   className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--elevated)] px-3 py-2 text-start text-[12px] font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--text)] cursor-pointer"
                 >
@@ -167,7 +176,7 @@ export function AssistantButton() {
             </div>
 
             {lastQuery ? (
-              <div className="mt-3 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-[12px] leading-relaxed text-[var(--text)]">
+              <div role="status" className="nxf-assistant-answer mt-3 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-[12px] leading-relaxed text-[var(--text)]">
                 <div className="mb-1 font-medium text-[var(--accent)]">
                   {lastQuery}
                 </div>
@@ -209,7 +218,8 @@ export function AssistantButton() {
         onClick={() => setOpen((prev) => !prev)}
         aria-label={t.assistant.title}
         title={t.assistant.title}
-        className="h-9 w-9 rounded-[8px]"
+        aria-expanded={open}
+        className="nxf-assistant-launch"
       >
         <MessageSquare className="h-4 w-4 text-[var(--accent)]" />
       </Button>

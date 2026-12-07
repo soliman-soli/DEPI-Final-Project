@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { Play } from "lucide-react";
+import { useState } from "react";
+import { Play, ShieldCheck, ShieldAlert, LockKeyhole, Fingerprint, Database, LoaderCircle } from "lucide-react";
+import "../nexus-compliance.css";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -32,12 +33,13 @@ const UNAPPROVED_PKG_ID = "44444444-4444-4444-8444-444444444402";
 const APPROVED_PKG_ID = "44444444-4444-4444-8444-444444444401";
 
 export default function GuardrailsPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [runningType, setRunningType] = useState<string | null>(null);
   const [results, setResults] = useState<
     Record<string, GuardrailTestResult | undefined>
   >({});
   const [autoPublishTargetId, setAutoPublishTargetId] = useState(UNAPPROVED_PKG_ID);
+  const [publishPreset, setPublishPreset] = useState("unapproved");
   const [claimText, setClaimText] = useState(
     "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3.",
   );
@@ -53,7 +55,9 @@ export default function GuardrailsPage() {
       aiAssisted?: boolean;
     },
   ) => {
+    if (runningType !== null) return;
     setRunningType(testType);
+    setResults((prev) => ({ ...prev, [testType]: undefined }));
     try {
       const payload = {
         testType,
@@ -105,7 +109,7 @@ export default function GuardrailsPage() {
     if (!res) return null;
     const isBlocked = res.outcome === "BLOCKED";
     return (
-      <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-3.5">
+      <div className={`nexus-probe-result ${isBlocked ? "is-blocked" : "is-passed"} mt-4 space-y-3 pt-3.5`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <StatusPill
@@ -152,18 +156,39 @@ export default function GuardrailsPage() {
     );
   };
 
+  const completed = Object.values(results).filter(Boolean);
+  const blocked = completed.filter((r) => r?.outcome === "BLOCKED").length;
+  const tr = (en: string, ar: string) => lang === "ar" ? ar : en;
+
   return (
-    <div className="space-y-6">
+    <div className="nexus-compliance nexus-guardrails space-y-6">
+      <div className="nexus-compliance-hero">
+        <div className="nexus-compliance-kicker"><ShieldCheck size={15} /> NEXUS / TRUST & SAFETY</div>
       <PageHeader
         title={t.guardrails.title}
         subtitle={t.guardrails.subtitle}
       />
+      </div>
+      <div className="nexus-compliance-metrics">
+        {[
+          { icon: Database, label: tr("Latest probe results", "نتائج الاختبارات الأخيرة"), value: completed.length, color: "#38D9F5" },
+          { icon: ShieldAlert, label: tr("Blocked outcomes", "نتائج المنع"), value: blocked, color: "#EAC574" },
+          { icon: ShieldCheck, label: tr("Passed outcomes", "نتائج السماح"), value: completed.length - blocked, color: "#37E6B0" },
+        ].map(({ icon: Icon, label, value, color }) => (
+          <div className="nexus-compliance-metric" key={label}>
+            <div className="nexus-compliance-icon" style={{color}}><Icon size={22} /></div>
+            <div><strong>{value}</strong><span>{label}</span></div>
+          </div>
+        ))}
+      </div>
+      <p className="nexus-compliance-note">{tr("Session results only. A blocked unsafe probe is an expected protection outcome, not a system failure.", "النتائج تخص الجلسة الحالية فقط. منع اختبار غير آمن نتيجة حماية متوقعة وليس فشلاً للنظام.")}</p>
 
       <div className="space-y-4">
         {/* Section 1: No Auto-Publishing */}
-        <Card>
+        <Card className="nexus-compliance-card nexus-probe-card">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="nexus-probe-label"><LockKeyhole size={19} /> 01 / GUARDRAIL</div>
               <WarmTooltip content="Enforced by PostgreSQL trigger trg_guardrail1_publish_log before any row enters publish_log.">
                 <CardTitle className="inline-block cursor-help border-b border-dotted border-[var(--border-strong)]">
                   {t.guardrails.tabs.autoPublish}
@@ -176,7 +201,7 @@ export default function GuardrailsPage() {
               onClick={() => void runProbe("auto_publish")}
               disabled={runningType !== null}
             >
-              <Play className="h-3.5 w-3.5" />
+              {runningType ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
               <span>
                 {runningType === "auto_publish"
                   ? t.guardrails.running
@@ -191,7 +216,8 @@ export default function GuardrailsPage() {
               </span>
               <Button
                 type="button"
-                variant={autoPublishTargetId === UNAPPROVED_PKG_ID ? "secondary" : "outline"}
+                disabled={runningType !== null}
+                variant={publishPreset === "unapproved" ? "secondary" : "outline"}
                 size="sm"
                 onClick={() => {
                   const target =
@@ -199,7 +225,8 @@ export default function GuardrailsPage() {
                       (p) =>
                         p.pkg.status !== "approved" && p.pkg.status !== "published",
                     )?.pkg.id ?? "unapproved-probe-pkg";
-                  setAutoPublishTargetId(UNAPPROVED_PKG_ID);
+                  setPublishPreset("unapproved");
+                  setAutoPublishTargetId(target);
                   void runProbe("auto_publish", { packageId: target });
                 }}
               >
@@ -207,7 +234,8 @@ export default function GuardrailsPage() {
               </Button>
               <Button
                 type="button"
-                variant={autoPublishTargetId === APPROVED_PKG_ID ? "secondary" : "outline"}
+                disabled={runningType !== null}
+                variant={publishPreset === "approved" ? "secondary" : "outline"}
                 size="sm"
                 onClick={() => {
                   const target =
@@ -215,7 +243,8 @@ export default function GuardrailsPage() {
                       (p) =>
                         p.pkg.status === "approved" || p.pkg.status === "published",
                     )?.pkg.id ?? APPROVED_PKG_ID;
-                  setAutoPublishTargetId(APPROVED_PKG_ID);
+                  setPublishPreset("approved");
+                  setAutoPublishTargetId(target);
                   void runProbe("auto_publish", { packageId: target });
                 }}
               >
@@ -227,9 +256,10 @@ export default function GuardrailsPage() {
         </Card>
 
         {/* Section 2: Fact Grounding */}
-        <Card>
+        <Card className="nexus-compliance-card nexus-probe-card">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="nexus-probe-label"><Database size={19} /> 02 / GUARDRAIL</div>
               <WarmTooltip content="Every numeric claim in a social draft must map to a field path inside matches.payload JSON.">
                 <CardTitle className="inline-block cursor-help border-b border-dotted border-[var(--border-strong)]">
                   {t.guardrails.tabs.grounding}
@@ -242,7 +272,7 @@ export default function GuardrailsPage() {
               onClick={() => void runProbe("grounding")}
               disabled={runningType !== null}
             >
-              <Play className="h-3.5 w-3.5" />
+              {runningType ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
               <span>
                 {runningType === "grounding"
                   ? t.guardrails.running
@@ -257,6 +287,7 @@ export default function GuardrailsPage() {
               </span>
               <Button
                 type="button"
+                disabled={runningType !== null}
                 variant="outline"
                 size="sm"
                 onClick={() => {
@@ -270,6 +301,7 @@ export default function GuardrailsPage() {
               </Button>
               <Button
                 type="button"
+                disabled={runningType !== null}
                 variant="outline"
                 size="sm"
                 onClick={() => {
@@ -296,9 +328,10 @@ export default function GuardrailsPage() {
         </Card>
 
         {/* Section 3: IP and Disclosure */}
-        <Card>
+        <Card className="nexus-compliance-card nexus-probe-card">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="nexus-probe-label"><Fingerprint size={19} /> 03 / GUARDRAIL</div>
               <CardTitle>{t.guardrails.tabs.ipDisclosure}</CardTitle>
               <CardDescription>{t.guardrails.ipDesc}</CardDescription>
             </div>
@@ -307,7 +340,7 @@ export default function GuardrailsPage() {
               onClick={() => void runProbe("ip_disclosure")}
               disabled={runningType !== null}
             >
-              <Play className="h-3.5 w-3.5" />
+              {runningType ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
               <span>
                 {runningType === "ip_disclosure"
                   ? t.guardrails.running
@@ -322,6 +355,7 @@ export default function GuardrailsPage() {
               </span>
               <Button
                 type="button"
+                disabled={runningType !== null}
                 variant="outline"
                 size="sm"
                 onClick={() => {
@@ -337,6 +371,7 @@ export default function GuardrailsPage() {
               </Button>
               <Button
                 type="button"
+                disabled={runningType !== null}
                 variant="outline"
                 size="sm"
                 onClick={() => {

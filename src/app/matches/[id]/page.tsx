@@ -1,58 +1,137 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, Swords } from "lucide-react";
+
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Swords,
+  Database,
+  ChevronDown,
+  Layers,
+  ShieldCheck,
+  ImageIcon,
+  RefreshCw,
+} from "lucide-react";
+
 import { toast } from "sonner";
+
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
-import { getClientMatchDetail } from "@/lib/data/demo-persistence";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+
+import {
+  getClientMatchDetail,
+} from "@/lib/data/demo-persistence";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { Scoreboard } from "@/components/studio/scoreboard";
 import { JsonViewer } from "@/components/studio/json-viewer";
-import { Timeline, type TimelineStep } from "@/components/studio/timeline";
 import { EmptyState } from "@/components/studio/empty-state";
 import { ErrorState } from "@/components/studio/error-state";
-import { PageHeader } from "@/components/studio/page-header";
-import type { HydratedPackage, MatchRecord } from "@/lib/supabase/types";
+
+import {
+  TacticalSnapshot,
+} from "@/components/studio/tactical-network/tactical-snapshot";
+
+import type {
+  HydratedPackage,
+  MatchRecord,
+} from "@/lib/supabase/types";
+
 
 export default function MatchDetailPage() {
+
   const params = useParams<{ id: string }>();
-  const { t } = useI18n();
-  const [match, setMatch] = useState<MatchRecord | null>(null);
-  const [hydratedPkg, setHydratedPkg] = useState<HydratedPackage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const { t, lang } = useI18n();
+
+  const arabic = lang === "ar";
+
+  const tr = (en: string, ar: string) =>
+    arabic ? ar : en;
+
+  const [match, setMatch] =
+    useState<MatchRecord | null>(null);
+
+  const [hydratedPkg, setHydratedPkg] =
+    useState<HydratedPackage | null>(null);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [errorMsg, setErrorMsg] =
+    useState<string | null>(null);
+
+
+  /* LOAD MATCH DETAILS */
 
   const loadDetail = useCallback(async () => {
+
     setErrorMsg(null);
+
     try {
+
       if (!isSupabaseBrowserConfigured()) {
-        const local = getClientMatchDetail(params.id);
+
+        const local =
+          getClientMatchDetail(params.id);
+
         if (local.match) {
+
           setMatch(local.match);
-          setHydratedPkg(local.hydratedPackage);
-          setLoading(false);
+
+          setHydratedPkg(
+            local.hydratedPackage
+          );
+
           return;
         }
       }
-      const res = await fetch(`/api/matches/${params.id}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("Match not found");
+
+      const res = await fetch(
+        `/api/matches/${encodeURIComponent(params.id)}`,
+        { cache: "no-store" }
+      );
+
+      if (!res.ok) {
+        throw new Error("Match not found");
+      }
+
       const json = await res.json();
+
       setMatch(json.match);
-      setHydratedPkg(json.hydratedPackage);
+
+      setHydratedPkg(
+        json.hydratedPackage ?? null
+      );
+
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to load match";
+
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to load match";
+
       setErrorMsg(msg);
+
       toast.error(msg);
+
     } finally {
+
       setLoading(false);
+
     }
+
   }, [params.id]);
+
 
   useEffect(() => {
     void loadDetail();
@@ -60,121 +139,335 @@ export default function MatchDetailPage() {
 
   useRealtimeFeed(loadDetail);
 
+
+  /* LOADING */
+
   if (loading) {
+
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-80 w-full" />
+      <div className="space-y-5">
+
+        <Skeleton className="h-24 w-full rounded-2xl" />
+
+        <Skeleton className="h-80 w-full rounded-2xl" />
+
+        <Skeleton className="h-96 w-full rounded-2xl" />
+
       </div>
     );
+
   }
+
+
+  /* ERROR */
 
   if (errorMsg) {
-    return <ErrorState message={errorMsg} onRetry={loadDetail} />;
+
+    return (
+      <ErrorState
+        message={errorMsg}
+        onRetry={loadDetail}
+      />
+    );
+
   }
 
+
+  /* EMPTY */
+
   if (!match) {
+
     return (
       <EmptyState
-        icon={<Swords className="h-4 w-4" />}
+        icon={<Swords size={18} />}
         message={t.common.empty}
         action={
-          <Button asChild variant="secondary" size="sm">
-            <Link href="/matches">{t.common.back}</Link>
-          </Button>
+          <Link
+            href="/matches"
+            className="stadium-primary-button"
+          >
+            {t.common.back}
+          </Link>
         }
       />
     );
+
   }
 
-  const pkgStatus = hydratedPkg?.pkg.status ?? "drafting";
-  const isApprovedOrPublished =
-    pkgStatus === "approved" || pkgStatus === "published";
 
-  const steps: TimelineStep[] = [
-    { id: "researcher", label: t.matches.stages.researcher, meta: "Completed", status: "done" },
-    { id: "writer", label: t.matches.stages.writer, meta: "EN + ar-eg", status: "done" },
-    { id: "compliance", label: t.matches.stages.compliance, meta: "Playbook RAG", status: "done" },
+  const payload = match.payload;
+
+  const verifiedClaims =
+    hydratedPkg?.claims.filter(
+      (claim) => claim.verified
+    ).length ?? 0;
+
+
+  const metrics = [
     {
-      id: "validator",
-      label: t.matches.stages.validator,
-      meta: `Round ${hydratedPkg?.pkg.rewrite_rounds ?? 0}/2`,
-      status: "done",
+      label: tr(
+        "Content Variants",
+        "نسخ المحتوى"
+      ),
+      value: hydratedPkg?.variants.length ?? "—",
+      icon: Layers,
+      color: "#38D9F5",
     },
-    { id: "designer", label: t.matches.stages.designer, meta: "Brief + IP", status: "done" },
+
     {
-      id: "awaiting",
-      label: t.matches.stages.awaiting,
-      meta: pkgStatus.replace("_", " "),
-      status: isApprovedOrPublished ? "done" : "current",
+      label: tr(
+        "Verified Claims",
+        "الحقائق الموثقة"
+      ),
+      value: hydratedPkg
+        ? `${verifiedClaims}/${hydratedPkg.claims.length}`
+        : "—",
+      icon: ShieldCheck,
+      color: "#37E6B0",
+    },
+
+    {
+      label: tr(
+        "Design Briefs",
+        "مواصفات التصميم"
+      ),
+      value: hydratedPkg?.briefs.length ?? "—",
+      icon: ImageIcon,
+      color: "#A5E7FF",
+    },
+
+    {
+      label: tr(
+        "Rewrite Rounds",
+        "جولات التعديل"
+      ),
+      value: hydratedPkg?.pkg.rewrite_rounds ?? "—",
+      icon: RefreshCw,
+      color: "#EAC574",
     },
   ];
 
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={`${match.payload.teams.home.name} vs ${match.payload.teams.away.name}`}
-        subtitle={`${match.external_id} · ${match.payload.league} · ${match.payload.sponsor}`}
-        backHref="/matches"
-        backLabel={t.common.back}
-        actions={
-          hydratedPkg ? (
-            <Button asChild size="sm">
-              <Link href={`/packages/${hydratedPkg.pkg.id}`}>
-                <span>{t.matches.openPackage}</span>
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </Link>
-            </Button>
-          ) : null
-        }
+    <div className="nexus-match-center">
+
+      {/* BACK NAVIGATION */}
+
+      <Link
+        href="/matches"
+        className="nexus-match-back"
+      >
+        <ArrowLeft
+          size={16}
+          className="rtl:rotate-180"
+        />
+
+        {tr(
+          "Back to matches",
+          "العودة للمباريات"
+        )}
+      </Link>
+
+
+      {/* PAGE HEADER */}
+
+      <section className="nexus-match-page-header">
+
+        <div>
+
+          <div className="nexus-match-eyebrow">
+            <Swords size={14} />
+
+            NEXUS / MATCH DETAILS
+          </div>
+
+          <h1>
+            {payload.teams.home.name}
+            {" vs "}
+            {payload.teams.away.name}
+          </h1>
+
+          <p>
+
+            {payload.league}
+            {" · "}
+            {payload.format}
+            {" · "}
+            {match.external_id}
+
+          </p>
+
+        </div>
+
+        {hydratedPkg && (
+
+          <Link
+            href={`/packages/${encodeURIComponent(hydratedPkg.pkg.id)}`}
+            className="stadium-primary-button"
+          >
+
+            {t.matches.openPackage}
+
+            <ArrowUpRight size={17} />
+
+          </Link>
+
+        )}
+
+      </section>
+
+
+      {/* MATCH SCOREBOARD */}
+
+      <Scoreboard
+        match={match}
+        pkg={hydratedPkg?.pkg ?? null}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <Scoreboard match={match} pkg={hydratedPkg?.pkg ?? null} />
-          <JsonViewer data={match.payload} title={t.matches.payloadTitle} />
-        </div>
 
-        <div className="space-y-6 lg:col-span-5">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t.matches.timelineTitle}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Timeline steps={steps} />
-            </CardContent>
-          </Card>
+      {/* PACKAGE METRICS */}
 
-          {hydratedPkg ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t.matches.generatedPackage}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-[13px]">
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-2)]">Package ID</span>
-                  <span className="font-mono text-[12px] text-[var(--text)]">
-                    {hydratedPkg.pkg.id.slice(0, 13)}...
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-2)]">Bilingual variants</span>
-                  <span className="font-mono tabular-nums text-[var(--text)]">
-                    {hydratedPkg.variants.length}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-2)]">Grounded claims</span>
-                  <span className="font-mono tabular-nums text-[var(--text)]">
-                    {hydratedPkg.claims.filter((c) => c.verified).length}/
-                    {hydratedPkg.claims.length}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          ) : null}
-        </div>
+      <div className="nexus-match-detail-metrics">
+
+        {metrics.map((metric) => {
+
+          const Icon = metric.icon;
+
+          return (
+            <div
+              key={metric.label}
+              className="nexus-match-stat"
+            >
+
+              <div
+                className="nexus-match-stat-icon"
+                style={{
+                  color: metric.color,
+                }}
+              >
+                <Icon size={23} />
+              </div>
+
+              <div>
+
+                <strong>
+                  {metric.value}
+                </strong>
+
+                <span>
+                  {metric.label}
+                </span>
+
+              </div>
+
+            </div>
+          );
+
+        })}
+
       </div>
+
+
+      {/* ACTUAL PACKAGE SNAPSHOT */}
+
+      {hydratedPkg ? (
+
+        <TacticalSnapshot
+          key={hydratedPkg.pkg.id}
+          item={hydratedPkg}
+          arabic={arabic}
+        />
+
+      ) : (
+
+        <section className="nexus-match-empty-state">
+
+          <Layers size={30} />
+
+          <h2>
+            {tr(
+              "No content package yet",
+              "لا توجد حزمة محتوى بعد"
+            )}
+          </h2>
+
+          <p>
+            {tr(
+              "Generated content will appear here when a package is available.",
+              "سيظهر المحتوى هنا عندما تصبح الحزمة متاحة."
+            )}
+          </p>
+
+        </section>
+
+      )}
+
+
+      {/* MATCH SOURCE */}
+
+      <section className="nexus-match-source">
+
+        <div className="nexus-match-stat-icon">
+          <Database size={22} />
+        </div>
+
+        <div>
+
+          <h3>
+            {tr(
+              "Match Data Source",
+              "مصدر بيانات المباراة"
+            )}
+          </h3>
+
+          <p>{payload.verified_source}</p>
+
+        </div>
+
+      </section>
+
+
+      {/* COLLAPSIBLE TECHNICAL DATA */}
+
+      <details className="nexus-advanced-analytics">
+
+        <summary className="nexus-analytics-summary">
+
+          <div>
+
+            <h3>
+              {tr(
+                "Technical Match Data",
+                "البيانات التقنية للمباراة"
+              )}
+            </h3>
+
+            <p>
+              {tr(
+                "Inspect the original match payload.",
+                "عرض البيانات الأصلية للمباراة."
+              )}
+            </p>
+
+          </div>
+
+          <span className="nexus-analytics-chevron">
+            <ChevronDown size={17} />
+          </span>
+
+        </summary>
+
+        <div className="nexus-analytics-body">
+
+          <JsonViewer
+            data={payload}
+            title={t.matches.payloadTitle}
+          />
+
+        </div>
+
+      </details>
+
     </div>
   );
 }
