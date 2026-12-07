@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #F6F4EE;
+  --canvas: #F4F7F6;
   --panel: #FFFFFF;
-  --elevated: #FBF9F4;
-  --hover: #EFECE3;
-  --border: #E2DED2;
-  --border-strong: #CFC9B8;
-  --text: #0E1626;
-  --text-2: #4A566B;
-  --text-3: #636E82;
-  --primary: #14233F;
-  --primary-hover: #1E3258;
+  --elevated: #EDF2F0;
+  --hover: #E5ECE9;
+  --border: #D9E3DF;
+  --border-strong: #BFCFC8;
+  --text: #0A1412;
+  --text-2: #3F524D;
+  --text-3: #576C66;
+  --primary: #047857;
+  --primary-hover: #065F46;
   --primary-text: #FFFFFF;
-  --accent: #9A6212;
+  --accent: #047857;
 
   /* Semantic status tokens (dots + labels only, never full brand surfaces) */
-  --success: #2D8A61;
-  --success-text: #1F6B4A;
-  --warning: #B85224;
-  --warning-text: #99411A;
-  --danger: #C93B37;
-  --danger-text: #A62B27;
+  --success: #059669;
+  --success-text: #047857;
+  --warning: #D97706;
+  --warning-text: #B45309;
+  --danger: #DC2626;
+  --danger-text: #B91C1C;
   --danger-text-on-fill: #FFFFFF;
-  --info: #3D669E;
-  --info-text: #2F5282;
+  --info: #0284C7;
+  --info-text: #0369A1;
 
-  /* Data visualization tokens (neutral slate so amber stays reserved for CTAs) */
-  --chart-1: #334155;
-  --chart-2: #3D669E;
+  /* Data visualization tokens */
+  --chart-1: #059669;
+  --chart-2: #0284C7;
   --bar-fill: #64748B;
 
   /* Compatibility aliases */
@@ -39,35 +39,35 @@
 }
 
 .dark {
-  --canvas: #0A1220;
-  --panel: #0F1A2C;
-  --elevated: #14213A;
-  --hover: #192947;
-  --border: #22324F;
-  --border-strong: #2E4266;
-  --text: #E8EDF5;
-  --text-2: #9AA9C0;
-  --text-3: #7E90AC;
-  --primary: #D9A441;
-  --primary-hover: #E5B55A;
-  --primary-text: #0A1220;
-  --accent: #D9A441;
+  --canvas: #070D17;
+  --panel: #0D1626;
+  --elevated: #122036;
+  --hover: #172742;
+  --border: #1A2840;
+  --border-strong: #273B5C;
+  --text: #ECF2F8;
+  --text-2: #94A8C2;
+  --text-3: #7A90AC;
+  --primary: #10B981;
+  --primary-hover: #34D399;
+  --primary-text: #05110C;
+  --accent: #34D399;
 
   /* Semantic status tokens */
-  --success: #3E9E74;
-  --success-text: #5EC297;
-  --warning: #E06D3B;
-  --warning-text: #F08A5D;
-  --danger: #C9403B;
-  --danger-text: #F07A75;
+  --success: #10B981;
+  --success-text: #34D399;
+  --warning: #F59E0B;
+  --warning-text: #FBBF24;
+  --danger: #EF4444;
+  --danger-text: #F87171;
   --danger-text-on-fill: #FFFFFF;
-  --info: #6A93C9;
-  --info-text: #8CB2E3;
+  --info: #38BDF8;
+  --info-text: #7DD3FC;
 
   /* Data visualization tokens */
-  --chart-1: #9AA9C0;
-  --chart-2: #6A93C9;
-  --bar-fill: #4B6080;
+  --chart-1: #10B981;
+  --chart-2: #38BDF8;
+  --bar-fill: #334A6B;
 
   --bg: var(--canvas);
   --surface: var(--panel);

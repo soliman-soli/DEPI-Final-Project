@@ -84,10 +84,10 @@ function formatRelativeTime(iso: string): string {
 }
 
 const BAR_COLORS = [
-  "bg-[var(--accent)]",
-  "bg-[var(--chart-2)]",
   "bg-[var(--warning)]",
+  "bg-[var(--primary)]",
   "bg-[var(--danger)]",
+  "bg-[var(--chart-2)]",
 ];
 
 export default function DashboardPage() {
@@ -384,7 +384,7 @@ export default function DashboardPage() {
                 <span>Approved</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+                <span className="h-2 w-2 rounded-full bg-[var(--warning)]" />
                 <span>Flagged</span>
               </span>
             </div>
@@ -429,9 +429,9 @@ export default function DashboardPage() {
                 <Line
                   type="monotone"
                   dataKey="flagged"
-                  stroke="var(--accent)"
+                  stroke="var(--warning)"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "var(--accent)" }}
+                  dot={{ r: 3, fill: "var(--warning)" }}
                 />
               </LineChart>
             </ResponsiveContainer>

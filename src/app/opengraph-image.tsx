@@ -19,9 +19,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          backgroundColor: "#0A1220",
-          borderTop: "4px solid #D9A441",
-          color: "#E8EDF5",
+          backgroundColor: "#070D17",
+          borderTop: "4px solid #10B981",
+          color: "#ECF2F8",
           fontFamily: "sans-serif",
         }}
       >
@@ -37,18 +37,18 @@ export default function OpenGraphImage() {
               width: "44px",
               height: "44px",
               borderRadius: "6px",
-              backgroundColor: "#D9A441",
+              backgroundColor: "#10B981",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               fontSize: "18px",
               fontWeight: 700,
-              color: "#0A1220",
+              color: "#05110C",
             }}
           >
             MD
           </div>
-          <span style={{ fontSize: "22px", fontWeight: 600, color: "#9AA9C0" }}>
+          <span style={{ fontSize: "22px", fontWeight: 600, color: "#94A8C2" }}>
             Match-Day Studio Portal
           </span>
         </div>
@@ -65,7 +65,7 @@ export default function OpenGraphImage() {
           >
             Bilingual match-day drafts checked against sponsor rules before publication.
           </div>
-          <div style={{ fontSize: "22px", color: "#9AA9C0", maxWidth: "860px" }}>
+          <div style={{ fontSize: "22px", color: "#94A8C2", maxWidth: "860px" }}>
             Control plane for n8n match intake, EN + Egyptian Arabic social drafts,
             stat grounding, and human sign-off.
           </div>
@@ -76,8 +76,8 @@ export default function OpenGraphImage() {
             display: "flex",
             gap: "20px",
             fontSize: "17px",
-            color: "#D9A441",
-            borderTop: "1px solid #22324F",
+            color: "#34D399",
+            borderTop: "1px solid #1A2840",
             paddingTop: "24px",
           }}
         >

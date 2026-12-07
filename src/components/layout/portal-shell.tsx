@@ -352,7 +352,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                     "relative flex h-9 items-center gap-2.5 rounded-[6px] px-2.5 text-[13px] font-medium transition-colors duration-100",
                     active
-                      ? "bg-[var(--hover)] text-[var(--accent)]"
+                      ? "bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--accent)]"
                       : "text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]",
                   )}
                 >
@@ -404,7 +404,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                   <span
                     className={cn(
                       "h-1.5 w-1.5 shrink-0 rounded-full",
-                      isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]",
+                      isLive ? "bg-[var(--primary)]" : "bg-[var(--warning)]",
                     )}
                   />
                   <span className="truncate">
