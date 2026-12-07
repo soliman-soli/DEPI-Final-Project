@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/studio/page-header";
 
 interface WorkflowSpec {
   id: string;
@@ -90,19 +91,15 @@ export default function ArchitecturePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-            {t.architecture.title}
-          </h1>
-          <p className="mt-1 text-[13px] text-[var(--text-2)]">
-            {t.architecture.subtitle}
-          </p>
-        </div>
-        <Badge variant="outline" className="font-mono">
-          5 workflows
-        </Badge>
-      </div>
+      <PageHeader
+        title={t.architecture.title}
+        subtitle={t.architecture.subtitle}
+        actions={
+          <Badge variant="outline" className="font-mono">
+            5 workflows
+          </Badge>
+        }
+      />
 
       {/* Clean 4-Column Flow Diagram: n8n -> Supabase -> Slack -> Portal */}
       <Card className="p-5">

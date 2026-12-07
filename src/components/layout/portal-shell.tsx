@@ -28,6 +28,7 @@ import {
   Swords,
   UserCheck,
   X,
+  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
@@ -142,20 +143,21 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       title: t.nav.groups.workspace,
       items: [
         { href: "/dashboard", label: t.nav.dashboard, icon: Activity },
-        { href: "/matches", label: t.nav.matches, icon: Swords },
         {
           href: "/approvals",
           label: t.nav.approvals,
           icon: CheckSquare,
           badge: pendingCount > 0 ? pendingCount : undefined,
         },
+        { href: "/run-demo", label: t.nav.runDemo, icon: Zap },
+        { href: "/matches", label: t.nav.matches, icon: Swords },
       ],
     },
     {
       title: t.nav.groups.compliance,
       items: [
-        { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
         { href: "/guardrails", label: t.nav.guardrails, icon: ShieldCheck },
+        { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
       ],
     },
     {
@@ -173,6 +175,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   const getPageTitle = () => {
     if (pathname.startsWith("/dashboard")) return t.nav.dashboard;
+    if (pathname.startsWith("/run-demo")) return t.nav.runDemo;
     if (pathname.startsWith("/matches")) return t.nav.matches;
     if (pathname.startsWith("/packages")) return t.pkg.title;
     if (pathname.startsWith("/approvals")) return t.nav.approvals;
@@ -282,9 +285,14 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             MD
           </div>
           {!collapsed || isDrawer ? (
-            <span className="truncate text-[14px] font-semibold tracking-tight text-[var(--text)]">
-              {t.common.brand}
-            </span>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-[13px] font-semibold tracking-tight text-[var(--text)]">
+                {t.common.brand}
+              </div>
+              <div className="truncate font-mono text-[10px] text-[var(--text-3)]">
+                {t.common.brandSub}
+              </div>
+            </div>
           ) : null}
         </Link>
 
@@ -338,13 +346,14 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => isDrawer && setMobileOpen(false)}
                   title={collapsed && !isDrawer ? item.label : undefined}
                   className={cn(
                     "relative flex h-9 items-center gap-2.5 rounded-[6px] px-2.5 text-[13px] font-medium transition-colors duration-100",
                     active
-                      ? "bg-[var(--hover)] text-[var(--text)]"
-                      : "text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]"
+                      ? "bg-[var(--hover)] text-[var(--accent)]"
+                      : "text-[var(--text-2)] hover:bg-[var(--hover)] hover:text-[var(--text)]",
                   )}
                 >
                   {active ? (
@@ -355,13 +364,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                           ? { duration: 0 }
                           : { duration: 0.16, ease: [0.2, 0, 0, 1] }
                       }
-                      className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--text-2)]"
+                      className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--accent)]"
                     />
                   ) : null}
                   <Icon
                     className={cn(
                       "h-4 w-4 shrink-0",
-                      active ? "text-[var(--text)]" : "text-[var(--text-3)]"
+                      active ? "text-[var(--accent)]" : "text-[var(--text-3)]",
                     )}
                   />
                   {!collapsed || isDrawer ? (
@@ -381,7 +390,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* Sidebar Footer: Mode Status Tooltip + Reset Demo Data (Hold to confirm) */}
+      {/* Sidebar Footer: Mode Status Pill + Reset Demo Data (Hold to confirm) */}
       {!collapsed || isDrawer ? (
         <div className="space-y-2 border-t border-[var(--border)] p-3">
           <WarmTooltip
@@ -389,17 +398,24 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             content={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
             className="w-full"
           >
-            <div className="flex w-full items-center justify-between rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]">
-              <span className="flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]",
-                  )}
-                />
-                <span>{isLive ? t.common.liveSupabase : t.common.demoData}</span>
-              </span>
-              <Info className="h-3.5 w-3.5 text-[var(--text-3)]" />
+            <div className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-[11px] text-[var(--text-2)]">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5 font-medium text-[var(--text)]">
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 shrink-0 rounded-full",
+                      isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]",
+                    )}
+                  />
+                  <span className="truncate">
+                    {isLive ? t.trace.liveBadge : t.trace.demoBadge}
+                  </span>
+                </div>
+                <div className="truncate font-mono text-[10px] text-[var(--text-3)]">
+                  {isLive ? "WF1–WF5 active" : "Browser demo store"}
+                </div>
+              </div>
+              <Info className="h-3.5 w-3.5 shrink-0 text-[var(--text-3)]" />
             </div>
           </WarmTooltip>
 
@@ -425,7 +441,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       <aside
         className={cn(
           "sticky top-0 z-30 hidden h-screen shrink-0 border-e border-[var(--border)] bg-[var(--panel)] transition-[width] duration-150 lg:block",
-          collapsed ? "w-16" : "w-60"
+          collapsed ? "w-16" : "w-[228px]",
         )}
       >
         {renderSidebarLinks(false)}

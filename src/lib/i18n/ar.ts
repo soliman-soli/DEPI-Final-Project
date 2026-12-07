@@ -1,7 +1,7 @@
 export const ar = {
   common: {
     brand: "استوديو يوم المباراة",
-    brandSub: "المحتوى والامتثال للرعاة",
+    brandSub: "لوحة التحكم",
     openDashboard: "فتح لوحة التحكم",
     runDemoMatch: "تشغيل مباراة تجريبية",
     resetDemoData: "إعادة ضبط البيانات",
@@ -38,10 +38,11 @@ export const ar = {
   nav: {
     landing: "الرئيسية",
     pipeline: "خط الإنتاج",
-    dashboard: "نظرة عامة",
+    dashboard: "لوحة المؤشرات",
+    runDemo: "تشغيل مباراة تجريبية",
     matches: "المباريات",
     approvals: "الاعتمادات",
-    playbook: "دليل الرعاة",
+    playbook: "دليل الرعاة RAG",
     guardrails: "ضوابط الأمان",
     reports: "التقارير",
     audit: "سجل التدقيق",
@@ -116,16 +117,23 @@ export const ar = {
     title: "نظرة عامة",
     subtitle: "حجم المعالجة وزمن الاعتماد وفحوصات الامتثال والنشاط الأخير.",
     dateRange: "آخر ٣٠ يوماً",
+    inspectTrace: "فحص التتبع",
     kpis: {
       matchesProcessed: "المباريات المعالجة",
       avgApprovalTime: "متوسط زمن الاعتماد",
       approvalRate: "المعتمد / المرفوض",
       complianceCatches: "تنبيهات الامتثال",
+      rewriteRate: "معدل إعادة الصياغة",
     },
     charts: {
       postsPerWeek: "المنشورات أسبوعياً",
       rejectionsByReason: "أسباب الرفض والتعديل",
     },
+    recentPackages: "أحدث باقات المباريات",
+    recentPackagesSub: "أحدث البيانات المستلمة وحالة اعتماد الباقات ثنائية اللغة",
+    liveFeed: "سجل التنفيذ المباشر",
+    auditFooter: "سجل تدقيق للإضافة فقط",
+    viewAll: "عرض الكل",
     activity: "النشاط",
     onboarding: {
       title: "جرّب البوابة في ٣ خطوات",

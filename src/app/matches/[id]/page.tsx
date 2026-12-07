@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Swords } from "lucide-react";
+import { ArrowRight, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -16,6 +16,8 @@ import { Scoreboard } from "@/components/studio/scoreboard";
 import { JsonViewer } from "@/components/studio/json-viewer";
 import { Timeline, type TimelineStep } from "@/components/studio/timeline";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ErrorState } from "@/components/studio/error-state";
+import { PageHeader } from "@/components/studio/page-header";
 import type { HydratedPackage, MatchRecord } from "@/lib/supabase/types";
 
 export default function MatchDetailPage() {
@@ -24,8 +26,10 @@ export default function MatchDetailPage() {
   const [match, setMatch] = useState<MatchRecord | null>(null);
   const [hydratedPkg, setHydratedPkg] = useState<HydratedPackage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadDetail = useCallback(async () => {
+    setErrorMsg(null);
     try {
       if (!isSupabaseBrowserConfigured()) {
         const local = getClientMatchDetail(params.id);
@@ -42,7 +46,9 @@ export default function MatchDetailPage() {
       setMatch(json.match);
       setHydratedPkg(json.hydratedPackage);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to load match");
+      const msg = err instanceof Error ? err.message : "Failed to load match";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -61,6 +67,10 @@ export default function MatchDetailPage() {
         <Skeleton className="h-80 w-full" />
       </div>
     );
+  }
+
+  if (errorMsg) {
+    return <ErrorState message={errorMsg} onRetry={loadDetail} />;
   }
 
   if (!match) {
@@ -102,23 +112,22 @@ export default function MatchDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <Button asChild variant="ghost" size="sm" className="px-2">
-          <Link href="/matches">
-            <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
-            <span>{t.common.back}</span>
-          </Link>
-        </Button>
-
-        {hydratedPkg ? (
-          <Button asChild size="sm">
-            <Link href={`/packages/${hydratedPkg.pkg.id}`}>
-              <span>{t.matches.openPackage}</span>
-              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </Link>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        title={`${match.payload.teams.home.name} vs ${match.payload.teams.away.name}`}
+        subtitle={`${match.external_id} · ${match.payload.league} · ${match.payload.sponsor}`}
+        backHref="/matches"
+        backLabel={t.common.back}
+        actions={
+          hydratedPkg ? (
+            <Button asChild size="sm">
+              <Link href={`/packages/${hydratedPkg.pkg.id}`}>
+                <span>{t.matches.openPackage}</span>
+                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">

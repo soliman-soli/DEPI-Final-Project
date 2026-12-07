@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -26,8 +26,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusPill } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ErrorState } from "@/components/studio/error-state";
+import { PageHeader } from "@/components/studio/page-header";
 import type { HydratedPackage, Platform } from "@/lib/supabase/types";
 
 const PLATFORM_LIMITS: Record<Platform, number> = {
@@ -41,8 +43,10 @@ export default function PackageDetailPage() {
   const { t } = useI18n();
   const [data, setData] = useState<HydratedPackage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadPkg = useCallback(async () => {
+    setErrorMsg(null);
     try {
       if (!isSupabaseBrowserConfigured()) {
         const local = hydrateClientPackage(getClientDemoStore(), params.id);
@@ -57,7 +61,9 @@ export default function PackageDetailPage() {
       const json = await res.json();
       setData(json.data);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to load package");
+      const msg = err instanceof Error ? err.message : "Failed to load package";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -78,6 +84,10 @@ export default function PackageDetailPage() {
     );
   }
 
+  if (errorMsg) {
+    return <ErrorState message={errorMsg} onRetry={loadPkg} />;
+  }
+
   if (!data) {
     return (
       <EmptyState
@@ -91,32 +101,22 @@ export default function PackageDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Button asChild variant="ghost" size="sm" className="px-2">
-            <Link href={`/matches/${data.match.id}`}>
-              <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
-              <span>{t.common.back}</span>
-            </Link>
-          </Button>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-            {t.pkg.title}: {data.match.payload.teams.home.tag} vs{" "}
-            {data.match.payload.teams.away.tag}
-          </h1>
-          <p className="font-mono text-[12px] text-[var(--text-3)]">
-            {data.match.external_id} · {data.match.payload.sponsor}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <StatusBadge status={data.pkg.status} />
-          <Button asChild size="sm">
-            <Link href={`/approvals?package=${encodeURIComponent(data.pkg.id)}`}>
-              {t.pkg.goToApproval}
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={`${t.pkg.title}: ${data.match.payload.teams.home.tag} vs ${data.match.payload.teams.away.tag}`}
+        subtitle={`${data.match.external_id} · ${data.match.payload.sponsor}`}
+        backHref={`/matches/${data.match.id}`}
+        backLabel={t.common.back}
+        actions={
+          <div className="flex items-center gap-2.5">
+            <StatusPill status={data.pkg.status} />
+            <Button asChild size="sm">
+              <Link href={`/approvals?package=${encodeURIComponent(data.pkg.id)}`}>
+                {t.pkg.goToApproval}
+              </Link>
+            </Button>
+          </div>
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -144,7 +144,7 @@ export default function PackageDetailPage() {
               return (
                 <TabsContent key={pf} value={pf}>
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div className="space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-4">
+                    <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-4">
                       <div className="flex items-center justify-between text-[12px]">
                         <span className="font-medium text-[var(--text-2)]">
                           {t.pkg.englishCol}
@@ -167,7 +167,7 @@ export default function PackageDetailPage() {
                       </p>
                     </div>
 
-                    <div className="space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-4">
+                    <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-4">
                       <div className="flex items-center justify-between text-[12px]">
                         <span className="font-medium text-[var(--text-2)]">
                           {t.pkg.arabicCol}

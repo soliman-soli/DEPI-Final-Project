@@ -137,18 +137,8 @@ html[dir="rtl"] body {
   border-radius: 8px;
 }
 
-@keyframes flat-pulse {
-  0%, 100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
 .animate-shimmer {
   background-color: var(--elevated);
-  animation: flat-pulse 1.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

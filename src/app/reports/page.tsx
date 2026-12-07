@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Download, Eye, FileBarChart2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -24,6 +24,9 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ErrorState } from "@/components/studio/error-state";
+import { PageHeader } from "@/components/studio/page-header";
+import { StatusPill } from "@/components/status-badge";
 import type { WeeklyReportItem } from "@/lib/supabase/types";
 
 interface SponsorSummary {
@@ -34,7 +37,8 @@ interface SponsorSummary {
 }
 
 function buildMinimalPdf(lines: string[]): Blob {
-  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  const esc = (s: string) =>
+    s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   const textOps = lines
     .map((line, i) => `BT /F1 11 Tf 48 ${740 - i * 18} Td (${esc(line)}) Tj ET`)
     .join("\n");
@@ -69,22 +73,30 @@ export default function ReportsPage() {
   const [summary, setSummary] = useState<SponsorSummary[]>([]);
   const [previewItem, setPreviewItem] = useState<WeeklyReportItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const loadReports = useCallback(async () => {
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/reports", { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed to load weekly reports");
+      const json = await res.json();
+      setReports(json.reports ?? []);
+      setSummary(json.sponsorSummary ?? []);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to load weekly reports";
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch("/api/reports", { cache: "no-store" });
-        const json = await res.json();
-        setReports(json.reports ?? []);
-        setSummary(json.sponsorSummary ?? []);
-      } catch {
-        toast.error("Failed to load weekly reports");
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
-  }, []);
+    void loadReports();
+  }, [loadReports]);
 
   const downloadProof = (item: WeeklyReportItem) => {
     const blob = buildMinimalPdf([
@@ -107,16 +119,15 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-          {t.reports.title}
-        </h1>
-        <p className="mt-1 text-[13px] text-[var(--text-2)]">
-          {t.reports.subtitle}
-        </p>
-      </div>
+      <PageHeader title={t.reports.title} subtitle={t.reports.subtitle} />
 
-      {loading ? (
+      {errorMsg ? (
+        <ErrorState
+          message={errorMsg}
+          onRetry={() => void loadReports()}
+          retryLabel={t.common.retry}
+        />
+      ) : loading ? (
         <div className="space-y-4">
           <Skeleton className="h-44 w-full" />
           <Skeleton className="h-44 w-full" />
@@ -124,7 +135,7 @@ export default function ReportsPage() {
       ) : (
         <>
           <Card className="overflow-hidden">
-            <CardHeader>
+            <CardHeader className="border-b border-[var(--border)]">
               <CardTitle>{t.reports.pdfList}</CardTitle>
             </CardHeader>
             {reports.length === 0 ? (
@@ -136,9 +147,10 @@ export default function ReportsPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>File</TableHead>
                     <TableHead>Period</TableHead>
-                    <TableHead className="text-end">Posts</TableHead>
+                    <TableHead>File</TableHead>
+                    <TableHead>Sponsors</TableHead>
+                    <TableHead className="text-end">Deliverables</TableHead>
                     <TableHead className="text-end">Size</TableHead>
                     <TableHead className="text-end">{t.common.actions}</TableHead>
                   </TableRow>
@@ -146,11 +158,14 @@ export default function ReportsPage() {
                 <TableBody>
                   {reports.map((rep) => (
                     <TableRow key={rep.id}>
+                      <TableCell>
+                        <Badge variant="outline">{rep.week_label}</Badge>
+                      </TableCell>
                       <TableCell className="font-mono text-[12px] font-medium">
                         {rep.filename}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{rep.week_label}</Badge>
+                      <TableCell className="text-[12px] text-[var(--text-2)]">
+                        {rep.sponsors_covered.join(", ")}
                       </TableCell>
                       <TableCell className="text-end font-mono tabular-nums">
                         {rep.total_posts}
@@ -185,38 +200,49 @@ export default function ReportsPage() {
             )}
           </Card>
 
-          <Card className="overflow-hidden">
-            <CardHeader>
+          <Card>
+            <CardHeader className="border-b border-[var(--border)]">
               <CardTitle>{t.reports.perSponsor}</CardTitle>
             </CardHeader>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t.playbook.sponsorName}</TableHead>
-                  <TableHead className="text-end">{t.reports.deliveredPosts}</TableHead>
-                  <TableHead className="text-end">{t.reports.complianceRate}</TableHead>
-                  <TableHead>{t.reports.lastProof}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.map((row) => (
-                  <TableRow key={row.sponsor}>
-                    <TableCell className="font-medium">{row.sponsor}</TableCell>
-                    <TableCell className="text-end font-mono tabular-nums">
-                      {row.publishedPosts}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Badge variant="success" dotColor="success">
-                        {row.complianceRate}%
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-[12px] text-[var(--text-3)]">
-                      {row.lastProof}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <CardContent className="space-y-4 pt-4">
+              {summary.length === 0 ? (
+                <p className="text-[13px] text-[var(--text-3)]">
+                  {t.common.empty}
+                </p>
+              ) : (
+                summary.map((row) => (
+                  <div key={row.sponsor} className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[var(--text)]">
+                          {row.sponsor}
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--text-3)]">
+                          {row.lastProof}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[12px] tabular-nums text-[var(--text-2)]">
+                          {row.publishedPosts} {t.reports.deliveredPosts}
+                        </span>
+                        <StatusPill
+                          status={row.complianceRate >= 90 ? "passed" : "changes_requested"}
+                          label={`${row.complianceRate}%`}
+                        />
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--chart-1)]"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, row.complianceRate))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
           </Card>
         </>
       )}
@@ -232,7 +258,7 @@ export default function ReportsPage() {
           </DialogHeader>
           {previewItem ? (
             <div className="mt-4 space-y-3 text-[13px]">
-              <div className="rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[var(--text-2)]">
+              <div className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[var(--text-2)]">
                 {previewItem.summary_markdown}
               </div>
               <div className="flex flex-wrap gap-1.5">

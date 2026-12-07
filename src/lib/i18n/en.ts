@@ -1,7 +1,7 @@
 export const en = {
   common: {
     brand: "Match-Day Studio",
-    brandSub: "Content & Sponsor Compliance",
+    brandSub: "Control Plane",
     openDashboard: "Open dashboard",
     runDemoMatch: "Run demo match",
     resetDemoData: "Reset demo data",
@@ -38,13 +38,14 @@ export const en = {
   nav: {
     landing: "Home",
     pipeline: "Pipeline",
-    dashboard: "Overview",
+    dashboard: "Dashboard",
+    runDemo: "Run Demo Match",
     matches: "Matches",
     approvals: "Approvals",
-    playbook: "Playbook",
+    playbook: "Playbook RAG",
     guardrails: "Guardrails",
     reports: "Reports",
-    audit: "Audit Log",
+    audit: "Audit Ledger",
     architecture: "Architecture",
     groups: {
       workspace: "Workspace",
@@ -117,16 +118,23 @@ export const en = {
     title: "Overview",
     subtitle: "Pipeline throughput, approval latency, compliance checks, and recent activity.",
     dateRange: "Last 30 days",
+    inspectTrace: "Inspect trace",
     kpis: {
       matchesProcessed: "Matches processed",
       avgApprovalTime: "Avg time to approval",
       approvalRate: "Approved / rejected",
       complianceCatches: "Compliance catches",
+      rewriteRate: "Rewrite rate",
     },
     charts: {
       postsPerWeek: "Posts per week",
       rejectionsByReason: "Rejections by reason",
     },
+    recentPackages: "Recent match packages",
+    recentPackagesSub: "Latest ingested payloads and bilingual package sign-off state",
+    liveFeed: "Live execution feed",
+    auditFooter: "Audit ledger append-only",
+    viewAll: "View all",
     activity: "Activity",
     onboarding: {
       title: "Try the portal in 3 steps",

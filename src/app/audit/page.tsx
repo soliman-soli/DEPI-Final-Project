@@ -24,7 +24,21 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ErrorState } from "@/components/studio/error-state";
+import { PageHeader } from "@/components/studio/page-header";
+import { GlideSelect } from "@/components/react-bits/glide-select";
 import type { AuditLogRecord } from "@/lib/supabase/types";
+
+function formatRelativeTime(iso: string): string {
+  const diffMin = Math.max(
+    1,
+    Math.round((Date.now() - new Date(iso).getTime()) / 60000),
+  );
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.round(diffHr / 24)}d ago`;
+}
 
 export default function AuditPage() {
   const { t } = useI18n();
@@ -32,19 +46,21 @@ export default function AuditPage() {
   const [actorFilter, setActorFilter] = useState("");
   const [entityFilter, setEntityFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     updateOnboardingState({ auditVisited: true });
   }, []);
 
   const loadAudit = useCallback(async () => {
+    setErrorMsg(null);
     try {
       if (!isSupabaseBrowserConfigured()) {
         setLogs(
           listClientAuditLogs({
             actor: actorFilter.trim() || undefined,
             entity: entityFilter,
-          })
+          }),
         );
         setLoading(false);
         return;
@@ -57,10 +73,14 @@ export default function AuditPage() {
       const res = await fetch(`/api/audit?${qs.toString()}`, {
         cache: "no-store",
       });
+      if (!res.ok) throw new Error("Failed to load audit log");
       const json = await res.json();
       setLogs(json.items ?? []);
-    } catch {
-      toast.error("Failed to load audit log");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to load audit log";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -86,7 +106,7 @@ export default function AuditPage() {
         JSON.stringify(r.meta),
       ]
         .map(escape)
-        .join(",")
+        .join(","),
     );
     const csv = [header.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -103,6 +123,7 @@ export default function AuditPage() {
     "all",
     "matches",
     "content_packages",
+    "post_variants",
     "publish_log",
     "playbook_chunks",
     "grounded_claims",
@@ -113,99 +134,110 @@ export default function AuditPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-            {t.audit.title}
-          </h1>
-          <p className="mt-1 text-[13px] text-[var(--text-2)]">
-            {t.audit.subtitle}
-          </p>
-        </div>
+      <PageHeader
+        title={t.audit.title}
+        subtitle={t.audit.subtitle}
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={exportCsv}
+            disabled={logs.length === 0}
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>{t.common.exportCsv}</span>
+          </Button>
+        }
+      />
 
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={exportCsv}
-          disabled={logs.length === 0}
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span>{t.common.exportCsv}</span>
-        </Button>
-      </div>
+      {errorMsg ? (
+        <ErrorState
+          message={errorMsg}
+          onRetry={() => void loadAudit()}
+          retryLabel={t.common.retry}
+        />
+      ) : (
+        <Card className="overflow-hidden">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b border-[var(--border)]">
+            <CardTitle className="font-mono text-[13px] text-[var(--text-2)]">
+              audit_log ({logs.length})
+            </CardTitle>
 
-      <Card className="overflow-hidden">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b border-[var(--border)]">
-          <CardTitle className="font-mono text-[13px] text-[var(--text-2)]">
-            audit_log ({logs.length})
-          </CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={actorFilter}
+                onChange={(e) => setActorFilter(e.target.value)}
+                placeholder={t.audit.filterActor}
+                className="w-56"
+              />
+              <div className="w-48">
+                <GlideSelect
+                  ariaLabel={t.audit.filterEntity}
+                  value={entityFilter}
+                  onChange={setEntityFilter}
+                  options={entities.map((ent) => ({
+                    value: ent,
+                    label: ent === "all" ? t.common.all : ent,
+                  }))}
+                />
+              </div>
+            </div>
+          </CardHeader>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              value={actorFilter}
-              onChange={(e) => setActorFilter(e.target.value)}
-              placeholder={t.audit.filterActor}
-              className="w-56"
+          {loading ? (
+            <div className="p-4">
+              <Skeleton className="h-64 w-full" />
+            </div>
+          ) : logs.length === 0 ? (
+            <EmptyState
+              icon={<ScrollText className="h-4 w-4" />}
+              message={t.common.empty}
             />
-            <select
-              value={entityFilter}
-              onChange={(e) => setEntityFilter(e.target.value)}
-              aria-label={t.audit.filterEntity}
-              className="flex h-9 rounded-[8px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)]"
-            >
-              {entities.map((ent) => (
-                <option key={ent} value={ent}>
-                  {ent === "all" ? t.common.all : ent}
-                </option>
-              ))}
-            </select>
-          </div>
-        </CardHeader>
-
-        {loading ? (
-          <div className="p-4">
-            <Skeleton className="h-64 w-full" />
-          </div>
-        ) : logs.length === 0 ? (
-          <EmptyState
-            icon={<ScrollText className="h-4 w-4" />}
-            message={t.common.empty}
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t.audit.actor}</TableHead>
-                <TableHead>{t.audit.action}</TableHead>
-                <TableHead>{t.audit.entity}</TableHead>
-                <TableHead>{t.audit.entityId}</TableHead>
-                <TableHead className="text-end">{t.audit.timestamp}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="font-medium">{row.actor}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-mono text-[11px]">
-                      {row.action}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-[12px] text-[var(--text-2)]">
-                    {row.entity}
-                  </TableCell>
-                  <TableCell className="font-mono text-[12px] text-[var(--text-3)]">
-                    {row.entity_id ? `${row.entity_id.slice(0, 12)}...` : "—"}
-                  </TableCell>
-                  <TableCell className="text-end font-mono text-[12px] tabular-nums text-[var(--text-3)]">
-                    {new Date(row.at).toLocaleString()}
-                  </TableCell>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t.audit.actor}</TableHead>
+                  <TableHead>{t.audit.action}</TableHead>
+                  <TableHead>{t.audit.entity}</TableHead>
+                  <TableHead>{t.audit.entityId}</TableHead>
+                  <TableHead className="text-end">{t.audit.timestamp}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {logs.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell className="font-medium">{row.actor}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono text-[11px]">
+                        {row.action}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-[12px] text-[var(--text-2)]">
+                      {row.entity}
+                    </TableCell>
+                    <TableCell className="font-mono text-[12px] text-[var(--text-3)]">
+                      {row.entity_id ? `${row.entity_id.slice(0, 12)}...` : "—"}
+                    </TableCell>
+                    <TableCell
+                      title={new Date(row.at).toLocaleString()}
+                      className="text-end font-mono text-[12px] tabular-nums text-[var(--text-3)]"
+                    >
+                      {formatRelativeTime(row.at)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[11px] text-[var(--text-3)]">
+            <span className="font-mono">
+              Audit ledger append-only · trg_audit_log_immutable
+            </span>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

@@ -46,6 +46,8 @@ import {
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ErrorState } from "@/components/studio/error-state";
+import { PageHeader } from "@/components/studio/page-header";
 import { ExecutionTrace } from "@/components/studio/execution-trace";
 import { AnimatedList } from "@/components/react-bits/animated-list";
 import { FuseButton } from "@/components/react-bits/fuse-button";
@@ -95,6 +97,7 @@ function ApprovalsWorkspace() {
   const [packages, setPackages] = useState<HydratedPackage[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const appliedQueryRef = useRef<string | null>(null);
   const lastApprovalRef = useRef<{
@@ -124,6 +127,7 @@ function ApprovalsWorkspace() {
   const [feedbackText, setFeedbackText] = useState("");
 
   const loadQueue = useCallback(async () => {
+    setErrorMsg(null);
     try {
       let items: HydratedPackage[] = [];
       if (!isSupabaseBrowserConfigured()) {
@@ -150,7 +154,9 @@ function ApprovalsWorkspace() {
         return items[0]?.pkg.id ?? null;
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Queue load error");
+      const msg = err instanceof Error ? err.message : "Queue load error";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -490,27 +496,30 @@ function ApprovalsWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-            {t.approvals.title}
-          </h1>
-          <p className="mt-1 text-[13px] text-[var(--text-2)]">
-            {t.approvals.subtitle}
-          </p>
-        </div>
+      <PageHeader
+        title={t.approvals.title}
+        subtitle={t.approvals.subtitle}
+        actions={
+          user ? (
+            <Badge variant="success" dotColor="success">
+              {t.approvals.reviewerName}: {user.name}
+            </Badge>
+          ) : (
+            <Button size="sm" onClick={() => signInDemo()}>
+              <UserCheck className="h-3.5 w-3.5" />
+              <span>{t.approvals.signInDemoBtn}</span>
+            </Button>
+          )
+        }
+      />
 
-        {user ? (
-          <Badge variant="success" dotColor="success">
-            {t.approvals.reviewerName}: {user.name}
-          </Badge>
-        ) : (
-          <Button size="sm" onClick={() => signInDemo()}>
-            <UserCheck className="h-3.5 w-3.5" />
-            <span>{t.approvals.signInDemoBtn}</span>
-          </Button>
-        )}
-      </div>
+      {errorMsg ? (
+        <ErrorState
+          message={errorMsg}
+          onRetry={() => void loadQueue()}
+          retryLabel={t.common.retry}
+        />
+      ) : null}
 
       {!user ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-strong)] bg-[var(--elevated)] px-4 py-3 text-[13px]">

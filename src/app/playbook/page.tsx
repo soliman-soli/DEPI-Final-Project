@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { BookOpen, FileText, FileUp, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, Database, FileText, FileUp, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -26,6 +26,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ErrorState } from "@/components/studio/error-state";
+import { KpiCard } from "@/components/studio/kpi-card";
+import { PageHeader } from "@/components/studio/page-header";
 import { ExecutionTrace } from "@/components/studio/execution-trace";
 import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
 import type { PlaybookChunkRecord, SponsorRecord } from "@/lib/supabase/types";
@@ -61,8 +64,10 @@ export default function PlaybookPage() {
   const [requiredDisclaimers, setRequiredDisclaimers] = useState("");
   const [bannedBrands, setBannedBrands] = useState("");
   const [toneNotes, setToneNotes] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
+    setErrorMsg(null);
     try {
       if (!isSupabaseBrowserConfigured()) {
         const store = getClientDemoStore();
@@ -82,6 +87,7 @@ export default function PlaybookPage() {
       setChunks(cJson.items ?? []);
       setTotalChunks(cJson.totalChunks ?? 0);
     } catch {
+      setErrorMsg("Failed to load playbook and sponsors");
       toast.error("Failed to load playbook & sponsors");
     }
   }, [searchQuery]);
@@ -247,21 +253,36 @@ export default function PlaybookPage() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Purpose Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-            {t.playbook.title}
-          </h1>
-          <p className="mt-1 text-[13px] text-[var(--text-2)]">
-            {t.playbook.subtitle}
-          </p>
-        </div>
-        <WarmTooltip content="Rules split from PDFs and indexed in pgvector so the Compliance Editor can retrieve relevant sponsor clauses.">
-          <Badge variant="success" dotColor="success" className="cursor-help font-mono">
-            {t.playbook.chunksIndexed}: {totalChunks}
-          </Badge>
-        </WarmTooltip>
+      <PageHeader
+        title={t.playbook.title}
+        subtitle={t.playbook.subtitle}
+      />
+
+      {errorMsg ? (
+        <ErrorState
+          message={errorMsg}
+          onRetry={() => void loadAll()}
+          retryLabel={t.common.retry}
+        />
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <KpiCard
+          label={t.playbook.chunksIndexed}
+          value={totalChunks}
+          icon={
+            <WarmTooltip content="Rules split from PDFs and indexed in pgvector so the Compliance Editor can retrieve relevant sponsor clauses.">
+              <Database className="h-4 w-4 cursor-help text-[var(--text-3)]" />
+            </WarmTooltip>
+          }
+          caption="pgvector HNSW retrieval index"
+        />
+        <KpiCard
+          label={t.playbook.sponsorsTitle}
+          value={sponsors.length}
+          icon={<ShieldCheck className="h-4 w-4" />}
+          caption="Active sponsor tag and banned-rival rules"
+        />
       </div>
 
       {/* 2. Upload PDF + Search Indexed Rules */}

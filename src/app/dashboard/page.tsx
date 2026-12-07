@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CartesianGrid,
   Line,
@@ -12,9 +13,10 @@ import {
   YAxis,
 } from "recharts";
 import {
-  CheckSquare,
   Clock,
   Play,
+  RefreshCw,
+  ScrollText,
   ShieldAlert,
   Swords,
   X,
@@ -26,17 +28,32 @@ import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
 import { triggerDemoModal } from "@/components/layout/portal-shell";
 import {
   computeClientDashboard,
+  getClientDemoStore,
   getOnboardingState,
+  listClientPackagesHydrated,
   updateOnboardingState,
   type OnboardingState,
 } from "@/lib/data/demo-persistence";
-import { StatCard } from "@/components/studio/stat-card";
-import { SpringCheck } from "@/components/react-bits/spring-check";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AuditLogRecord } from "@/lib/supabase/types";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { PageHeader } from "@/components/studio/page-header";
+import { KpiCard } from "@/components/studio/kpi-card";
+import { FeedList } from "@/components/studio/feed-list";
+import { ErrorState } from "@/components/studio/error-state";
+import { EmptyState } from "@/components/studio/empty-state";
+import { StatusPill } from "@/components/status-badge";
+import { SpringCheck } from "@/components/react-bits/spring-check";
+import { SegmentedControl } from "@/components/react-bits/segmented-control";
+import type { AuditLogRecord, HydratedPackage } from "@/lib/supabase/types";
 
 interface DashboardPayload {
   source: "supabase" | "demo";
@@ -53,10 +70,12 @@ interface DashboardPayload {
   liveFeed: AuditLogRecord[];
 }
 
+type PackageFilter = "all" | "review" | "published";
+
 function formatRelativeTime(iso: string): string {
   const diffMin = Math.max(
     1,
-    Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+    Math.round((Date.now() - new Date(iso).getTime()) / 60000),
   );
   if (diffMin < 60) return `${diffMin}m ago`;
   const diffHr = Math.round(diffMin / 60);
@@ -64,10 +83,22 @@ function formatRelativeTime(iso: string): string {
   return `${Math.round(diffHr / 24)}d ago`;
 }
 
-export default function OverviewPage() {
+const BAR_COLORS = [
+  "bg-[var(--accent)]",
+  "bg-[var(--chart-2)]",
+  "bg-[var(--warning)]",
+  "bg-[var(--danger)]",
+];
+
+export default function DashboardPage() {
+  const router = useRouter();
   const { t } = useI18n();
   const [data, setData] = useState<DashboardPayload | null>(null);
+  const [packages, setPackages] = useState<HydratedPackage[]>([]);
+  const [pkgFilter, setPkgFilter] = useState<PackageFilter>("all");
+  const [unapprovedLeaks, setUnapprovedLeaks] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState<OnboardingState>({
     dismissed: false,
     demoMatch: false,
@@ -76,19 +107,53 @@ export default function OverviewPage() {
   });
 
   const loadData = useCallback(async () => {
+    setErrorMsg(null);
     try {
       setOnboarding(getOnboardingState());
       if (!isSupabaseBrowserConfigured()) {
-        setData(computeClientDashboard());
+        const dash = computeClientDashboard();
+        const pkgs = listClientPackagesHydrated();
+        const store = getClientDemoStore();
+        const leaks = store.publishLogs.filter(
+          (log) =>
+            !store.approvals.some(
+              (a) =>
+                a.package_id === log.package_id &&
+                a.decision === "approved" &&
+                a.reviewer_name.trim().length > 0,
+            ),
+        ).length;
+        setData(dash);
+        setPackages(pkgs);
+        setUnapprovedLeaks(leaks);
         setLoading(false);
         return;
       }
-      const res = await fetch("/api/dashboard", { cache: "no-store" });
-      if (!res.ok) throw new Error("Failed to load overview metrics");
-      const json = (await res.json()) as DashboardPayload;
-      setData(json);
+
+      const [dashRes, appRes] = await Promise.all([
+        fetch("/api/dashboard", { cache: "no-store" }),
+        fetch("/api/approvals", { cache: "no-store" }),
+      ]);
+      if (!dashRes.ok) throw new Error("Failed to load dashboard metrics");
+      const dashJson = (await dashRes.json()) as DashboardPayload;
+      const appJson = appRes.ok
+        ? ((await appRes.json()) as { items?: HydratedPackage[] })
+        : { items: [] };
+      const items = appJson.items ?? [];
+      const leaks = items.filter(
+        (item) =>
+          item.publishLogs.length > 0 &&
+          !item.approvals.some(
+            (a) => a.decision === "approved" && a.reviewer_name.trim().length > 0,
+          ),
+      ).length;
+      setData(dashJson);
+      setPackages(items);
+      setUnapprovedLeaks(leaks);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Overview error");
+      const msg = err instanceof Error ? err.message : "Dashboard load error";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -104,54 +169,101 @@ export default function OverviewPage() {
     setOnboarding(updateOnboardingState({ dismissed: true }));
   };
 
-  if (loading || !data) {
+  const derivedStats = useMemo(() => {
+    const publishedCount = packages.filter((p) => p.pkg.status === "published").length;
+    const reviewCount = packages.filter(
+      (p) => p.pkg.status === "in_review" || p.pkg.status === "changes_requested",
+    ).length;
+    const withCompliance = packages.filter((p) => p.compliance !== null);
+    const passedCompliance = withCompliance.filter((p) => p.compliance?.passed).length;
+    const passRate =
+      withCompliance.length > 0
+        ? Math.round((passedCompliance / withCompliance.length) * 100)
+        : null;
+    const totalReasons = (data?.rejectionsByReason ?? []).reduce(
+      (acc, r) => acc + r.count,
+      0,
+    );
+    return { publishedCount, reviewCount, passRate, totalReasons };
+  }, [packages, data]);
+
+  const filteredPackages = useMemo(() => {
+    return packages
+      .filter((item) => {
+        if (pkgFilter === "published") return item.pkg.status === "published";
+        if (pkgFilter === "review") {
+          return (
+            item.pkg.status === "in_review" ||
+            item.pkg.status === "changes_requested"
+          );
+        }
+        return true;
+      })
+      .slice(0, 5);
+  }, [packages, pkgFilter]);
+
+  if (loading) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-8 w-44" />
-          <Skeleton className="h-9 w-36" />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Skeleton className="h-12 w-64" />
+          <Skeleton className="h-9 w-56" />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full" />
+            <Skeleton key={i} className="h-28 w-full" />
           ))}
         </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <Skeleton className="h-72 w-full lg:col-span-2" />
-          <Skeleton className="h-72 w-full" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Skeleton className="h-72 w-full lg:col-span-8" />
+          <Skeleton className="h-72 w-full lg:col-span-4" />
         </div>
+      </div>
+    );
+  }
+
+  if (errorMsg || !data) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t.dashboard.title} subtitle={t.dashboard.subtitle} />
+        <ErrorState
+          message={errorMsg ?? "Unable to load dashboard metrics."}
+          onRetry={() => void loadData()}
+          retryLabel={t.common.retry}
+        />
       </div>
     );
   }
 
   const maxReasonCount = Math.max(
     1,
-    ...data.rejectionsByReason.map((r) => r.count)
+    ...data.rejectionsByReason.map((r) => r.count),
   );
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-            {t.dashboard.title}
-          </h1>
-          <p className="mt-1 text-[13px] text-[var(--text-2)]">
-            {t.dashboard.subtitle}
-          </p>
-        </div>
+      <PageHeader
+        title={t.dashboard.title}
+        subtitle={t.dashboard.subtitle}
+        actions={
+          <>
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/audit">
+                <ScrollText className="h-3.5 w-3.5" />
+                <span>{t.dashboard.inspectTrace}</span>
+              </Link>
+            </Button>
+            <Button size="sm" asChild>
+              <Link href="/run-demo">
+                <Play className="h-3.5 w-3.5" />
+                <span>{t.common.runDemoMatch}</span>
+              </Link>
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <Badge variant="outline">{t.dashboard.dateRange}</Badge>
-          <Button onClick={() => triggerDemoModal()}>
-            <Play className="h-3.5 w-3.5" />
-            <span>{t.common.runDemoMatch}</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Dismissible 3-Step Judge Onboarding Checklist */}
+      {/* Dismissible 3-Step Onboarding Checklist */}
       {!onboarding.dismissed ? (
         <Card className="p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
@@ -223,43 +335,59 @@ export default function OverviewPage() {
         </Card>
       ) : null}
 
-      {/* 4 StatCards */}
+      {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
+        <KpiCard
           label={t.dashboard.kpis.matchesProcessed}
           value={data.kpis.matchesProcessed}
           icon={<Swords className="h-4 w-4" />}
+          caption={`${derivedStats.publishedCount} published · ${derivedStats.reviewCount} in review`}
         />
-        <StatCard
+        <KpiCard
           label={t.dashboard.kpis.avgApprovalTime}
           value={`${data.kpis.avgApprovalMinutes.toFixed(1)}m`}
           icon={<Clock className="h-4 w-4" />}
+          caption="Portal & Slack sign-off"
         />
-        <StatCard
-          label={t.dashboard.kpis.approvalRate}
-          value={
-            <span>
-              {data.kpis.approvedCount}
-              <span className="mx-1 text-[var(--text-3)]">/</span>
-              <span className="text-[var(--text-2)]">
-                {data.kpis.rejectedCount}
-              </span>
-            </span>
-          }
-          icon={<CheckSquare className="h-4 w-4" />}
-        />
-        <StatCard
+        <KpiCard
           label={t.dashboard.kpis.complianceCatches}
           value={data.kpis.complianceCatches}
+          chip={
+            derivedStats.passRate !== null
+              ? `${derivedStats.passRate}% pass`
+              : undefined
+          }
           icon={<ShieldAlert className="h-4 w-4" />}
+          caption="Playbook RAG & grounding"
+        />
+        <KpiCard
+          label={t.dashboard.kpis.rewriteRate}
+          value={`${data.kpis.rewriteRate}%`}
+          icon={<RefreshCw className="h-4 w-4" />}
+          caption="Max 2 rewrite loops"
         />
       </div>
 
-      {/* Area Chart + Rejections Bar List */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>{t.dashboard.charts.postsPerWeek}</CardTitle>
+      {/* Row 2: Line Chart (2/3) + Catches by Reason (1/3) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="lg:col-span-8">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>{t.dashboard.charts.postsPerWeek}</CardTitle>
+              <p className="mt-1 text-[12px] text-[var(--text-3)]">
+                EN + Egyptian Arabic variants processed per week
+              </p>
+            </div>
+            <div className="flex items-center gap-4 text-[11px] text-[var(--text-2)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[var(--chart-1)]" />
+                <span>Approved</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+                <span>Flagged</span>
+              </span>
+            </div>
           </CardHeader>
           <CardContent className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -301,21 +429,24 @@ export default function OverviewPage() {
                 <Line
                   type="monotone"
                   dataKey="flagged"
-                  stroke="var(--chart-2)"
+                  stroke="var(--accent)"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "var(--chart-2)" }}
+                  dot={{ r: 3, fill: "var(--accent)" }}
                 />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="flex flex-col justify-between lg:col-span-4">
           <CardHeader>
             <CardTitle>{t.dashboard.charts.rejectionsByReason}</CardTitle>
+            <p className="mt-0.5 text-[12px] text-[var(--text-3)]">
+              {derivedStats.totalReasons} flagged events recorded
+            </p>
           </CardHeader>
-          <CardContent className="space-y-3.5">
-            {data.rejectionsByReason.map((item) => (
+          <CardContent className="flex-1 space-y-3.5">
+            {data.rejectionsByReason.map((item, idx) => (
               <div key={item.reason} className="space-y-1.5">
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="text-[var(--text-2)]">{item.reason}</span>
@@ -325,7 +456,7 @@ export default function OverviewPage() {
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--elevated)]">
                   <div
-                    className="h-full rounded-full bg-[var(--bar-fill)]"
+                    className={`h-full rounded-full ${BAR_COLORS[idx % BAR_COLORS.length]}`}
                     style={{
                       width: `${Math.round((item.count / maxReasonCount) * 100)}%`,
                     }}
@@ -334,47 +465,113 @@ export default function OverviewPage() {
               </div>
             ))}
           </CardContent>
+          <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[11px]">
+            <span className="font-mono text-[var(--text-3)]">
+              trg_guardrail1_publish_log
+            </span>
+            <StatusPill
+              status={unapprovedLeaks === 0 ? "passed" : "blocked"}
+              label={`${unapprovedLeaks} leaks`}
+            />
+          </div>
         </Card>
       </div>
 
-      {/* Activity Feed */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t.dashboard.activity}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {data.liveFeed.length === 0 ? (
-            <p className="px-5 py-8 text-center text-[13px] text-[var(--text-3)]">
-              {t.common.empty}
-            </p>
+      {/* Row 3: Recent Match Packages (2/3) + Live Execution Feed (1/3) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Card className="overflow-hidden lg:col-span-8">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] py-3.5">
+            <div>
+              <CardTitle>{t.dashboard.recentPackages}</CardTitle>
+              <p className="mt-0.5 text-[12px] text-[var(--text-3)]">
+                {t.dashboard.recentPackagesSub}
+              </p>
+            </div>
+
+            <SegmentedControl
+              layoutId="dashboard-packages-filter"
+              size="xs"
+              value={pkgFilter}
+              onChange={setPkgFilter}
+              options={[
+                { value: "all", label: t.common.all },
+                { value: "review", label: "Review" },
+                { value: "published", label: "Published" },
+              ]}
+            />
+          </CardHeader>
+
+          {filteredPackages.length === 0 ? (
+            <EmptyState
+              icon={<Swords className="h-4 w-4" />}
+              message={t.common.empty}
+            />
           ) : (
-            <ul className="divide-y divide-[var(--border)]">
-              {data.liveFeed.slice(0, 8).map((ev) => (
-                <li
-                  key={ev.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 text-[13px] transition-colors hover:bg-[var(--hover)]"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
-                    <span className="font-medium text-[var(--text)]">
-                      {ev.actor}
-                    </span>
-                    <span className="font-mono text-[12px] text-[var(--text-2)]">
-                      {ev.action}
-                    </span>
-                    <span className="hidden font-mono text-[11px] text-[var(--text-3)] sm:inline">
-                      {ev.entity}
-                    </span>
-                  </div>
-                  <span className="font-mono text-[11px] tabular-nums text-[var(--text-3)]">
-                    {formatRelativeTime(ev.at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Match ID</TableHead>
+                  <TableHead>Matchup</TableHead>
+                  <TableHead>Sponsor</TableHead>
+                  <TableHead className="text-end">Tone</TableHead>
+                  <TableHead>{t.common.status}</TableHead>
+                  <TableHead className="text-end">Updated</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredPackages.map((item) => {
+                  const toneNum = item.compliance
+                    ? Number(item.compliance.tone_score).toFixed(2)
+                    : "—";
+                  return (
+                    <TableRow
+                      key={item.pkg.id}
+                      onClick={() =>
+                        router.push(
+                          `/approvals?package=${encodeURIComponent(item.pkg.id)}`,
+                        )
+                      }
+                      className="cursor-pointer"
+                    >
+                      <TableCell className="font-mono text-[12px] font-medium text-[var(--text)]">
+                        {item.match.external_id}
+                      </TableCell>
+                      <TableCell className="font-medium text-[var(--text)]">
+                        {item.match.payload.teams.home.name} vs{" "}
+                        {item.match.payload.teams.away.name}
+                      </TableCell>
+                      <TableCell className="text-[var(--text-2)]">
+                        {item.match.payload.sponsor}
+                      </TableCell>
+                      <TableCell className="text-end font-mono tabular-nums text-[var(--text)]">
+                        {toneNum}
+                      </TableCell>
+                      <TableCell>
+                        <StatusPill status={item.pkg.status} />
+                      </TableCell>
+                      <TableCell className="text-end font-mono text-[12px] tabular-nums text-[var(--text-3)]">
+                        {formatRelativeTime(item.pkg.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
-        </CardContent>
-      </Card>
+        </Card>
+
+        <div className="lg:col-span-4">
+          <FeedList
+            items={data.liveFeed}
+            title={t.dashboard.liveFeed}
+            headerTag={data.source === "supabase" ? "n8n + DB" : "demo store"}
+            footerLabel={t.dashboard.auditFooter}
+            viewAllHref="/audit"
+            viewAllLabel={t.dashboard.viewAll}
+            emptyMessage={t.common.empty}
+          />
+        </div>
+      </div>
     </div>
   );
 }

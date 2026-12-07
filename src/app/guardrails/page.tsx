@@ -13,7 +13,8 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/status-badge";
+import { PageHeader } from "@/components/studio/page-header";
 import { ExecutionTrace } from "@/components/studio/execution-trace";
 import { WarmTooltip } from "@/components/react-bits/warm-tooltip";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
@@ -107,12 +108,10 @@ export default function GuardrailsPage() {
       <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Badge
-              variant={isBlocked ? "danger" : "success"}
-              dotColor={isBlocked ? "danger" : "success"}
-            >
-              {res.outcome}
-            </Badge>
+            <StatusPill
+              status={isBlocked ? "blocked" : "passed"}
+              label={res.outcome}
+            />
             {res.explanation ? (
               <span className="text-[13px] text-[var(--text)]">
                 {res.explanation}
@@ -155,14 +154,10 @@ export default function GuardrailsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-          {t.guardrails.title}
-        </h1>
-        <p className="mt-1 text-[13px] text-[var(--text-2)]">
-          {t.guardrails.subtitle}
-        </p>
-      </div>
+      <PageHeader
+        title={t.guardrails.title}
+        subtitle={t.guardrails.subtitle}
+      />
 
       <div className="space-y-4">
         {/* Section 1: No Auto-Publishing */}

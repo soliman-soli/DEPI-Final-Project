@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpDown, Play, Search, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
@@ -21,8 +22,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusPill } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
+import { ErrorState } from "@/components/studio/error-state";
+import { PageHeader } from "@/components/studio/page-header";
 import { SegmentedControl } from "@/components/react-bits/segmented-control";
 import type { ContentPackageRecord, MatchRecord } from "@/lib/supabase/types";
 
@@ -35,17 +38,20 @@ const STATUS_FILTERS = [
 ] as const;
 
 export default function MatchesPage() {
+  const router = useRouter();
   const { t } = useI18n();
   const [items, setItems] = useState<
     Array<{ match: MatchRecord; pkg: ContentPackageRecord | null }>
   >([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sortAsc, setSortAsc] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<(typeof STATUS_FILTERS)[number]>("all");
 
   const loadMatches = useCallback(async () => {
+    setErrorMsg(null);
     try {
       if (!isSupabaseBrowserConfigured()) {
         setItems(listClientMatchesWithPackages());
@@ -57,7 +63,9 @@ export default function MatchesPage() {
       const json = await res.json();
       setItems(json.items ?? []);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to load matches");
+      const msg = err instanceof Error ? err.message : "Failed to load matches";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -96,21 +104,16 @@ export default function MatchesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-            {t.matches.title}
-          </h1>
-          <p className="mt-1 text-[13px] text-[var(--text-2)]">
-            {t.matches.subtitle}
-          </p>
-        </div>
-
-        <Button onClick={() => triggerDemoModal()}>
-          <Play className="h-3.5 w-3.5" />
-          <span>{t.common.runDemoMatch}</span>
-        </Button>
-      </div>
+      <PageHeader
+        title={t.matches.title}
+        subtitle={t.matches.subtitle}
+        actions={
+          <Button onClick={() => triggerDemoModal()}>
+            <Play className="h-3.5 w-3.5" />
+            <span>{t.common.runDemoMatch}</span>
+          </Button>
+        }
+      />
 
       {/* Search & Status Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -137,6 +140,8 @@ export default function MatchesPage() {
 
       {loading ? (
         <Skeleton className="h-64 w-full" />
+      ) : errorMsg ? (
+        <ErrorState message={errorMsg} onRetry={loadMatches} />
       ) : filteredAndSorted.length === 0 ? (
         <EmptyState
           icon={<Swords className="h-4 w-4" />}
@@ -166,7 +171,11 @@ export default function MatchesPage() {
             </TableHeader>
             <TableBody>
               {filteredAndSorted.map(({ match, pkg }) => (
-                <TableRow key={match.id}>
+                <TableRow
+                  key={match.id}
+                  onClick={() => router.push(`/matches/${match.id}`)}
+                  className="cursor-pointer"
+                >
                   <TableCell>
                     <div className="font-mono text-[12px] font-medium text-[var(--text)]">
                       {match.external_id}
@@ -188,7 +197,7 @@ export default function MatchesPage() {
                     </span>
                   </TableCell>
                   <TableCell>
-                    <StatusBadge status={pkg?.status ?? match.status} />
+                    <StatusPill status={pkg?.status ?? match.status} />
                   </TableCell>
                   <TableCell className="text-end font-mono tabular-nums text-[var(--text-2)]">
                     {pkg ? "1" : "0"}
@@ -196,7 +205,10 @@ export default function MatchesPage() {
                   <TableCell className="font-mono text-[12px] tabular-nums text-[var(--text-3)]">
                     {new Date(match.created_at).toLocaleDateString()}
                   </TableCell>
-                  <TableCell className="text-end">
+                  <TableCell
+                    className="text-end"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <Button
                       asChild
                       variant="ghost"

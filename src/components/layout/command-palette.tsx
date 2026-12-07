@@ -58,10 +58,11 @@ export function CommandPalette({
   const navActions = [
     { href: "/", label: t.nav.landing, icon: Home },
     { href: "/dashboard", label: t.nav.dashboard, icon: Activity },
-    { href: "/matches", label: t.nav.matches, icon: Swords },
     { href: "/approvals", label: t.nav.approvals, icon: CheckSquare },
-    { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
+    { href: "/run-demo", label: t.nav.runDemo, icon: Play },
+    { href: "/matches", label: t.nav.matches, icon: Swords },
     { href: "/guardrails", label: t.nav.guardrails, icon: ShieldCheck },
+    { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
     { href: "/reports", label: t.nav.reports, icon: FileBarChart2 },
     { href: "/audit", label: t.nav.audit, icon: ScrollText },
     { href: "/architecture", label: t.nav.architecture, icon: GitBranch },
