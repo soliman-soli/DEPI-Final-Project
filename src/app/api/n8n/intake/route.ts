@@ -148,6 +148,8 @@ export async function POST(req: Request) {
       process.env.N8N_INTAKE_WEBHOOK_URL,
 
       {
+        event_type: "match_intake",
+
         job_id: jobId,
 
         external_id: externalId,

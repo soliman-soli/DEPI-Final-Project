@@ -212,6 +212,8 @@ export const en = {
     approve: "Approve",
     requestChanges: "Request changes",
     reject: "Reject",
+    approvedLocked: "Approved — no further review actions needed",
+    publishedLocked: "Published — locked",
     commentLabel: "Comment",
     commentPlaceholder: "Add feedback for rewrite...",
     reasonPlaceholder: "Reason for rejection...",

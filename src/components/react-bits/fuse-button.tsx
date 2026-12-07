@@ -14,6 +14,7 @@ export interface FuseButtonProps {
   disabled?: boolean;
   onCommit: () => void | Promise<void>;
   onUndo: () => void | Promise<void>;
+  onExpire?: () => void;
   className?: string;
 }
 
@@ -29,6 +30,7 @@ export function FuseButton({
   disabled = false,
   onCommit,
   onUndo,
+  onExpire,
   className,
 }: FuseButtonProps) {
   const reduce = useReducedMotion();
@@ -38,6 +40,7 @@ export function FuseButton({
   const animRef = useRef<Animation | null>(null);
   const timerRef = useRef<number | null>(null);
   const hoveredRef = useRef(false);
+  const expiredFiredRef = useRef(false);
   const statusId = useId();
 
   const cleanup = () => {
@@ -51,8 +54,18 @@ export function FuseButton({
 
   useEffect(() => cleanup, []);
 
+  const finishFuse = () => {
+    cleanup();
+    setArmed(false);
+    if (!expiredFiredRef.current) {
+      expiredFiredRef.current = true;
+      onExpire?.();
+    }
+  };
+
   const handleArm = async () => {
     if (disabled || armed) return;
+    expiredFiredRef.current = false;
     setArmed(true);
     setRemainingSec(Math.ceil(undoWindow / 1000));
 
@@ -65,8 +78,7 @@ export function FuseButton({
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setRemainingSec(left);
       if (left <= 0) {
-        cleanup();
-        setArmed(false);
+        finishFuse();
       }
     }, 200);
 
@@ -76,10 +88,7 @@ export function FuseButton({
         easing: "linear",
         fill: "forwards",
       });
-      a.onfinish = () => {
-        cleanup();
-        setArmed(false);
-      };
+      a.onfinish = finishFuse;
       animRef.current = a;
     }
   };

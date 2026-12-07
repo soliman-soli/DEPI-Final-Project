@@ -667,7 +667,7 @@ export default function RunDemoPage() {
 
               style={{
                 backgroundImage:
-                  "linear-gradient(90deg, #03171D, transparent), url('/images/stadium-background.webp')",
+                  "linear-gradient(90deg, #03171D, transparent), url('/images/stadium-background.png')",
 
                 backgroundSize: "cover",
 

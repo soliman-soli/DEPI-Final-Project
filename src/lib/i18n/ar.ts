@@ -211,6 +211,8 @@ export const ar = {
     approve: "اعتماد",
     requestChanges: "طلب تعديلات",
     reject: "رفض",
+    approvedLocked: "تم الاعتماد — لا حاجة لإجراءات مراجعة إضافية",
+    publishedLocked: "تم النشر — مقفل",
     commentLabel: "ملاحظة",
     commentPlaceholder: "أضف ملاحظات لإعادة الصياغة...",
     reasonPlaceholder: "سبب الرفض...",

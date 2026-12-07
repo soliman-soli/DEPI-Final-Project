@@ -114,6 +114,7 @@ function ApprovalsWorkspace() {
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
   const [draftBody, setDraftBody] = useState("");
   const [savingVariant, setSavingVariant] = useState(false);
+  const [undoActivePkgId, setUndoActivePkgId] = useState<string | null>(null);
 
   const [decisionTrace, setDecisionTrace] = useState<{
     packageId: string;
@@ -190,6 +191,12 @@ function ApprovalsWorkspace() {
     filteredPackages.find((p) => p.pkg.id === selectedId) ??
     filteredPackages[0] ??
     null;
+
+  const isApprovedOrPublished =
+    selected?.pkg.status === "approved" ||
+    selected?.pkg.status === "published";
+  const isUndoWindowActive =
+    Boolean(selected) && undoActivePkgId === selected?.pkg.id;
 
   const handleSaveVariant = async (
     packageId: string,
@@ -589,6 +596,7 @@ function ApprovalsWorkspace() {
                 selectedKey={selected?.pkg.id ?? null}
                 onSelect={(item) => {
                   setEditingVariantId(null);
+                  setUndoActivePkgId(null);
                   setSelectedId(item.pkg.id);
                 }}
                 renderItem={(item) => (
@@ -907,56 +915,78 @@ function ApprovalsWorkspace() {
                   </span>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={!user || submitting || savingVariant || !!errorMsg}
-                    onClick={() => {
-                      setFeedbackText("");
-                      setFeedbackModal({ open: true, decision: "rejected", packageId: selected.pkg.id });
-                    }}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    <span>{t.approvals.reject}</span>
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={!user || submitting || savingVariant || !!errorMsg}
-                    onClick={() => {
-                      setFeedbackText("");
-                      setFeedbackModal({
-                        open: true,
-                        decision: "changes_requested",
-                        packageId: selected.pkg.id,
-                      });
-                    }}
-                  >
-                    <span>{t.approvals.requestChanges}</span>
-                  </Button>
-                  <FuseButton
-                    key={selected.pkg.id}
-                    label={t.approvals.approve}
-                    undoLabel={t.approvals.undo}
-                    icon={<Check className="h-3.5 w-3.5" />}
-                    undoWindow={10000}
-                    disabled={!user || submitting || savingVariant || !!errorMsg}
-                    onCommit={async () => {
-                      await submitDecision(selected.pkg.id, "approved");
-                    }}
-                    onUndo={async () => {
-                      const last = lastApprovalRef.current;
-                      if (last && last.packageId === selected.pkg.id) {
-                        await handleUndo(
-                          last.approvalId,
-                          last.packageId,
-                          last.previousStatus,
-                        );
-                      }
-                    }}
-                  />
-                </div>
+                {isApprovedOrPublished && !isUndoWindowActive ? (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <StatusBadge status={selected.pkg.status} />
+                    <span className="text-[12px] text-[var(--text-3)]">
+                      {selected.pkg.status === "published"
+                        ? t.approvals.publishedLocked
+                        : t.approvals.approvedLocked}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!isApprovedOrPublished ? (
+                      <>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={!user || submitting || savingVariant || !!errorMsg}
+                          onClick={() => {
+                            setFeedbackText("");
+                            setFeedbackModal({
+                              open: true,
+                              decision: "rejected",
+                              packageId: selected.pkg.id,
+                            });
+                          }}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          <span>{t.approvals.reject}</span>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={!user || submitting || savingVariant || !!errorMsg}
+                          onClick={() => {
+                            setFeedbackText("");
+                            setFeedbackModal({
+                              open: true,
+                              decision: "changes_requested",
+                              packageId: selected.pkg.id,
+                            });
+                          }}
+                        >
+                          <span>{t.approvals.requestChanges}</span>
+                        </Button>
+                      </>
+                    ) : null}
+                    <FuseButton
+                      key={selected.pkg.id}
+                      label={t.approvals.approve}
+                      undoLabel={t.approvals.undo}
+                      icon={<Check className="h-3.5 w-3.5" />}
+                      undoWindow={10000}
+                      disabled={!user || submitting || savingVariant || !!errorMsg}
+                      onCommit={async () => {
+                        setUndoActivePkgId(selected.pkg.id);
+                        await submitDecision(selected.pkg.id, "approved");
+                      }}
+                      onUndo={async () => {
+                        setUndoActivePkgId(null);
+                        const last = lastApprovalRef.current;
+                        if (last && last.packageId === selected.pkg.id) {
+                          await handleUndo(
+                            last.approvalId,
+                            last.packageId,
+                            last.previousStatus,
+                          );
+                        }
+                      }}
+                      onExpire={() => setUndoActivePkgId(null)}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           ) : <div className="nexus-review-canvas nexus-review-empty">{tr("Select a content package to review", "اختر حزمة محتوى للمراجعة")}</div>}
