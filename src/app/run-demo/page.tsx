@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import {
   AlertCircle,
+  CheckCircle2,
+  Circle,
   Loader2,
   Play,
   RefreshCw,
@@ -20,12 +22,16 @@ import {
 import { toast } from "sonner";
 
 import { useI18n } from "@/lib/i18n/context";
-import { emitStudioRefresh } from "@/hooks/use-realtime-feed";
+import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
+import { emitStudioRefresh, useRealtimeFeed } from "@/hooks/use-realtime-feed";
 
 import {
+  listClientOutboxEvents,
+  listClientPackagesHydrated,
   recordClientDemoMatch,
   updateOnboardingState,
 } from "@/lib/data/demo-persistence";
+import type { OutboxEventRecord } from "@/lib/outbox/types";
 
 import { SAMPLE_MATCHES } from "@/lib/demo/sample-matches";
 
@@ -81,6 +87,57 @@ export default function RunDemoPage() {
     packageStatus: string;
     mode: string;
   } | null>(null);
+
+  const [journeyFlags, setJourneyFlags] = useState({
+    teamChatReady: false,
+    approvedReady: false,
+    socialReady: false,
+  });
+
+  const refreshJourneyFlags = useCallback(async () => {
+    const pkgId = result?.packageId;
+    if (!pkgId) return;
+    try {
+      let events: OutboxEventRecord[] = [];
+      let pkgStatus = result.packageStatus;
+      if (!isSupabaseBrowserConfigured()) {
+        events = listClientOutboxEvents();
+        const found = listClientPackagesHydrated().find((p) => p.pkg.id === pkgId);
+        if (found) pkgStatus = found.pkg.status;
+      } else {
+        const res = await fetch("/api/outbox", { cache: "no-store" });
+        if (res.ok) {
+          const j = (await res.json()) as { events?: OutboxEventRecord[] };
+          events = j.events ?? [];
+        }
+      }
+      setJourneyFlags({
+        teamChatReady: events.some(
+          (e) => e.type === "slack.message" && e.package_id === pkgId,
+        ),
+        approvedReady:
+          pkgStatus === "approved" ||
+          pkgStatus === "published" ||
+          events.some(
+            (e) =>
+              e.type === "slack.update" &&
+              e.package_id === pkgId &&
+              (e.payload as { decision?: string }).decision === "approved",
+          ),
+        socialReady: events.some(
+          (e) => e.type === "social.post" && e.package_id === pkgId,
+        ),
+      });
+    } catch {
+      // ignore transient errors
+    }
+  }, [result?.packageId, result?.packageStatus]);
+
+  useEffect(() => {
+    void refreshJourneyFlags();
+  }, [refreshJourneyFlags]);
+
+  useRealtimeFeed(refreshJourneyFlags);
 
 
   const pollRef =
@@ -1161,6 +1218,61 @@ export default function RunDemoPage() {
 
           <CardContent className="space-y-5">
 
+            {/* Compact Demo Journey Stepper */}
+            <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--canvas)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-3)]">
+                {t.demoJourney.title}
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {[
+                  {
+                    key: "intake",
+                    label: t.demoJourney.intake,
+                    href: "/run-demo",
+                    done: Boolean(result.jobId),
+                  },
+                  {
+                    key: "agents",
+                    label: t.demoJourney.agents,
+                    href: "/run-demo",
+                    done: Boolean(result.packageId) || steps.length > 1,
+                  },
+                  {
+                    key: "chat",
+                    label: t.demoJourney.teamChat,
+                    href: "/chat",
+                    done: journeyFlags.teamChatReady,
+                  },
+                  {
+                    key: "approve",
+                    label: t.demoJourney.approve,
+                    href: result.packageId
+                      ? `/approvals?package=${encodeURIComponent(result.packageId)}`
+                      : "/approvals",
+                    done: journeyFlags.approvedReady,
+                  },
+                  {
+                    key: "social",
+                    label: t.demoJourney.socialPreview,
+                    href: "/social",
+                    done: journeyFlags.socialReady,
+                  },
+                ].map((step) => (
+                  <Link
+                    key={step.key}
+                    href={step.href}
+                    className="flex items-center gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2 text-[12px] font-medium transition-colors hover:border-[var(--border-strong)]"
+                  >
+                    {step.done ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" />
+                    ) : (
+                      <Circle className="h-3.5 w-3.5 shrink-0 text-[var(--text-3)]" />
+                    )}
+                    <span className="truncate text-[var(--text)]">{step.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
 

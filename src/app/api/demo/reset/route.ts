@@ -28,6 +28,7 @@ export async function POST() {
     publishLogs: structuredClone(SEED_PUBLISH_LOGS),
     auditLogs: structuredClone(SEED_AUDIT_LOGS),
     reports: structuredClone(SEED_REPORTS),
+    outboxEvents: [],
   };
 
   return NextResponse.json({ ok: true });

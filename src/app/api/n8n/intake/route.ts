@@ -7,6 +7,8 @@ import { callN8nWebhook } from "@/lib/n8n/client";
 import {
   createDemoMatchPackage,
 } from "@/lib/data/studio-repository";
+import { buildSlackMessageEvent } from "@/lib/outbox/helpers";
+import { insertOutboxEvent } from "@/lib/outbox/repository";
 
 import type {
   ExecutionTraceStep,
@@ -245,6 +247,21 @@ export async function POST(req: Request) {
 
     const hydrated =
       created.hydratedPackage;
+
+    const slackEvent = buildSlackMessageEvent(hydrated, {
+      channel: "#media-desk",
+      simulated: true,
+    });
+    const outboxRes = await insertOutboxEvent({
+      id: slackEvent.id,
+      type: slackEvent.type,
+      channel: slackEvent.channel,
+      thread_id: slackEvent.thread_id,
+      package_id: slackEvent.package_id,
+      payload: slackEvent.payload,
+      simulated: slackEvent.simulated,
+      created_at: slackEvent.created_at,
+    });
 
 
     /* ======================================
@@ -523,6 +540,8 @@ export async function POST(req: Request) {
         steps,
 
         hydratedPackage: hydrated,
+
+        outboxEvent: outboxRes.event,
       },
 
       { status: 202 }

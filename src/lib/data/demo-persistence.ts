@@ -15,6 +15,13 @@ import {
   SEED_VARIANTS,
 } from "@/lib/data/seed-data";
 import type { StudioMemoryStore } from "@/lib/data/mock-store";
+import {
+  buildSlackMessageEvent,
+  buildSlackUpdateEvent,
+  buildSocialPostEvents,
+  inferOutputMode,
+} from "@/lib/outbox/helpers";
+import type { OutboxEventRecord, OutputMode } from "@/lib/outbox/types";
 import type {
   ApprovalDecision,
   ApprovalRecord,
@@ -51,6 +58,7 @@ function makeSeedStore(): StudioMemoryStore {
     publishLogs: structuredClone(SEED_PUBLISH_LOGS),
     auditLogs: structuredClone(SEED_AUDIT_LOGS),
     reports: structuredClone(SEED_REPORTS),
+    outboxEvents: [],
   };
 }
 
@@ -63,7 +71,11 @@ export function getClientDemoStore(): StudioMemoryStore {
     return initial;
   }
   try {
-    return JSON.parse(raw) as StudioMemoryStore;
+    const parsed = JSON.parse(raw) as StudioMemoryStore;
+    if (!Array.isArray(parsed.outboxEvents)) {
+      parsed.outboxEvents = [];
+    }
+    return parsed;
   } catch {
     const initial = makeSeedStore();
     window.localStorage.setItem(DEMO_DB_KEY, JSON.stringify(initial));
@@ -200,6 +212,11 @@ export function recordClientDemoMatch(hydrated: HydratedPackage): void {
       at: nowIso,
     }
   );
+  const events = store.outboxEvents ?? [];
+  if (!events.some((e) => e.type === "slack.message" && e.package_id === hydrated.pkg.id)) {
+    events.push(buildSlackMessageEvent(hydrated, { channel: "#media-desk", simulated: true }));
+    store.outboxEvents = events;
+  }
   saveClientDemoStore(store);
 }
 
@@ -230,6 +247,19 @@ export function recordClientDemoApproval(input: {
     meta: { comment: input.comment, channel: "Match-Day Studio Portal" },
     at: new Date().toISOString(),
   });
+  const events = store.outboxEvents ?? [];
+  events.push(
+    buildSlackUpdateEvent({
+      packageId: input.packageId,
+      decision: input.decision,
+      reviewerName: input.reviewerName,
+      comment: input.comment,
+      channel: "#media-desk",
+      via: "portal",
+      simulated: true,
+    }),
+  );
+  store.outboxEvents = events;
   saveClientDemoStore(store);
 }
 
@@ -243,6 +273,15 @@ export function undoClientDemoApproval(input: {
   const pkg = store.packages.find((p) => p.id === input.packageId);
   if (pkg) {
     pkg.status = input.previousStatus;
+  }
+  const events = store.outboxEvents ?? [];
+  const lastUpdateIdx = [...events]
+    .reverse()
+    .findIndex((e) => e.type === "slack.update" && e.package_id === input.packageId);
+  if (lastUpdateIdx >= 0) {
+    const actualIdx = events.length - 1 - lastUpdateIdx;
+    events.splice(actualIdx, 1);
+    store.outboxEvents = events;
   }
   store.auditLogs.unshift({
     id: `audit-undo-${Date.now()}`,
@@ -453,4 +492,97 @@ export function listClientAuditLogs(filters?: {
     );
   }
   return items;
+}
+
+export function listClientOutboxEvents(filter?: {
+  channel?: string;
+  type?: string;
+  since?: string;
+}): OutboxEventRecord[] {
+  const store = getClientDemoStore();
+  let items = [...(store.outboxEvents ?? [])].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at),
+  );
+  if (filter?.channel) {
+    items = items.filter((e) => e.channel === filter.channel);
+  }
+  if (filter?.type) {
+    items = items.filter((e) => e.type === filter.type);
+  }
+  if (filter?.since) {
+    items = items.filter((e) => e.created_at > filter.since!);
+  }
+  return items;
+}
+
+export function appendClientOutboxEvent(event: OutboxEventRecord): OutboxEventRecord {
+  const store = getClientDemoStore();
+  const events = store.outboxEvents ?? [];
+  if (!events.some((e) => e.id === event.id)) {
+    events.push(event);
+    store.outboxEvents = events;
+    saveClientDemoStore(store);
+  }
+  return event;
+}
+
+export function getClientOutputMode(): OutputMode {
+  return inferOutputMode(listClientOutboxEvents());
+}
+
+export function publishApprovedClientDemoPackages(): OutboxEventRecord[] {
+  const store = getClientDemoStore();
+  const events = store.outboxEvents ?? [];
+  const created: OutboxEventRecord[] = [];
+  const nowIso = new Date().toISOString();
+
+  for (const pkg of store.packages) {
+    if (pkg.status !== "approved") continue;
+    const namedApproval = store.approvals.find(
+      (a) =>
+        a.package_id === pkg.id &&
+        a.decision === "approved" &&
+        a.reviewer_name.trim().length > 0,
+    );
+    if (!namedApproval) continue;
+
+    const hydrated = hydrateClientPackage(store, pkg.id);
+    if (!hydrated) continue;
+
+    pkg.status = "published";
+    const postEvents = buildSocialPostEvents(
+      hydrated,
+      namedApproval.reviewer_name,
+      true,
+    );
+
+    for (const evt of postEvents) {
+      events.push(evt);
+      created.push(evt);
+      store.publishLogs.push({
+        id: `pub-${pkg.id.slice(0, 6)}-${evt.payload.platform}-${Date.now()}`,
+        package_id: pkg.id,
+        platform: evt.payload.platform,
+        published_at: nowIso,
+        approved_by: namedApproval.reviewer_name,
+      });
+    }
+
+    store.auditLogs.unshift({
+      id: `audit-pub-${pkg.id.slice(0, 8)}-${Date.now()}`,
+      actor: "Publisher (Simulated)",
+      action: "package.published_outbox",
+      entity: "publish_log",
+      entity_id: pkg.id,
+      meta: {
+        approved_by: namedApproval.reviewer_name,
+        platforms: postEvents.map((e) => e.payload.platform),
+      },
+      at: nowIso,
+    });
+  }
+
+  store.outboxEvents = events;
+  saveClientDemoStore(store);
+  return created;
 }

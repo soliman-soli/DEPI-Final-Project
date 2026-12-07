@@ -26,10 +26,12 @@ import {
   Languages,
   LogOut,
   Menu,
+  MessageSquare,
   Moon,
   RotateCcw,
   ScrollText,
   Search,
+  Share2,
   ShieldCheck,
   Sun,
   Swords,
@@ -53,9 +55,11 @@ import {
 } from "@/hooks/use-realtime-feed";
 
 import {
+  getClientOutputMode,
   listClientPackagesHydrated,
   resetClientDemoStore,
 } from "@/lib/data/demo-persistence";
+import type { OutputMode } from "@/lib/outbox/types";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -214,6 +218,8 @@ export function PortalShell({
 
   const [pendingCount, setPendingCount] = useState(0);
 
+  const [outputMode, setOutputMode] = useState<OutputMode>("portal_only");
+
   const isMarketing = pathname === "/";
 
   const isLive = isSupabaseBrowserConfigured();
@@ -270,33 +276,38 @@ export function PortalShell({
                 p.pkg.status === "changes_requested"
             ).length
           );
+          setOutputMode(getClientOutputMode());
 
           return;
         }
 
-        const res = await fetch(
-          "/api/approvals",
-          {
-            cache: "no-store",
+        const [appRes, outboxRes] = await Promise.all([
+          fetch("/api/approvals", { cache: "no-store" }),
+          fetch("/api/outbox", { cache: "no-store" }),
+        ]);
+
+        if (appRes.ok) {
+          const json = (await appRes.json()) as {
+            items?: HydratedPackage[];
+          };
+
+          const count = (json.items ?? []).filter(
+            (p) =>
+              p.pkg.status === "in_review" ||
+              p.pkg.status === "changes_requested"
+          ).length;
+
+          setPendingCount(count);
+        }
+
+        if (outboxRes.ok) {
+          const outboxJson = (await outboxRes.json()) as {
+            outputMode?: OutputMode;
+          };
+          if (outboxJson.outputMode) {
+            setOutputMode(outboxJson.outputMode);
           }
-        );
-
-        if (!res.ok) {
-          return;
         }
-
-        const json = (await res.json()) as {
-          items?: HydratedPackage[];
-        };
-
-        const count = (json.items ?? []).filter(
-          (p) =>
-            p.pkg.status === "in_review" ||
-            p.pkg.status === "changes_requested"
-        ).length;
-
-        setPendingCount(count);
-
       } catch {
         // Keep the existing count on network errors.
       }
@@ -389,6 +400,18 @@ export function PortalShell({
               ? pendingCount
               : undefined,
         },
+        {
+          href: "/chat",
+          label: t.nav.chat,
+          icon: MessageSquare,
+          badge: undefined,
+        },
+        {
+          href: "/social",
+          label: t.nav.social,
+          icon: Share2,
+          badge: undefined,
+        },
       ],
     },
 
@@ -464,6 +487,14 @@ export function PortalShell({
 
     if (pathname.startsWith("/approvals")) {
       return t.nav.approvals;
+    }
+
+    if (pathname.startsWith("/chat")) {
+      return t.nav.chat;
+    }
+
+    if (pathname.startsWith("/social")) {
+      return t.nav.social;
     }
 
     if (pathname.startsWith("/playbook")) {
@@ -954,6 +985,28 @@ export function PortalShell({
           </div>
 
           <div className="nexus-topbar-actions">
+
+            <WarmTooltip side="bottom" content={t.outputMode.tooltip}>
+              <span className="hidden items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--panel)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-2)] md:inline-flex">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    outputMode === "live_only"
+                      ? "bg-[var(--success)]"
+                      : outputMode === "portal_and_live"
+                        ? "bg-[var(--info)]"
+                        : "bg-[var(--accent)]",
+                  )}
+                />
+                <span>
+                  {outputMode === "live_only"
+                    ? t.outputMode.liveOnly
+                    : outputMode === "portal_and_live"
+                      ? t.outputMode.portalAndLive
+                      : t.outputMode.portalOnly}
+                </span>
+              </span>
+            </WarmTooltip>
 
             <div className="nexus-topbar-tools">
 

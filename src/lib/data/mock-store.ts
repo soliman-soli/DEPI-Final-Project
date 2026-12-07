@@ -26,6 +26,7 @@ import type {
   SponsorRecord,
   WeeklyReportItem,
 } from "@/lib/supabase/types";
+import type { OutboxEventRecord } from "@/lib/outbox/types";
 
 export interface StudioMemoryStore {
   matches: MatchRecord[];
@@ -40,6 +41,7 @@ export interface StudioMemoryStore {
   publishLogs: PublishLogRecord[];
   auditLogs: AuditLogRecord[];
   reports: WeeklyReportItem[];
+  outboxEvents?: OutboxEventRecord[];
 }
 
 declare global {
@@ -60,6 +62,7 @@ function cloneInitialStore(): StudioMemoryStore {
     publishLogs: structuredClone(SEED_PUBLISH_LOGS),
     auditLogs: structuredClone(SEED_AUDIT_LOGS),
     reports: structuredClone(SEED_REPORTS),
+    outboxEvents: [],
   };
 }
 

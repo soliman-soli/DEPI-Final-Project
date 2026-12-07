@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import {
+  getPackageDetail,
   listAllPackagesHydrated,
   recordApprovalDecision,
 } from "@/lib/data/studio-repository";
 import { getStudioStore } from "@/lib/data/mock-store";
+import { callN8nWebhook, isN8nUrlConfigured } from "@/lib/n8n/client";
+import { buildSlackUpdateEvent } from "@/lib/outbox/helpers";
+import { insertOutboxEvent } from "@/lib/outbox/repository";
 import {
   getSupabaseAdminClient,
   isSupabaseServerConfigured,
@@ -62,6 +66,21 @@ export async function POST(req: Request) {
       );
     }
 
+    const current = await getPackageDetail(parsed.data.packageId);
+    if (
+      current.data &&
+      (current.data.pkg.status === "approved" ||
+        current.data.pkg.status === "published" ||
+        current.data.pkg.status === "rejected")
+    ) {
+      const prior = current.data.approvals[0];
+      const by = prior ? ` by ${prior.reviewer_name}` : "";
+      return NextResponse.json(
+        { error: `Package already decided (${current.data.pkg.status}${by})` },
+        { status: 409 },
+      );
+    }
+
     steps.push({
       id: "validate-decision",
       title: "Validate named reviewer identity and decision payload",
@@ -86,6 +105,43 @@ export async function POST(req: Request) {
     const dbMs = Math.max(1, Date.now() - dbStart);
 
     const isLive = isSupabaseServerConfigured() && result.source === "supabase";
+
+    if (parsed.data.decision === "changes_requested") {
+      const reviseUrl =
+        process.env.N8N_REVISE_WEBHOOK_URL || process.env.N8N_INTAKE_WEBHOOK_URL;
+      if (isN8nUrlConfigured(reviseUrl)) {
+        void callN8nWebhook(
+          reviseUrl,
+          {
+            event_type: "match_revise",
+            package_id: parsed.data.packageId,
+            reviewer_name: parsed.data.reviewerName,
+            comment: parsed.data.comment,
+          },
+          5000,
+        );
+      }
+    }
+
+    const slackUpd = buildSlackUpdateEvent({
+      packageId: parsed.data.packageId,
+      decision: parsed.data.decision,
+      reviewerName: parsed.data.reviewerName,
+      comment: parsed.data.comment,
+      channel: "#media-desk",
+      via: "portal",
+      simulated: !isLive,
+    });
+    const outboxRes = await insertOutboxEvent({
+      id: slackUpd.id,
+      type: slackUpd.type,
+      channel: slackUpd.channel,
+      thread_id: slackUpd.thread_id,
+      package_id: slackUpd.package_id,
+      payload: slackUpd.payload,
+      simulated: slackUpd.simulated,
+      created_at: slackUpd.created_at,
+    });
 
     steps.push({
       id: "record-approval",
@@ -131,6 +187,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ...result,
+      outboxEvent: outboxRes.event,
       mode: isLive ? "live" : "fallback",
       steps,
     });
