@@ -594,17 +594,11 @@ function MatchdayStudio() {
    PAGE EXPORT
    ========================================== */
 
+import MatchdayLoading from "./loading";
+
 export default function MatchdayPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="nms-loading">
-          <Activity size={22} />
-
-          Loading Matchday Studio...
-        </div>
-      }
-    >
+    <Suspense fallback={<MatchdayLoading />}>
       <MatchdayStudio />
     </Suspense>
   );
