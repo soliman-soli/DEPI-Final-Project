@@ -1,0 +1,240 @@
+
+/* ======================================================
+   NEXUS STUDIO
+   INTERACTIVE HERO — MOUSE PARALLAX & SPOTLIGHT
+   ====================================================== */
+
+.nxd-dashboard .nxd-hero {
+
+  --nxd-parallax-x: 0px;
+  --nxd-parallax-y: 0px;
+  --nxd-parallax-scale: 1;
+
+  --nxd-spotlight-x: 50%;
+  --nxd-spotlight-y: 50%;
+  --nxd-spotlight-opacity: 0;
+
+  --nxd-content-x: 0px;
+  --nxd-content-y: 0px;
+
+}
+
+
+/* ======================================================
+   IMAGE PARALLAX
+
+   Individual transform properties avoid overriding
+   Framer Motion's existing transform animation.
+   ====================================================== */
+
+.nxd-dashboard
+.nxd-hero[data-hover-effects="enabled"]
+.nxd-hero-image {
+
+  translate:
+    var(--nxd-parallax-x)
+    var(--nxd-parallax-y);
+
+  scale: var(--nxd-parallax-scale);
+
+  will-change: translate, scale;
+
+  transform-origin: center center;
+
+}
+
+
+/* ======================================================
+   CURSOR SPOTLIGHT
+   ====================================================== */
+
+.nxd-dashboard .nxd-hero::after {
+
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 1;
+
+  pointer-events: none;
+
+  border-radius: inherit;
+
+  background:
+
+    radial-gradient(
+      circle 210px at
+      var(--nxd-spotlight-x)
+      var(--nxd-spotlight-y),
+
+      rgba(132, 235, 255, 0.16) 0%,
+
+      rgba(56, 217, 245, 0.09) 35%,
+
+      rgba(56, 217, 245, 0.025) 70%,
+
+      transparent 100%
+    );
+
+  opacity: var(--nxd-spotlight-opacity);
+
+  mix-blend-mode: screen;
+
+}
+
+
+/* ======================================================
+   INTERACTIVE BORDER GLOW
+   ====================================================== */
+
+.nxd-dashboard .nxd-hero::before {
+
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 4;
+
+  padding: 1px;
+
+  border-radius: inherit;
+
+  pointer-events: none;
+
+  background:
+
+    radial-gradient(
+      circle 260px at
+      var(--nxd-spotlight-x)
+      var(--nxd-spotlight-y),
+
+      rgba(165, 231, 255, 0.8),
+
+      rgba(56, 217, 245, 0.28),
+
+      transparent 80%
+    );
+
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  mask-composite: exclude;
+
+  opacity: var(--nxd-spotlight-opacity);
+
+}
+
+
+/* ======================================================
+   FLOATING HERO CONTENT
+   ====================================================== */
+
+.nxd-dashboard
+.nxd-hero[data-hover-effects="enabled"]
+.nxd-hero-content {
+
+  translate:
+    var(--nxd-content-x)
+    var(--nxd-content-y);
+
+  will-change: translate;
+
+}
+
+
+/* ======================================================
+   PREMIUM HERO HOVER
+   ====================================================== */
+
+.nxd-dashboard .nxd-hero {
+
+  transition:
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+
+  .nxd-dashboard .nxd-hero:hover {
+
+    border-color:
+      rgba(56, 217, 245, 0.3);
+
+    box-shadow:
+
+      0 20px 65px
+      rgba(0, 0, 0, 0.25),
+
+      0 0 35px
+      rgba(56, 217, 245, 0.035);
+
+  }
+
+}
+
+
+/* ======================================================
+   TOUCH DEVICES
+   ====================================================== */
+
+@media (hover: none), (pointer: coarse) {
+
+  .nxd-dashboard .nxd-hero::before,
+  .nxd-dashboard .nxd-hero::after {
+
+    display: none;
+
+  }
+
+  .nxd-dashboard .nxd-hero-image,
+  .nxd-dashboard .nxd-hero-content {
+
+    translate: none !important;
+
+    scale: none !important;
+
+    will-change: auto;
+
+  }
+
+}
+
+
+/* ======================================================
+   REDUCED MOTION ACCESSIBILITY
+   ====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nxd-dashboard .nxd-hero-image,
+  .nxd-dashboard .nxd-hero-content {
+
+    translate: none !important;
+
+    scale: none !important;
+
+    will-change: auto;
+
+  }
+
+  .nxd-dashboard .nxd-hero::before,
+  .nxd-dashboard .nxd-hero::after {
+
+    display: none;
+
+  }
+
+  .nxd-dashboard .nxd-hero {
+
+    transition: none !important;
+
+  }
+
+}
