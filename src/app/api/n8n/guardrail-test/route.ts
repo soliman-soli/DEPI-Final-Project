@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import { callN8nWebhook } from "@/lib/n8n/client";
+import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { getStudioStore } from "@/lib/data/mock-store";
 import { listMatchesWithPackages } from "@/lib/data/studio-repository";
 import { extractGroundingTokens } from "@/lib/football/dossier";
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       explanation?: string;
       evidence?: Record<string, unknown>;
       steps?: ExecutionTraceStep[];
-    }>(process.env.N8N_GUARDRAIL_TEST_URL, parsed.data);
+    }>(resolveN8nWebhookUrl("guardrail-test"), parsed.data);
 
     if (liveRes.ok && liveRes.data) {
       const liveSteps = Array.isArray(liveRes.data.steps) && liveRes.data.steps.length > 0

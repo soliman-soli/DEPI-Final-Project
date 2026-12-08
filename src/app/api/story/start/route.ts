@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import { callN8nWebhook, isN8nUrlConfigured } from "@/lib/n8n/client";
+import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { checkOutboxRateLimit, stripHtml } from "@/lib/outbox/validation";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
 
@@ -50,10 +50,10 @@ export async function POST(req: Request) {
     );
   }
 
-  const url = process.env.N8N_MATCH_STORY_URL;
-  if (!isN8nUrlConfigured(url)) {
+  const url = resolveN8nWebhookUrl("match-story");
+  if (!url) {
     return NextResponse.json(
-      { error: "N8N_MATCH_STORY_URL is not configured on the server." },
+      { error: "N8N_WEBHOOK_BASE_URL is not configured on the server." },
       { status: 503 },
     );
   }

@@ -9,25 +9,25 @@ import { PageHeader } from "@/components/studio/page-header";
 const WORKFLOWS = [
   {
     name: "match-library",
-    endpoint: "/api/library/list & /api/library/import -> N8N_MATCH_LIBRARY_URL",
+    endpoint: "/api/library/list & /api/library/import -> N8N_WEBHOOK_BASE_URL/match-library",
     summary:
       "Queries historical fixtures (2022–2024) from API-Football and imports verified football dossiers into public.matches.",
   },
   {
     name: "match-story",
-    endpoint: "/api/story/start -> N8N_MATCH_STORY_URL",
+    endpoint: "/api/story/start -> N8N_WEBHOOK_BASE_URL/match-story",
     summary:
       "Extracts chronological match moments, schedules intervals, drafts 6 EN/AR-EG variants, checks compliance via Playbook RAG, and saves AI illustrations into moment-images.",
   },
   {
     name: "moment-revise",
-    endpoint: "/api/approvals (changes_requested) -> N8N_MOMENT_REVISE_URL",
+    endpoint: "/api/approvals (changes_requested) -> N8N_WEBHOOK_BASE_URL/moment-revise",
     summary:
       "Applies reviewer feedback (min 3 chars) to revise post variants and regenerate moment assets before re-entering human review.",
   },
   {
     name: "media-desk-chat",
-    endpoint: "/api/media-desk/chat -> N8N_MEDIA_DESK_CHAT_URL",
+    endpoint: "/api/media-desk/chat -> N8N_WEBHOOK_BASE_URL/media-desk-chat",
     summary:
       "Conversational Media Desk agent that reads imported dossiers and pushes agent.reply cards to /api/n8n/outbox.",
   },
@@ -39,13 +39,13 @@ const WORKFLOWS = [
   },
   {
     name: "playbook-ingest",
-    endpoint: "/api/n8n/playbook-ingest -> N8N_PLAYBOOK_INGEST_URL",
+    endpoint: "/api/n8n/playbook-ingest -> N8N_WEBHOOK_BASE_URL/playbook-ingest",
     summary:
       "Parses Sponsor Playbook PDFs into pgvector chunks for retrieval-augmented compliance evaluation.",
   },
   {
     name: "guardrail-test",
-    endpoint: "/api/n8n/guardrail-test -> N8N_GUARDRAIL_TEST_URL",
+    endpoint: "/api/n8n/guardrail-test -> N8N_WEBHOOK_BASE_URL/guardrail-test",
     summary:
       "Tests PostgreSQL publish locks, dossier path grounding, and AI-illustration IP disclosure enforcement.",
   },

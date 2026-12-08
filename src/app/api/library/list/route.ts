@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { callN8nWebhook, isN8nUrlConfigured } from "@/lib/n8n/client";
+import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { listMatchesWithPackages } from "@/lib/data/studio-repository";
 import { checkOutboxRateLimit } from "@/lib/outbox/validation";
 
@@ -55,11 +55,11 @@ export async function POST(req: Request) {
     importedRes.items.map((i) => [i.match.external_id, i.match.id]),
   );
 
-  const url = process.env.N8N_MATCH_LIBRARY_URL;
-  if (!isN8nUrlConfigured(url)) {
+  const url = resolveN8nWebhookUrl("match-library");
+  if (!url) {
     return NextResponse.json(
       {
-        error: "N8N_MATCH_LIBRARY_URL is not configured. Configure it on the server to query API-Football fixtures.",
+        error: "N8N_WEBHOOK_BASE_URL is not configured. Configure it on the server to query API-Football fixtures.",
         fixtures: [],
       },
       { status: 503 },

@@ -7,7 +7,7 @@ import {
   recordApprovalDecision,
 } from "@/lib/data/studio-repository";
 import { getStudioStore } from "@/lib/data/mock-store";
-import { callN8nWebhook, isN8nUrlConfigured } from "@/lib/n8n/client";
+import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import {
   getSupabaseAdminClient,
   isSupabaseServerConfigured,
@@ -105,8 +105,8 @@ export async function POST(req: Request) {
     const isLive = isSupabaseServerConfigured() && result.source === "supabase";
 
     if (parsed.data.decision === "changes_requested") {
-      const reviseUrl = process.env.N8N_MOMENT_REVISE_URL;
-      if (isN8nUrlConfigured(reviseUrl)) {
+      const reviseUrl = resolveN8nWebhookUrl("moment-revise");
+      if (reviseUrl) {
         void callN8nWebhook(
           reviseUrl,
           {

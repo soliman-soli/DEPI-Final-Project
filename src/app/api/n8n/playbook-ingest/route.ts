@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callN8nWebhook } from "@/lib/n8n/client";
+import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { addIngestedPlaybookChunks } from "@/lib/data/studio-repository";
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
     const liveRes = await callN8nWebhook<{
       chunks_added?: number;
       steps?: ExecutionTraceStep[];
-    }>(process.env.N8N_PLAYBOOK_INGEST_URL, {
+    }>(resolveN8nWebhookUrl("playbook-ingest"), {
       storage_path: storagePath,
       filename: file.name,
       sponsor_id: sponsorId,

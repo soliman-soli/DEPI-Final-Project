@@ -312,7 +312,7 @@ export const ar: DeepString<typeof en> = {
     composerPlaceholder: "اسأل مكتب الإعلام عن مباراة مستوردة أو مسودة...",
     send: "إرسال",
     typing: "وكيل مكتب الإعلام يكتب الرد...",
-    timeoutError: "انتهت مهلة الانتظار ٩٠ ثانية لرد مكتب الإعلام. تحقق من N8N_MEDIA_DESK_CHAT_URL وحاول مجدداً.",
+    timeoutError: "انتهت مهلة الانتظار ٩٠ ثانية لرد مكتب الإعلام. تحقق من N8N_WEBHOOK_BASE_URL وحاول مجدداً.",
     openPackage: "فتح في الاعتمادات",
   },
   playbook: {

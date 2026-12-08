@@ -1,3 +1,11 @@
+export type N8nWorkflowSlug =
+  | "match-library"
+  | "match-story"
+  | "moment-revise"
+  | "media-desk-chat"
+  | "playbook-ingest"
+  | "guardrail-test";
+
 export interface N8nCallResult<T> {
   ok: boolean;
   mode: "live" | "fallback";
@@ -11,6 +19,47 @@ export function isN8nUrlConfigured(url: string | undefined): url is string {
       url.startsWith("http") &&
       !url.includes("your-n8n-instance")
   );
+}
+
+function getOverrideEnvForSlug(slug: N8nWorkflowSlug): string | undefined {
+  switch (slug) {
+    case "match-library":
+      return process.env.N8N_MATCH_LIBRARY_URL;
+    case "match-story":
+      return process.env.N8N_MATCH_STORY_URL;
+    case "moment-revise":
+      return process.env.N8N_MOMENT_REVISE_URL;
+    case "media-desk-chat":
+      return process.env.N8N_MEDIA_DESK_CHAT_URL;
+    case "playbook-ingest":
+      return process.env.N8N_PLAYBOOK_INGEST_URL;
+    case "guardrail-test":
+      return process.env.N8N_GUARDRAIL_TEST_URL;
+  }
+}
+
+export function resolveN8nWebhookUrl(slug: N8nWorkflowSlug): string | undefined {
+  const override = getOverrideEnvForSlug(slug);
+  if (isN8nUrlConfigured(override)) {
+    return override.trim();
+  }
+
+  const rawBase =
+    process.env.N8N_WEBHOOK_BASE_URL ||
+    process.env.N8N_BASE_URL ||
+    process.env.N8N_INTAKE_WEBHOOK_URL;
+  if (!isN8nUrlConfigured(rawBase)) {
+    return undefined;
+  }
+
+  const base = rawBase.trim().replace(/\/+$/, "");
+  if (/\/webhook(?:-test)?$/i.test(base)) {
+    return `${base}/${slug}`;
+  }
+  if (/\/webhook(?:-test)?\/[^/]+$/i.test(base)) {
+    return `${base.replace(/\/[^/]+$/, "")}/${slug}`;
+  }
+  return `${base}/webhook/${slug}`;
 }
 
 export async function callN8nWebhook<T>(

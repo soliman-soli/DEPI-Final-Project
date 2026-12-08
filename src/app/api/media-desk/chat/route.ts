@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { callN8nWebhook, isN8nUrlConfigured } from "@/lib/n8n/client";
+import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { checkOutboxRateLimit, stripHtml } from "@/lib/outbox/validation";
 
 const ChatRequestSchema = z.object({
@@ -52,10 +52,10 @@ export async function POST(req: Request) {
     );
   }
 
-  const chatWebhookUrl = process.env.N8N_MEDIA_DESK_CHAT_URL;
-  if (!isN8nUrlConfigured(chatWebhookUrl)) {
+  const chatWebhookUrl = resolveN8nWebhookUrl("media-desk-chat");
+  if (!chatWebhookUrl) {
     return NextResponse.json(
-      { error: "N8N_MEDIA_DESK_CHAT_URL is not configured on the server." },
+      { error: "N8N_WEBHOOK_BASE_URL is not configured on the server." },
       { status: 503 },
     );
   }

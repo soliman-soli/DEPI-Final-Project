@@ -179,7 +179,7 @@ function StoryPlannerInner() {
               <CardTitle>{t.story.generateBtn}</CardTitle>
               <CardDescription>
                 {tr(
-                  "Dispatches N8N_MATCH_STORY_URL (202 ack) and streams newly written package_moments via Realtime.",
+                  "Dispatches N8N_WEBHOOK_BASE_URL/match-story (202 ack) and streams newly written package_moments via Realtime.",
                   "يرسل خطة القصة إلى n8n ويعرض اللحظات المولدة مباشرة."
                 )}
               </CardDescription>
