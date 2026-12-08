@@ -66,8 +66,16 @@ export async function POST(req: Request) {
     );
   }
 
+  type RawN8nFixture = Partial<LibraryFixtureItem> & {
+    fixture_id: number | string;
+    home?: string;
+    away?: string;
+    home_goals?: number | null;
+    away_goals?: number | null;
+  };
+
   const liveRes = await callN8nWebhook<{
-    fixtures?: LibraryFixtureItem[];
+    fixtures?: RawN8nFixture[];
     warnings?: string[];
   }>(
     url,
@@ -88,12 +96,20 @@ export async function POST(req: Request) {
     );
   }
 
-  const fixtures = (liveRes.data.fixtures ?? []).map((f) => {
+  const fixtures: LibraryFixtureItem[] = (liveRes.data.fixtures ?? []).map((f) => {
     const extId = f.external_id || `af-${f.fixture_id}`;
     const existingMatchId = importedByExternalId.get(extId);
     return {
-      ...f,
+      fixture_id: f.fixture_id,
       external_id: extId,
+      date: f.date ?? "",
+      round: f.round ?? "",
+      league: f.league ?? "",
+      home_team: f.home_team ?? f.home ?? "Home",
+      away_team: f.away_team ?? f.away ?? "Away",
+      home_score: f.home_score ?? f.home_goals ?? null,
+      away_score: f.away_score ?? f.away_goals ?? null,
+      venue: f.venue,
       imported: Boolean(f.imported || existingMatchId),
       match_id: f.match_id ?? existingMatchId,
     };
