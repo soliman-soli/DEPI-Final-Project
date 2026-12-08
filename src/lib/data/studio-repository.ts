@@ -54,7 +54,11 @@ function hydrateFromMemory(pkgId: string): HydratedPackage | null {
 
 export async function listMatchesWithPackages(): Promise<{
   source: "supabase" | "demo";
-  items: Array<{ match: MatchRecord; pkg: ContentPackageRecord | null }>;
+  items: Array<{
+    match: MatchRecord;
+    pkg: ContentPackageRecord | null;
+    packages: ContentPackageRecord[];
+  }>;
 }> {
   const supabase = getSupabaseAdminClient();
   if (supabase && isSupabaseServerConfigured()) {
@@ -68,16 +72,22 @@ export async function listMatchesWithPackages(): Promise<{
           supabase.from("content_packages").select("*"),
         ]);
       if (!mErr && !pErr && matches) {
-        const pkgMap = new Map<string, ContentPackageRecord>();
+        const pkgMap = new Map<string, ContentPackageRecord[]>();
         for (const p of (pkgs ?? []) as ContentPackageRecord[]) {
-          pkgMap.set(p.match_id, p);
+          const list = pkgMap.get(p.match_id) ?? [];
+          list.push(p);
+          pkgMap.set(p.match_id, list);
         }
         return {
           source: "supabase",
-          items: (matches as MatchRecord[]).map((match) => ({
-            match,
-            pkg: pkgMap.get(match.id) ?? null,
-          })),
+          items: (matches as MatchRecord[]).map((match) => {
+            const matchPkgs = pkgMap.get(match.id) ?? [];
+            return {
+              match,
+              pkg: matchPkgs[0] ?? null,
+              packages: matchPkgs,
+            };
+          }),
         };
       }
     } catch {
@@ -91,10 +101,14 @@ export async function listMatchesWithPackages(): Promise<{
   );
   return {
     source: "demo",
-    items: sorted.map((match) => ({
-      match,
-      pkg: store.packages.find((p) => p.match_id === match.id) ?? null,
-    })),
+    items: sorted.map((match) => {
+      const matchPkgs = store.packages.filter((p) => p.match_id === match.id);
+      return {
+        match,
+        pkg: matchPkgs[0] ?? null,
+        packages: matchPkgs,
+      };
+    }),
   };
 }
 

@@ -41,7 +41,7 @@ export default function MatchLibraryPage() {
 
   const [fixtures, setFixtures] = useState<LibraryFixtureItem[]>([]);
   const [importedMatches, setImportedMatches] = useState<
-    Array<{ match: MatchRecord; packages: ContentPackageRecord[] }>
+    Array<{ match: MatchRecord; pkg?: ContentPackageRecord | null; packages?: ContentPackageRecord[] }>
   >([]);
   const [loadingFixtures, setLoadingFixtures] = useState(false);
   const [importingId, setImportingId] = useState<string | number | null>(null);
@@ -407,9 +407,10 @@ export default function MatchLibraryPage() {
             />
           ) : (
             <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
-              {importedMatches.map(({ match, packages }) => {
+              {importedMatches.map(({ match, pkg, packages }) => {
                 const { home, away } = getMatchTeams(match.payload);
                 const score = getMatchScore(match.payload);
+                const pkgs = packages ?? (pkg ? [pkg] : []);
                 return (
                   <div
                     key={match.id}
@@ -432,7 +433,7 @@ export default function MatchLibraryPage() {
                         {home.name} {score.home} - {score.away} {away.name}
                       </div>
                       <div className="text-xs text-[var(--text-2)]">
-                        {match.payload.sponsor} · {packages.length} {tr("moments", "لحظات")}
+                        {match.payload.sponsor} · {pkgs.length} {tr("moments", "لحظات")}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

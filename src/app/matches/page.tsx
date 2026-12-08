@@ -22,7 +22,8 @@ import { StatusBadge } from "@/components/status-badge";
 
 interface MatchWithPackages {
   match: MatchRecord;
-  packages: ContentPackageRecord[];
+  pkg?: ContentPackageRecord | null;
+  packages?: ContentPackageRecord[];
 }
 
 export default function MatchesPage() {
@@ -119,10 +120,11 @@ export default function MatchesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4">
-          {filtered.map(({ match, packages }) => {
+          {filtered.map(({ match, pkg, packages }) => {
             const { home, away } = getMatchTeams(match.payload);
             const score = getMatchScore(match.payload);
-            const primaryPkg = packages[0];
+            const pkgs = packages ?? (pkg ? [pkg] : []);
+            const primaryPkg = pkgs[0];
             return (
               <Card key={match.id}>
                 <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
@@ -152,7 +154,7 @@ export default function MatchesPage() {
                       <span>{match.payload.sponsor}</span>
                       <span>·</span>
                       <span>
-                        {packages.length} {t.matches.packagesCol}
+                        {pkgs.length} {t.matches.packagesCol}
                       </span>
                       {match.payload.venue && (
                         <>

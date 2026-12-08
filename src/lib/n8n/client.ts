@@ -92,10 +92,19 @@ export async function callN8nWebhook<T>(
     });
 
     if (!res.ok) {
+      let detail = "";
+      try {
+        const raw = await res.text();
+        detail = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+      } catch {
+        // ignore body read error
+      }
       return {
         ok: false,
         mode: "fallback",
-        error: `n8n responded with HTTP ${res.status}`,
+        error: detail
+          ? `n8n responded with HTTP ${res.status}: ${detail}`
+          : `n8n responded with HTTP ${res.status}`,
       };
     }
 

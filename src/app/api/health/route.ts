@@ -35,12 +35,23 @@ export async function GET() {
     ),
   };
 
-  const n8nConfigured = Boolean(resolveN8nWebhookUrl("match-library"));
+  const resolvedN8n = resolveN8nWebhookUrl("match-library");
+  const n8nConfigured = Boolean(resolvedN8n);
+  const n8nWebhookMode = !resolvedN8n
+    ? "none"
+    : resolvedN8n.includes("/webhook-test/")
+      ? "webhook-test"
+      : resolvedN8n.includes("/webhook/")
+        ? "webhook"
+        : "other";
 
   const supabaseStatus: {
     configured: boolean;
     connected: boolean;
-    tables: Record<string, { ok: boolean; count: number | null; error?: string }>;
+    tables: Record<
+      string,
+      { ok: boolean; status?: number; count: number | null; error?: string }
+    >;
     bucketMomentImages: { ok: boolean; error?: string };
   } = {
     configured: isSupabaseServerConfigured(),
@@ -54,14 +65,23 @@ export async function GET() {
     const results = await Promise.all(
       TABLES.map(async (table) => {
         try {
-          const { count, error } = await supabase
+          const { status, count, error } = await supabase
             .from(table)
-            .select("id", { count: "exact", head: true });
+            .select("id", { count: "exact" })
+            .limit(1);
           return [
             table,
             error
-              ? { ok: false, count: null, error: `${error.code ?? "ERR"}: ${error.message}` }
-              : { ok: true, count: count ?? 0 },
+              ? {
+                  ok: false,
+                  status,
+                  count: null,
+                  error:
+                    [error.code, error.message, error.details, error.hint]
+                      .filter(Boolean)
+                      .join(" · ") || `HTTP ${status}`,
+                }
+              : { ok: true, status, count: count ?? 0 },
           ] as const;
         } catch (err) {
           return [
@@ -98,6 +118,7 @@ export async function GET() {
     ok: supabaseStatus.connected && n8nConfigured,
     env,
     n8nConfigured,
+    n8nWebhookMode,
     supabase: supabaseStatus,
   });
 }
