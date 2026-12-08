@@ -58,7 +58,7 @@ const SAMPLE_PREVIEW_MATCH: MatchRecord = {
     season: 2024,
     round: "Regular Season - 31",
     date: "2024-04-04T19:15:00Z",
-    venue: "Stamford Bridge",
+    venue: "Emirates Stadium",
     teams: {
       home: { name: "Arsenal", tag: "ARS", score: 2 },
       away: { name: "Chelsea", tag: "CHE", score: 1 },
@@ -1067,7 +1067,9 @@ export default function LandingPage() {
               nexus / approval workspace
             </span>
 
-            <small>DEMO PREVIEW</small>
+            <small>
+              {lang === "ar" ? "عينة معاينة تجريبية" : "SAMPLE PREVIEW DATA"}
+            </small>
 
           </div>
 

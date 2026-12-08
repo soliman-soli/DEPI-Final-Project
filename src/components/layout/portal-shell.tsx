@@ -114,6 +114,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
   const [outputMode, setOutputMode] = useState<OutputMode>("portal_only");
+  const [healthStatus, setHealthStatus] = useState<"live" | "degraded" | "offline" | "checking">(
+    isSupabaseBrowserConfigured() ? "checking" : "offline"
+  );
 
   const isMarketing = pathname === "/";
   const isLive = isSupabaseBrowserConfigured();
@@ -181,6 +184,32 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       void loadPendingApprovals();
     }
   }, [isMarketing, loadPendingApprovals]);
+
+  useEffect(() => {
+    if (isMarketing) return;
+    let active = true;
+    const checkHealth = async () => {
+      try {
+        const res = await fetch("/api/health", { cache: "no-store" });
+        if (!res.ok) {
+          if (active) setHealthStatus("offline");
+          return;
+        }
+        const json = (await res.json()) as { status?: "live" | "degraded" | "offline" };
+        if (active) {
+          setHealthStatus(json.status ?? "offline");
+        }
+      } catch {
+        if (active) setHealthStatus("offline");
+      }
+    };
+    void checkHealth();
+    const timer = window.setInterval(() => void checkHealth(), 45_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [isMarketing]);
 
   useRealtimeFeed(loadPendingApprovals);
 
@@ -420,21 +449,43 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <div className="nexus-sidebar-footer">
           <WarmTooltip
             side="top"
-            content={isLive ? t.common.liveTooltip : t.common.demoDataTooltip}
+            content={
+              healthStatus === "live"
+                ? t.common.liveTooltip
+                : healthStatus === "degraded"
+                  ? lang === "ar"
+                    ? "أحد خدمات Supabase أو n8n غير متاح حالياً."
+                    : "Degraded: one of Supabase or n8n is unreachable."
+                  : t.common.demoDataTooltip
+            }
             className="w-full"
           >
             <div className="nexus-workspace-status">
               <NexusLogo collapsed />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-semibold">Nexus Football</div>
+                <div className="truncate text-xs font-semibold">Nexus Studio</div>
                 <div className="mt-1 flex items-center gap-1.5 text-[10px] text-[var(--text-2)]">
                   <span
                     className={cn(
                       "h-1.5 w-1.5 rounded-full",
-                      isLive ? "bg-[var(--success)]" : "bg-[var(--accent)]"
+                      healthStatus === "live"
+                        ? "bg-[var(--success)]"
+                        : healthStatus === "degraded"
+                          ? "bg-[var(--warning)]"
+                          : "bg-[var(--danger)]"
                     )}
                   />
-                  {isLive ? t.trace.liveBadge : t.trace.demoBadge}
+                  {healthStatus === "live"
+                    ? t.trace.liveBadge
+                    : healthStatus === "degraded"
+                      ? lang === "ar"
+                        ? "اتصال جزئي n8n / Supabase"
+                        : "Degraded n8n / Supabase"
+                      : isLive
+                        ? lang === "ar"
+                          ? "غير متصل"
+                          : "Offline"
+                        : t.trace.demoBadge}
                 </div>
               </div>
               <Info className="h-4 w-4 shrink-0 text-[var(--text-3)]" />
@@ -458,9 +509,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div dir="ltr" className="stadium-workspace nexus-workspace">
+    <div dir={dir} className="stadium-workspace nexus-workspace">
       <aside
-        dir="ltr"
+        dir={dir}
         className={cn(
           "stadium-sidebar nexus-desktop-sidebar hidden lg:block",
           collapsed ? "w-[80px]" : "w-[240px]"
@@ -478,7 +529,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 bg-black/60"
           />
           <aside
-            dir="ltr"
+            dir={dir}
             className="stadium-sidebar relative z-10 h-full w-[260px]"
           >
             {renderSidebarLinks(true)}

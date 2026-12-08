@@ -109,7 +109,7 @@ export const en = {
     },
     automationTitle: "Automation",
     automationSub: "Portal-first n8n workflows backed by Supabase PostgreSQL, pgvector, and Storage.",
-    footerNote: "Match-Day Studio Portal • Football Match Stories & Sponsor Compliance",
+    footerNote: "Nexus Studio • Football Match Stories & Sponsor Compliance",
     preview: {
       badgeSummary: "95% tone · 0 banned brands",
       checklistTitle: "Compliance checklist",
