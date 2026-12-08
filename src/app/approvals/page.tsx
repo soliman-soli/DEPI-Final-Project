@@ -49,7 +49,6 @@ import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/studio/empty-state";
 import { ErrorState } from "@/components/studio/error-state";
 import { PageHeader } from "@/components/studio/page-header";
-import { ExecutionTrace } from "@/components/studio/execution-trace";
 import { AnimatedList } from "@/components/react-bits/animated-list";
 import { FuseButton } from "@/components/react-bits/fuse-button";
 import { HoldButton } from "@/components/react-bits/hold-button";
@@ -117,7 +116,9 @@ function ApprovalsWorkspace() {
 
   const [decisionTrace, setDecisionTrace] = useState<{
     packageId: string;
-    mode: "live" | "fallback";
+    mode: "live" | "fallback" | "unknown";
+    decision: ApprovalDecision;
+    reviewerName: string;
     steps: ExecutionTraceStep[];
   } | null>(null);
 
@@ -356,13 +357,13 @@ function ApprovalsWorkspace() {
         updateOnboardingState({ approved: true });
       }
 
-      if (Array.isArray(json.steps)) {
-        setDecisionTrace({
-          packageId,
-          mode: json.mode === "live" ? "live" : "fallback",
-          steps: json.steps,
-        });
-      }
+      setDecisionTrace({
+        packageId,
+        mode: json.mode === "live" || json.mode === "fallback" ? json.mode : "unknown",
+        decision,
+        reviewerName: savedApproval.reviewer_name,
+        steps: Array.isArray(json.steps) ? json.steps : [],
+      });
 
       setFeedbackModal({ open: false, decision: "changes_requested" });
       setFeedbackText("");
@@ -393,7 +394,7 @@ function ApprovalsWorkspace() {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="nexus-approvals-page grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Skeleton className="h-[460px] lg:col-span-4" />
         <Skeleton className="h-[460px] lg:col-span-8" />
       </div>
@@ -497,7 +498,7 @@ function ApprovalsWorkspace() {
   };
 
   return (
-    <div className="nexus-review space-y-6">
+    <div className="nexus-review nexus-approvals-page space-y-6">
       <div className="nexus-review-heading">
       <PageHeader
         title={t.approvals.title}
@@ -851,19 +852,50 @@ function ApprovalsWorkspace() {
                 </details>
 
                 {decisionTrace && decisionTrace.packageId === selected.pkg.id ? (
-                  <div className="p-5">
-                    <ExecutionTrace
-                      title={t.approvals.traceTitle}
-                      steps={decisionTrace.steps}
-                      mode={decisionTrace.mode}
-                      labels={{
-                        liveBadge: t.trace.liveBadge,
-                        demoBadge: t.trace.demoBadge,
-                        evidence: t.trace.evidence,
-                        statusMap: t.trace.statuses,
-                      }}
-                    />
-                  </div>
+                  <section className="nexus-decision-receipt" aria-label={tr("Decision receipt", "إيصال القرار")}>
+                    <div className="nexus-decision-header">
+                      <span className="nexus-decision-icon" data-decision={decisionTrace.decision}>
+                        {decisionTrace.decision === "approved" ? <Check aria-hidden="true" /> : decisionTrace.decision === "rejected" ? <X aria-hidden="true" /> : <Pencil aria-hidden="true" />}
+                      </span>
+                      <div className="nexus-decision-copy">
+                        <p className="nexus-decision-eyebrow">{tr("HUMAN REVIEW · DECISION RECEIPT", "المراجعة البشرية · إيصال القرار")}</p>
+                        <h3>{decisionTrace.decision === "approved" ? tr("Package approved", "تمت الموافقة على الحزمة") : decisionTrace.decision === "rejected" ? tr("Package rejected", "تم رفض الحزمة") : tr("Changes requested", "تم طلب تعديلات")}</h3>
+                        <p>{tr("Reviewer", "المراجع")}: {decisionTrace.reviewerName}</p>
+                      </div>
+                      <span className="nexus-decision-mode">{decisionTrace.mode === "live" ? t.trace.liveBadge : decisionTrace.mode === "fallback" ? t.trace.demoBadge : tr("Mode not reported", "وضع التنفيذ غير مسجل")}</span>
+                    </div>
+                    <p className="nexus-decision-note">{tr("This receipt describes the review decision, not AI agent completion or publication.", "هذا الإيصال يوضح قرار المراجعة، وليس اكتمال عمل الوكلاء أو النشر.")}</p>
+                    <details className="nexus-decision-details" key={`${decisionTrace.packageId}-${decisionTrace.decision}`}>
+                      <summary>
+                        <span>{t.approvals.traceTitle}</span>
+                        <span className="nexus-decision-count">{decisionTrace.steps.length} {tr("reported steps", "خطوات مسجلة")}</span>
+                      </summary>
+                      {decisionTrace.steps.length === 0 ? (
+                        <p className="nexus-decision-note">{tr("No execution steps were returned.", "لم يتم إرجاع خطوات تنفيذ.")}</p>
+                      ) : (
+                        <ol className="nexus-decision-timeline">
+                          {decisionTrace.steps.map((step, index) => (
+                            <li key={`${step.id}-${index}`} data-status={step.status}>
+                              <span className="nexus-decision-node" aria-hidden="true">{step.status === "done" ? <Check /> : step.status === "failed" ? <X /> : index + 1}</span>
+                              <div className="nexus-decision-step">
+                                <div className="nexus-decision-step-head">
+                                  <strong>{step.title}</strong>
+                                  <span className="nexus-decision-status">{t.trace.statuses[step.status] ?? step.status}</span>
+                                </div>
+                                <p>{step.layer}{typeof step.durationMs === "number" && Number.isFinite(step.durationMs) && step.durationMs > 0 ? ` · ${step.durationMs} ms` : ""}</p>
+                                {step.evidence != null ? (
+                                  <details className="nexus-decision-evidence">
+                                    <summary>{t.trace.evidence}</summary>
+                                    <pre>{JSON.stringify(step.evidence, null, 2)}</pre>
+                                  </details>
+                                ) : null}
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </details>
+                  </section>
                 ) : null}
 
                 {selected.approvals.length > 0 ? (
@@ -1042,7 +1074,7 @@ export default function ApprovalsPage() {
   return (
     <Suspense
       fallback={
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="nexus-approvals-page grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Skeleton className="h-[460px] lg:col-span-4" />
           <Skeleton className="h-[460px] lg:col-span-8" />
         </div>

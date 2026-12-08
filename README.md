@@ -439,7 +439,7 @@ flowchart TD
         DEMO[Run Demo]
         REVIEW[Review Workspace]
         PLAYBOOK[Sponsor Playbook]
-        REPORT[Reports and Audit]
+        REPORT[Reports]
     end
 
     subgraph Application
@@ -836,7 +836,6 @@ flowchart TD
 - Match Details.
 - Approvals.
 - Package Details.
-- Audit.
 
 #### Main API
 
@@ -902,7 +901,6 @@ flowchart TD
 - Approvals.
 - Package Details.
 - Dashboard.
-- Audit.
 
 Portal review actions and Slack actions are related
 business operations. They are not necessarily implemented
@@ -1009,10 +1007,8 @@ Related endpoint:
 
 #### Connected Pages
 
-- Guardrails.
 - Reports.
 - Dashboard.
-- Audit.
 
 ---
 
@@ -1122,7 +1118,6 @@ flowchart TD
 #### Connected Pages
 
 - Sponsor Playbook.
-- Guardrails.
 - Package Details.
 - Architecture.
 
@@ -1209,7 +1204,7 @@ schema and TypeScript models.
 
 ## 12. Frontend Pages
 
-The portal contains twelve primary page routes.
+The portal contains ten primary page routes. The standalone Guardrails and Audit Ledger pages have been removed; their backend APIs, workflow logic and audit records remain available.
 
 ### 12.1 Landing Page
 
@@ -1484,31 +1479,7 @@ Inspect a complete generated content package.
 
 ---
 
-### 12.8 Guardrails
-
-| Property | Value |
-|---|---|
-| Route | `/guardrails` |
-| Source | `src/app/guardrails/page.tsx` |
-| Workflow | WF-03, WF-01 |
-| API | `/api/n8n/guardrail-test` |
-
-#### Purpose
-
-Test and inspect validation behavior.
-
-#### Features
-
-- Banned brand tests.
-- Required sponsor checks.
-- Character-limit tests.
-- Validation probes.
-- Pass and fail results.
-- Guardrail explanations.
-
----
-
-### 12.9 Sponsor Playbook
+### 12.8 Sponsor Playbook
 
 | Property | Value |
 |---|---|
@@ -1535,7 +1506,7 @@ Editor in WF-01.
 
 ---
 
-### 12.10 Reports
+### 12.9 Reports
 
 | Property | Value |
 |---|---|
@@ -1562,34 +1533,7 @@ successful publication or a fixed approval rate.
 
 ---
 
-### 12.11 Audit
-
-| Property | Value |
-|---|---|
-| Route | `/audit` |
-| Source | `src/app/audit/page.tsx` |
-| Workflow | All recorded workflow operations |
-| API | `/api/audit` |
-
-#### Purpose
-
-Provide operational traceability.
-
-#### Features
-
-- Activity records.
-- Status information.
-- Approval history.
-- Workflow-related events.
-- Recorded evidence.
-- Filtering and inspection.
-
-The audit page displays available records and does not
-guarantee that every external n8n event is captured.
-
----
-
-### 12.12 Architecture
+### 12.10 Architecture
 
 | Property | Value |
 |---|---|
@@ -1629,10 +1573,8 @@ not a live n8n execution engine.
 | Match Details | WF-01, WF-02 | Data inspection |
 | Approvals | WF-01, WF-02, WF-03 | Human review |
 | Package Details | WF-01, WF-02, WF-03, WF-05 | Inspection and review |
-| Guardrails | WF-03, WF-01 | Validation tests |
 | Playbook | WF-05, WF-01 | Ingestion and retrieval |
 | Reports | WF-03 | Reporting |
-| Audit | Recorded workflow events | Evidence inspection |
 | Architecture | All workflows | Explanation |
 | Slack Media Desk | WF-04 | External conversation |
 
@@ -1645,9 +1587,9 @@ flowchart LR
 
     WF2[Slack Interactions] --> APPROVALS[Approvals]
     WF2 --> PKG
-    WF2 --> AUDIT[Audit]
+    WF2 --> DASH
 
-    GUARD[Guardrails] --> WF3[Scheduled Jobs and Tests]
+    TEST[Guardrail Test API] --> WF3[Scheduled Jobs and Tests]
     WF3 --> REPORTS[Reports]
     WF3 --> DASH
 
@@ -2252,9 +2194,7 @@ DEPI-Final-Project/
     |   |-- approvals/page.tsx
     |   |-- architecture/page.tsx
     |   |-- architecture/architecture.css
-    |   |-- audit/page.tsx
     |   |-- dashboard/page.tsx
-    |   |-- guardrails/page.tsx
     |   |-- matches/page.tsx
     |   |-- matches/[id]/page.tsx
     |   |-- packages/[id]/page.tsx
@@ -2408,10 +2348,8 @@ Located in `src/app/`.
 | `matches/[id]/page.tsx` | Match details and associated artifacts. |
 | `approvals/page.tsx` | Human approval queue. |
 | `packages/[id]/page.tsx` | Complete package inspection and review. |
-| `guardrails/page.tsx` | Validation tests. |
 | `playbook/page.tsx` | Sponsor document management. |
 | `reports/page.tsx` | Reporting and export interface. |
-| `audit/page.tsx` | Operational records and evidence. |
 | `architecture/page.tsx` | Interactive system architecture. |
 
 ### 22.4 Backend Route Files
@@ -2569,8 +2507,8 @@ Located in `src/app/` unless otherwise specified.
 | `nexus-topbar.css` | Workspace header and topbar styling. |
 | `nexus-matches.css` | Match listing and details styling. |
 | `nexus-review.css` | Approvals and package review styling. |
-| `nexus-compliance.css` | Guardrails and playbook styling. |
-| `nexus-insights.css` | Reports and audit styling. |
+| `nexus-compliance.css` | Playbook and shared compliance styling. |
+| `nexus-insights.css` | Reports and shared audit styling. |
 | `nexus-final-polish.css` | Final shared interface refinements. |
 | `architecture/architecture.css` | Interactive architecture page styling. |
 
@@ -3187,17 +3125,7 @@ Select the appropriate review decision.
 Verify that the decision is represented separately
 from content generation.
 
-### Step 8 — Guardrails
-
-Open:
-
-```text
-/guardrails
-```
-
-Run supported validation test scenarios.
-
-### Step 9 — Sponsor Playbook
+### Step 8 — Sponsor Playbook
 
 Open:
 
@@ -3207,7 +3135,7 @@ Open:
 
 Inspect sponsor policies and retrieval behavior.
 
-### Step 10 — Reports
+### Step 9 — Reports
 
 Open:
 
@@ -3217,17 +3145,7 @@ Open:
 
 Inspect available reporting information.
 
-### Step 11 — Audit
-
-Open:
-
-```text
-/audit
-```
-
-Inspect recorded activity and decision evidence.
-
-### Step 12 — Architecture
+### Step 10 — Architecture
 
 Open:
 

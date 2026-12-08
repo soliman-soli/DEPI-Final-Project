@@ -1,9 +1,10 @@
+
 import type { Metadata } from "next";
 
 import {
+  Plus_Jakarta_Sans,
+  Cairo,
   IBM_Plex_Mono,
-  IBM_Plex_Sans,
-  IBM_Plex_Sans_Arabic,
 } from "next/font/google";
 
 import "./globals.css";
@@ -22,6 +23,7 @@ import "./nexus-background.css";
 import "./nexus-topbar.css";
 import "./nexus-matches.css";
 import "./nexus-final-polish.css";
+import "./nexus-typography.css";
 
 import { Providers } from "@/components/providers";
 import { PortalShell } from "@/components/layout/portal-shell";
@@ -35,27 +37,45 @@ import {
 } from "@/components/effects/matchday-launch-effects";
 
 
-const plexSans = IBM_Plex_Sans({
+/* ==========================================
+   ENGLISH TYPOGRAPHY
+   ========================================== */
+
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-plex-sans",
   display: "swap",
 });
 
-const plexArabic = IBM_Plex_Sans_Arabic({
+
+/* ==========================================
+   ARABIC TYPOGRAPHY
+   ========================================== */
+
+const cairo = Cairo({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-arabic",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-nexus-arabic",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
+
+/* ==========================================
+   CODE TYPOGRAPHY
+   ========================================== */
+
+const mono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-plex-mono",
   display: "swap",
 });
 
+
+/* ==========================================
+   METADATA
+   ========================================== */
 
 export const metadata: Metadata = {
   title: "Nexus Studio | Matchday Command Center",
@@ -64,6 +84,10 @@ export const metadata: Metadata = {
     "AI-powered esports matchday content studio with bilingual content generation, sponsor compliance, verified match statistics, and mandatory human approval.",
 };
 
+
+/* ==========================================
+   ROOT LAYOUT
+   ========================================== */
 
 export default function RootLayout({
   children,
@@ -76,7 +100,7 @@ export default function RootLayout({
       lang="en"
       dir="ltr"
       suppressHydrationWarning
-      className={`${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`}
+      className={`${jakarta.variable} ${cairo.variable} ${mono.variable}`}
     >
 
       <body className="min-h-screen bg-[var(--canvas)] text-[var(--text)] antialiased">

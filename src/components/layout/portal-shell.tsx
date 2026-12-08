@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, {
@@ -25,12 +26,11 @@ import {
   Info,
   Languages,
   LogOut,
+  MessageSquare,
   Menu,
   Moon,
   RotateCcw,
-  ScrollText,
   Search,
-  ShieldCheck,
   Sun,
   Swords,
   UserCheck,
@@ -353,8 +353,6 @@ export function PortalShell({
 
   /* ====================================================
      NAVIGATION
-
-     Existing routes are preserved.
      ==================================================== */
 
   const navGroups = [
@@ -368,18 +366,21 @@ export function PortalShell({
           icon: House,
           badge: undefined,
         },
+
         {
           href: "/matches",
           label: t.nav.matches,
           icon: Swords,
           badge: undefined,
         },
+
         {
           href: "/run-demo",
           label: t.nav.runDemo,
           icon: Zap,
           badge: undefined,
         },
+
         {
           href: "/approvals",
           label: t.nav.approvals,
@@ -389,6 +390,16 @@ export function PortalShell({
               ? pendingCount
               : undefined,
         },
+
+        {
+          href: "/feed-preview",
+          label:
+            lang === "ar"
+              ? "محادثات الفريق"
+              : "Team Chat",
+          icon: MessageSquare,
+          badge: undefined,
+        },
       ],
     },
 
@@ -396,12 +407,6 @@ export function PortalShell({
       title: t.nav.groups.compliance,
 
       items: [
-        {
-          href: "/guardrails",
-          label: t.nav.guardrails,
-          icon: ShieldCheck,
-          badge: undefined,
-        },
         {
           href: "/playbook",
           label: t.nav.playbook,
@@ -421,12 +426,7 @@ export function PortalShell({
           icon: FileBarChart2,
           badge: undefined,
         },
-        {
-          href: "/audit",
-          label: t.nav.audit,
-          icon: ScrollText,
-          badge: undefined,
-        },
+
         {
           href: "/architecture",
           label: t.nav.architecture,
@@ -438,12 +438,20 @@ export function PortalShell({
   ];
 
 
+  /* ====================================================
+     ACTIVE ROUTE
+     ==================================================== */
+
   const isActive = (href: string) =>
     href === "/"
       ? pathname === "/"
       : pathname === href ||
         pathname.startsWith(`${href}/`);
 
+
+  /* ====================================================
+     PAGE TITLE
+     ==================================================== */
 
   const getPageTitle = () => {
     if (pathname.startsWith("/dashboard")) {
@@ -466,20 +474,18 @@ export function PortalShell({
       return t.nav.approvals;
     }
 
+    if (pathname.startsWith("/feed-preview")) {
+      return lang === "ar"
+        ? "محادثات الفريق"
+        : "Team Chat";
+    }
+
     if (pathname.startsWith("/playbook")) {
       return t.nav.playbook;
     }
 
-    if (pathname.startsWith("/guardrails")) {
-      return t.nav.guardrails;
-    }
-
     if (pathname.startsWith("/reports")) {
       return t.nav.reports;
-    }
-
-    if (pathname.startsWith("/audit")) {
-      return t.nav.audit;
     }
 
     if (pathname.startsWith("/architecture")) {
@@ -907,7 +913,9 @@ export function PortalShell({
                   className="nexus-page-name"
                 >
                   {pathname === "/dashboard"
-                    ? lang === "ar" ? "الرئيسية" : "Home"
+                    ? lang === "ar"
+                      ? "الرئيسية"
+                      : "Home"
                     : getPageTitle()}
                 </span>
 
@@ -957,6 +965,8 @@ export function PortalShell({
 
             <div className="nexus-topbar-tools">
 
+              {/* Notifications */}
+
               <Link
                 href="/approvals"
                 className="nexus-notification"
@@ -971,6 +981,9 @@ export function PortalShell({
                 )}
               </Link>
 
+
+              {/* Language */}
+
               <Button
                 variant="ghost"
                 size="sm"
@@ -983,6 +996,9 @@ export function PortalShell({
                   {lang === "en" ? "AR" : "EN"}
                 </span>
               </Button>
+
+
+              {/* Theme */}
 
               <Button
                 variant="ghost"
@@ -1000,6 +1016,9 @@ export function PortalShell({
               </Button>
 
             </div>
+
+
+            {/* User Account */}
 
             <div className="nexus-topbar-account">
 
@@ -1052,6 +1071,7 @@ export function PortalShell({
           </div>
 
         </header>
+
 
         {/* Page Content */}
 

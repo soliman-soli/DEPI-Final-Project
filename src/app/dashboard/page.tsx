@@ -705,7 +705,7 @@ export default function DashboardPage() {
           }
           icon={<ShieldCheck className="h-6 w-6" />}
           color="green"
-          href="/guardrails"
+          href="/approvals"
         />
 
         <OverviewStat
@@ -757,12 +757,6 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <Button asChild variant="secondary" size="sm">
-            <Link href="/audit">
-              <ScrollText className="h-4 w-4" />
-              {t.dashboard.inspectTrace}
-            </Link>
-          </Button>
 
         </div>
 
@@ -794,7 +788,7 @@ export default function DashboardPage() {
 
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
 
               <Link href="/run-demo"
                 className="nexus-onboarding-item"
@@ -835,25 +829,6 @@ export default function DashboardPage() {
                 </div>
               </Link>
 
-              <Link
-                href="/audit"
-                className="nexus-onboarding-item"
-              >
-                <SpringCheck
-                  checked={onboarding.auditVisited}
-                  className="mt-0.5"
-                />
-
-                <div>
-                  <div className="text-sm font-medium">
-                    {t.dashboard.onboarding.step3Title}
-                  </div>
-
-                  <div className="mt-1 text-xs text-[var(--text-2)]">
-                    {t.dashboard.onboarding.step3Desc}
-                  </div>
-                </div>
-              </Link>
 
             </div>
 
@@ -1022,8 +997,6 @@ export default function DashboardPage() {
                 data.source === "supabase" ? "n8n + DB" : "demo store"
               }
               footerLabel={t.dashboard.auditFooter}
-              viewAllHref="/audit"
-              viewAllLabel={t.dashboard.viewAll}
               emptyMessage={t.common.empty}
             />
 
@@ -1226,4 +1199,4 @@ export default function DashboardPage() {
 
     </div>
   );
-}
+} 

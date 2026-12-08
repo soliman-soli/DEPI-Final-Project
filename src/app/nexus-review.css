@@ -51,3 +51,134 @@
 @media(min-width:900px) { .nexus-package-detail .nexus-review-post-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:768px) { .nexus-review-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .nexus-review-heading,.nexus-review-metric { padding:14px; } .nexus-review-score { margin-inline:12px; } .nexus-review-metric strong { font-size:24px; } }
 @media(prefers-reduced-motion:reduce) { .nexus-review *, .nexus-review *::before,.nexus-review *::after { animation:none!important; transition:none!important; } .nexus-review-metric:hover { translate:none; } }
+
+/* ======================================================
+   APPROVALS ONLY — REVIEW STUDIO / DECISION RECEIPT
+   Keep the shared tactical network unchanged on other routes.
+   ====================================================== */
+.dark .stadium-workspace.nexus-workspace:has(.nexus-approvals-page) {
+  background-color: #04101d;
+  background-image:
+    radial-gradient(ellipse at 90% 0%, #0c35434a, transparent 48%),
+    radial-gradient(ellipse at 10% 65%, #12365735, transparent 50%),
+    linear-gradient(150deg, #020811, #071c2c 60%, #04101d);
+  background-attachment: fixed;
+}
+.nexus-review.nexus-approvals-page {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.nexus-approvals-page .nexus-review-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.nexus-approvals-page .nexus-review-queue,
+.nexus-approvals-page .nexus-review-canvas {
+  width: 100%;
+  min-width: 0;
+}
+.nexus-approvals-page .nexus-review-queue { max-height: 360px; overflow: auto; }
+.nexus-approvals-page .nexus-review-post-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nexus-approvals-page .nexus-review-actions {
+  gap: 14px;
+}
+.nexus-decision-receipt {
+  margin: 0;
+  padding: 20px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 3%, var(--panel));
+}
+.nexus-decision-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.nexus-decision-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  color: var(--warning-text);
+  background: color-mix(in srgb, var(--warning) 10%, var(--panel));
+}
+.nexus-decision-icon[data-decision="approved"] {
+  color: var(--success-text);
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+  background: color-mix(in srgb, var(--success) 10%, var(--panel));
+}
+.nexus-decision-icon[data-decision="rejected"] {
+  color: var(--danger-text);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel));
+}
+.nexus-decision-icon svg { width: 21px; height: 21px; }
+.nexus-decision-copy { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.nexus-decision-copy h3 { margin: 3px 0; font-size: 17px; line-height: 1.35; font-weight: 650; color: var(--text); }
+.nexus-decision-copy p { margin: 0; font-size: 12px; color: var(--text-2); }
+.nexus-decision-copy .nexus-decision-eyebrow { color: var(--accent); font-size: 10px; font-weight: 650; letter-spacing: .08em; }
+.nexus-decision-mode, .nexus-decision-count {
+  font-size: 11px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.nexus-decision-mode { padding: 5px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--canvas); }
+.nexus-decision-note { margin: 12px 0; font-size: 12px; line-height: 1.55; color: var(--text-2); }
+.nexus-decision-details { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--canvas); }
+.nexus-decision-details > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 13px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.nexus-decision-details > summary::-webkit-details-marker { display: none; }
+.nexus-decision-details > summary::after { content: "+"; font-size: 17px; color: var(--accent); margin-inline-start: 4px; }
+.nexus-decision-details[open] > summary::after { content: "−"; }
+.nexus-decision-details > summary > span:first-child { flex: 1; min-width: 0; }
+.nexus-decision-details > .nexus-decision-note { padding-inline: 14px; }
+.nexus-decision-timeline { margin: 0; padding: 12px 14px 16px; list-style: none; border-top: 1px solid var(--border); }
+.nexus-decision-timeline li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 11px; position: relative; padding-bottom: 14px; }
+.nexus-decision-timeline li:last-child { padding-bottom: 0; }
+.nexus-decision-timeline li:not(:last-child)::before { content: ""; position: absolute; inset-inline-start: 13px; top: 28px; bottom: 0; border-inline-start: 1px solid var(--border); }
+.nexus-decision-node { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 50%; color: var(--text-2); background: var(--panel); font-size: 11px; font-weight: 600; }
+.nexus-decision-node svg { width: 14px; height: 14px; }
+.nexus-decision-timeline li[data-status="done"] .nexus-decision-node { color: var(--success-text); border-color: var(--success); }
+.nexus-decision-timeline li[data-status="failed"] .nexus-decision-node { color: var(--danger-text); border-color: var(--danger); }
+.nexus-decision-timeline li[data-status="blocked"] .nexus-decision-node { color: var(--warning-text); border-color: var(--warning); }
+.nexus-decision-timeline li[data-status="running"] .nexus-decision-node { color: var(--accent); border-color: var(--accent); }
+.nexus-decision-step { min-width: 0; overflow-wrap: anywhere; padding-top: 3px; }
+.nexus-decision-step-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; }
+.nexus-decision-step-head strong { font-size: 13px; font-weight: 600; color: var(--text); }
+.nexus-decision-status, .nexus-decision-step p { font-size: 11px; color: var(--text-2); }
+.nexus-decision-step p { margin: 4px 0 0; }
+.nexus-decision-evidence { margin-top: 6px; font-size: 11px; color: var(--text-2); }
+.nexus-decision-evidence summary { cursor: pointer; color: var(--accent); }
+.nexus-decision-evidence pre { margin: 6px 0 0; padding: 10px; border: 1px solid var(--border); border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+@container (min-width: 820px) {
+  .nexus-approvals-page .nexus-review-layout { grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); }
+  .nexus-approvals-page .nexus-review-queue { position: sticky; top: 104px; max-height: calc(100dvh - 128px); }
+}
+@container (min-width: 1050px) {
+  .nexus-approvals-page .nexus-review-post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 600px) {
+  .nexus-approvals-page .nexus-review-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nexus-decision-receipt { padding: 14px; }
+  .nexus-approvals-page .nexus-review-actions > div { width: 100%; }
+  .nexus-approvals-page .nexus-review-actions > div > button { flex: 1 1 auto; }
+}
+

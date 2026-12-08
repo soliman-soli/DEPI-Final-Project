@@ -144,8 +144,8 @@ export const en = {
       step1Desc: "Send a sample match payload through intake to generate a bilingual package.",
       step2Title: "2. Review and approve",
       step2Desc: "Sign in as a reviewer and approve, request changes, or reject in Approvals.",
-      step3Title: "3. Check Guardrails or Audit Log",
-      step3Desc: "Inspect step-by-step execution traces and verify the append-only audit ledger.",
+      step3Title: "3. Inspect execution evidence",
+      step3Desc: "Inspect recorded execution steps and review decisions in the portal.",
     },
   },
   matches: {
@@ -327,3 +327,4 @@ export const en = {
     cta: "Back to Overview",
   },
 } as const;
+ 

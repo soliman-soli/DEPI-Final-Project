@@ -1,0 +1,464 @@
+
+/* ======================================================
+   NEXUS STUDIO
+   GLOBAL TYPOGRAPHY REDESIGN
+
+   English: Plus Jakarta Sans
+   Arabic: Cairo
+   Code: IBM Plex Mono
+   ====================================================== */
+
+
+/* ======================================================
+   01 — BASE TYPOGRAPHY
+   ====================================================== */
+
+html,
+body {
+  font-family: var(--nexus-font-current);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.stadium-workspace,
+.stadium-marketing,
+.nexus-workspace,
+.nexus-main,
+.stadium-main,
+.nsf-page {
+  font-family: var(--nexus-font-current);
+}
+
+
+/* ======================================================
+   02 — REMOVE TERMINAL TYPOGRAPHY
+   ====================================================== */
+
+/*
+  Existing UI elements may still reference
+  IBM Plex Mono through older CSS files.
+
+  Replace the visual font without changing
+  their data, behavior or layout.
+*/
+
+.stadium-workspace,
+.stadium-marketing,
+.nxf-command-dialog,
+[role="dialog"] {
+  --font-mono: var(--nexus-font-current);
+
+  --font-plex-mono: var(--nexus-font-current);
+}
+
+
+/*
+  Convert monospace UI elements into
+  standard product typography.
+*/
+
+body .font-mono:not(pre):not(code):not(kbd):not(samp) {
+  font-family: var(--nexus-font-current) !important;
+
+  letter-spacing: 0.005em;
+
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ======================================================
+   03 — REAL CODE EXCEPTIONS
+   ====================================================== */
+
+/*
+  Restore the original monospace font
+  for actual technical code.
+*/
+
+html {
+  --nexus-real-code-font:
+    var(--font-plex-mono, monospace),
+    ui-monospace,
+    monospace;
+}
+
+body pre,
+body code,
+body samp,
+body pre *,
+body .nexus-code-block {
+  font-family: var(--nexus-real-code-font) !important;
+
+  letter-spacing: 0;
+}
+
+body kbd {
+  font-family: var(--nexus-font-current) !important;
+
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+
+/* ======================================================
+   04 — HEADINGS
+   ====================================================== */
+
+.stadium-workspace h1,
+.stadium-workspace h2,
+.stadium-workspace h3,
+.stadium-workspace h4,
+.nsf-page h1,
+.nsf-page h2,
+.nsf-page h3 {
+  font-family: var(--nexus-font-current);
+
+  font-weight: 700;
+
+  line-height: 1.35;
+
+  letter-spacing: -0.035em;
+}
+
+.stadium-workspace h1 {
+  font-weight: 800;
+}
+
+.stadium-workspace h2 {
+  font-weight: 700;
+}
+
+.stadium-workspace h3 {
+  font-weight: 650;
+}
+
+
+/* ======================================================
+   05 — SIDEBAR
+   ====================================================== */
+
+.nexus-sidebar-inner,
+.nexus-sidebar-nav,
+.stadium-sidebar {
+  font-family: var(--nexus-font-current) !important;
+}
+
+.stadium-nav-link {
+  font-family: var(--nexus-font-current) !important;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  letter-spacing: -0.02em;
+}
+
+.nexus-nav-heading {
+  font-family: var(--nexus-font-current) !important;
+
+  font-size: 10px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.075em;
+
+  text-transform: uppercase;
+}
+
+.nexus-nav-badge {
+  font-family: var(--nexus-font-current) !important;
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.nexus-workspace-status {
+  font-family: var(--nexus-font-current) !important;
+
+  letter-spacing: -0.01em;
+}
+
+
+/* ======================================================
+   06 — TOPBAR
+   ====================================================== */
+
+.nexus-topbar {
+  font-family: var(--nexus-font-current) !important;
+}
+
+.nexus-page-name {
+  font-family: var(--nexus-font-current) !important;
+
+  font-weight: 750;
+
+  letter-spacing: -0.035em;
+}
+
+.nexus-page-eyebrow {
+  font-family: var(--nexus-font-current) !important;
+
+  font-weight: 650;
+
+  letter-spacing: 0.075em;
+}
+
+.nexus-search {
+  font-family: var(--nexus-font-current) !important;
+
+  font-size: 13px;
+
+  font-weight: 500;
+}
+
+.nexus-search-shortcut {
+  font-family: var(--nexus-font-current) !important;
+
+  font-size: 10px;
+
+  font-weight: 650;
+
+  letter-spacing: 0;
+}
+
+.nexus-profile {
+  font-family: var(--nexus-font-current) !important;
+
+  font-weight: 600;
+}
+
+
+/* ======================================================
+   07 — DASHBOARD TABLES
+   ====================================================== */
+
+.stadium-workspace table {
+  font-family: var(--nexus-font-current) !important;
+
+  letter-spacing: -0.01em;
+}
+
+.stadium-workspace th {
+  font-family: var(--nexus-font-current) !important;
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.035em;
+}
+
+.stadium-workspace td {
+  font-family: var(--nexus-font-current);
+
+  font-size: 12px;
+
+  line-height: 1.6;
+}
+
+.stadium-workspace td .font-mono:not(code) {
+  font-family: var(--nexus-font-current) !important;
+
+  letter-spacing: 0;
+
+  font-weight: 550;
+}
+
+
+/* ======================================================
+   08 — NUMBERS AND STATISTICS
+   ====================================================== */
+
+.stadium-workspace .tabular-nums {
+  font-family: var(--nexus-font-current) !important;
+
+  font-variant-numeric: tabular-nums;
+
+  letter-spacing: -0.025em;
+}
+
+.nexus-kpi-value,
+.nexus-stat-value,
+.nexus-metric-value,
+.nexus-dashboard-value,
+.nexus-score-value,
+.nsf-score {
+  font-family: var(--nexus-font-current) !important;
+
+  font-weight: 750;
+
+  font-variant-numeric: tabular-nums;
+
+  letter-spacing: -0.045em;
+}
+
+
+/* ======================================================
+   09 — EXECUTION FEED
+   ====================================================== */
+
+.nexus-feed,
+.nexus-feed-list,
+.nexus-feed-item,
+.nexus-feed-title,
+.nexus-feed-meta,
+.nexus-feed-time,
+.nexus-execution-feed,
+.nexus-activity-feed {
+  font-family: var(--nexus-font-current) !important;
+
+  letter-spacing: -0.005em;
+}
+
+.nexus-feed-title {
+  font-weight: 650;
+}
+
+.nexus-feed-time,
+.nexus-feed-meta {
+  font-weight: 500;
+}
+
+
+/* ======================================================
+   10 — GENERAL UI ELEMENTS
+   ====================================================== */
+
+.stadium-workspace button,
+.stadium-workspace input,
+.stadium-workspace textarea,
+.stadium-workspace select,
+.nxf-command-dialog button,
+.nxf-command-dialog input {
+  font-family: var(--nexus-font-current);
+}
+
+.stadium-workspace button {
+  font-weight: 600;
+}
+
+.stadium-workspace input,
+.stadium-workspace textarea {
+  letter-spacing: 0;
+}
+
+
+/* ======================================================
+   11 — SOCIAL ACTIVITY FEED
+   ====================================================== */
+
+.nsf-page,
+.nsf-page button,
+.nsf-page input,
+.nsf-post-copy,
+.nsf-description,
+.nsf-author,
+.nsf-team,
+.nsf-score {
+  font-family: var(--nexus-font-current) !important;
+}
+
+.nsf-card-body h2 {
+  font-weight: 750;
+
+  letter-spacing: -0.025em;
+}
+
+.nsf-description,
+.nsf-post-copy {
+  font-size: 13px;
+
+  font-weight: 450;
+
+  line-height: 1.85;
+
+  letter-spacing: 0;
+}
+
+.nsf-author strong {
+  font-weight: 700;
+}
+
+
+/* ======================================================
+   12 — COMMAND PALETTE
+   ====================================================== */
+
+.nxf-command,
+.nxf-command-dialog,
+.nxf-command-list,
+.nxf-command-footer {
+  font-family: var(--nexus-font-current) !important;
+
+  letter-spacing: 0;
+}
+
+
+/* ======================================================
+   13 — ARABIC SUPPORT
+   ====================================================== */
+
+html[dir="rtl"],
+html[lang="ar"] {
+  --nexus-font-current: var(--nexus-font-arabic);
+}
+
+body [lang="ar"],
+body [dir="rtl"] {
+  font-family: var(--nexus-font-arabic);
+}
+
+html[dir="rtl"] .stadium-workspace h1,
+html[dir="rtl"] .stadium-workspace h2,
+html[dir="rtl"] .stadium-workspace h3,
+html[dir="rtl"] .stadium-nav-link,
+html[dir="rtl"] .nexus-page-name,
+html[dir="rtl"] .nexus-nav-heading {
+  letter-spacing: 0;
+}
+
+body [dir="rtl"] p {
+  line-height: 1.9;
+
+  letter-spacing: 0;
+}
+
+body [dir="rtl"] .nsf-post-copy {
+  font-family: var(--nexus-font-arabic) !important;
+
+  letter-spacing: 0;
+}
+
+
+/* ======================================================
+   14 — RESPONSIVE TYPOGRAPHY
+   ====================================================== */
+
+@media (max-width: 768px) {
+
+  .stadium-nav-link {
+    font-size: 13px;
+  }
+
+  .nexus-page-name {
+    font-size: 15px;
+  }
+
+  .stadium-workspace th {
+    font-size: 10px;
+  }
+
+  .stadium-workspace td {
+    font-size: 12px;
+  }
+
+  .nsf-description,
+  .nsf-post-copy {
+    font-size: 13px;
+  }
+}
+

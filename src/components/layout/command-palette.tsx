@@ -15,9 +15,7 @@ import {
   Moon,
   Play,
   RotateCcw,
-  ScrollText,
   Search,
-  ShieldCheck,
   Sun,
   Swords,
 } from "lucide-react";
@@ -61,10 +59,8 @@ export function CommandPalette({
     { href: "/approvals", label: t.nav.approvals, icon: CheckSquare },
     { href: "/run-demo", label: t.nav.runDemo, icon: Play },
     { href: "/matches", label: t.nav.matches, icon: Swords },
-    { href: "/guardrails", label: t.nav.guardrails, icon: ShieldCheck },
     { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
     { href: "/reports", label: t.nav.reports, icon: FileBarChart2 },
-    { href: "/audit", label: t.nav.audit, icon: ScrollText },
     { href: "/architecture", label: t.nav.architecture, icon: GitBranch },
   ];
 
@@ -174,3 +170,4 @@ export function CommandPalette({
     </Dialog>
   );
 }
+ 

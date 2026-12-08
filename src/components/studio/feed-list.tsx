@@ -86,7 +86,7 @@ export function FeedList({
   title,
   headerTag = "n8n + DB",
   footerLabel = "Audit ledger append-only",
-  viewAllHref = "/audit",
+  viewAllHref,
   viewAllLabel = "View all",
   emptyMessage = "No activity recorded yet.",
   maxItems = 5,
@@ -147,13 +147,16 @@ export function FeedList({
 
       <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[11px]">
         <span className="font-mono text-[var(--text-3)]">{footerLabel}</span>
-        <Link
-          href={viewAllHref}
-          className="font-medium text-[var(--accent)] hover:underline"
-        >
-          {viewAllLabel}
-        </Link>
+        {viewAllHref ? (
+          <Link
+            href={viewAllHref}
+            className="font-medium text-[var(--accent)] hover:underline"
+          >
+            {viewAllLabel}
+          </Link>
+        ) : null}
       </div>
     </Card>
   );
 }
+ 

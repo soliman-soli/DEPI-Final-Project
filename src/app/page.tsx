@@ -1163,13 +1163,6 @@ export default function LandingPage() {
 
                   <p>{guardrail.desc}</p>
 
-                  <Link href="/guardrails">
-
-                    Explore Guardrails
-
-                    <ArrowUpRight size={14} />
-
-                  </Link>
 
                 </TiltCard>
 
@@ -1386,9 +1379,6 @@ export default function LandingPage() {
             {t.nav.approvals}
           </Link>
 
-          <Link href="/guardrails">
-            {t.nav.guardrails}
-          </Link>
 
           <Link href="/architecture">
             {t.nav.architecture}
@@ -1402,4 +1392,4 @@ export default function LandingPage() {
 
     </div>
   );
-}
+} 
