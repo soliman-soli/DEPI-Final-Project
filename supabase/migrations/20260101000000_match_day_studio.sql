@@ -245,7 +245,7 @@ returns table (
 )
 language sql
 stable
-set search_path = ''
+set search_path = public, extensions
 as $$
   select
     pc.id,
