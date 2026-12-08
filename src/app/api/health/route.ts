@@ -19,7 +19,7 @@ const TABLES = [
   "pipeline_runs",
 ] as const;
 
-async function pingN8nHost(webhookUrl: string | null): Promise<{
+async function pingN8nHost(webhookUrl: string | null | undefined): Promise<{
   ok: boolean;
   status?: number;
   error?: string;

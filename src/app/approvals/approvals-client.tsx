@@ -167,10 +167,9 @@ export default function ApprovalsClient({
     } catch (err) {
       const isTimeout = err instanceof DOMException && err.name === "AbortError";
       const msg = isTimeout
-        ? tr(
-            "Timed out after 12s loading approvals queue. Click Retry.",
-            "انتهت مهلة تحميل قائمة الاعتمادات (١٢ ثانية). اضغط إعادة المحاولة."
-          )
+        ? lang === "ar"
+          ? "انتهت مهلة تحميل قائمة الاعتمادات (١٢ ثانية). اضغط إعادة المحاولة."
+          : "Timed out after 12s loading approvals queue. Click Retry."
         : err instanceof Error
           ? err.message
           : "Failed to load queue";
