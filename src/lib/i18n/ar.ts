@@ -6,8 +6,8 @@ type DeepString<T> = {
 
 export const ar: DeepString<typeof en> = {
   common: {
-    brand: "استوديو يوم المباراة",
-    brandSub: "لوحة التحكم",
+    brand: "نيكسس ستوديو",
+    brandSub: "منصة إدارة محتوى مباريات كرة القدم",
     openDashboard: "فتح لوحة التحكم",
     runDemoMatch: "تشغيل قصة من مباراة مستوردة",
     resetDemoData: "إعادة ضبط البيانات",

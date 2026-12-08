@@ -1,119 +1,173 @@
 @import "tailwindcss";
 
+/* ==========================================
+   LIGHT MODE
+   ========================================== */
+
 :root {
-  --canvas: #F6F4EE;
+  --canvas: #F0F5F3;
   --panel: #FFFFFF;
-  --elevated: #FBF9F4;
-  --hover: #EFECE3;
-  --border: #E2DED2;
-  --border-strong: #CFC9B8;
-  --text: #0E1626;
-  --text-2: #4A566B;
-  --text-3: #636E82;
-  --primary: #14233F;
-  --primary-hover: #1E3258;
+  --elevated: #E8F0ED;
+  --hover: #E0EEE8;
+
+  --border: #CEDFD9;
+  --border-strong: #A7C5BA;
+
+  --text: #102B30;
+  --text-2: #47676A;
+  --text-3: #607E80;
+
+  --primary: #145C50;
+  --primary-hover: #1B7564;
   --primary-text: #FFFFFF;
-  --accent: #9A6212;
+
+  --accent: #145C50;
 
   --success: #2D8A61;
   --success-text: #1F6B4A;
+
   --warning: #B85224;
   --warning-text: #99411A;
+
   --danger: #C93B37;
   --danger-text: #A62B27;
   --danger-text-on-fill: #FFFFFF;
-  --info: #3D669E;
-  --info-text: #2F5282;
 
-  --chart-1: #334155;
-  --chart-2: #3D669E;
-  --bar-fill: #64748B;
+  --info: #287F95;
+  --info-text: #236E80;
+
+  --chart-1: #145C50;
+  --chart-2: #287F95;
+  --bar-fill: #609C8B;
 
   --bg: var(--canvas);
   --surface: var(--panel);
   --muted: var(--text-2);
   --highlight: var(--accent);
 }
+
+/* ==========================================
+   APPROVED STADIUM DARK MODE
+   ========================================== */
 
 .dark {
-  --canvas: #0A1220;
-  --panel: #0F1A2C;
-  --elevated: #14213A;
-  --hover: #192947;
-  --border: #22324F;
-  --border-strong: #2E4266;
-  --text: #E8EDF5;
-  --text-2: #9AA9C0;
-  --text-3: #7E90AC;
-  --primary: #D9A441;
-  --primary-hover: #E5B55A;
-  --primary-text: #0A1220;
-  --accent: #D9A441;
+  --canvas: #020811;
+  --panel: #04101D;
+  --elevated: #071C2C;
 
-  --success: #3E9E74;
-  --success-text: #5EC297;
-  --warning: #E06D3B;
-  --warning-text: #F08A5D;
-  --danger: #C9403B;
-  --danger-text: #F07A75;
+  --hover: #102B43;
+
+  --border: #17445E;
+  --border-strong: #225773;
+
+  --text: #F1F6FC;
+  --text-2: #A5B9CC;
+  --text-3: #91A9BD;
+
+  --primary: #1764C0;
+  --primary-hover: #2176D7;
+  --primary-text: #F1F6FC;
+
+  --accent: #38D9F5;
+
+  --success: #37E6B0;
+  --success-text: #A7F3D0;
+
+  --warning: #E5C56D;
+  --warning-text: #F0D78F;
+
+  --danger: #EF7777;
+  --danger-text: #FFAAAA;
   --danger-text-on-fill: #FFFFFF;
-  --info: #6A93C9;
-  --info-text: #8CB2E3;
 
-  --chart-1: #9AA9C0;
-  --chart-2: #6A93C9;
-  --bar-fill: #4B6080;
+  --info: #00BFF3;
+  --info-text: #A5E7FF;
+
+  --chart-1: #38D9F5;
+  --chart-2: #37E6B0;
+  --bar-fill: #1764C0;
 
   --bg: var(--canvas);
   --surface: var(--panel);
   --muted: var(--text-2);
   --highlight: var(--accent);
 }
+
+/* ==========================================
+   TAILWIND THEME
+   ========================================== */
 
 @theme inline {
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
   --color-elevated: var(--elevated);
   --color-hover: var(--hover);
+
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
+
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-text: var(--primary-text);
+
   --color-accent: var(--accent);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-info: var(--info);
 
-  --font-sans: var(--font-plex-sans), var(--font-arabic), system-ui, -apple-system, sans-serif;
-  --font-arabic: var(--font-arabic), var(--font-plex-sans), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans:
+    var(--font-plex-sans),
+    var(--font-arabic),
+    system-ui,
+    -apple-system,
+    sans-serif;
+
+  --font-arabic:
+    var(--font-arabic),
+    var(--font-plex-sans),
+    system-ui,
+    sans-serif;
+
+  --font-mono:
+    var(--font-plex-mono),
+    ui-monospace,
+    monospace;
 }
+
+/* ==========================================
+   GLOBAL RESET
+   ========================================== */
 
 * {
   border-color: var(--border);
 }
 
-::selection {
-  background-color: color-mix(in srgb, var(--primary) 26%, transparent);
-  color: var(--text);
-}
-
 html {
+  min-height: 100%;
+
   background-color: var(--canvas);
   color: var(--text);
+
+  scroll-behavior: smooth;
 }
 
 body {
+  min-height: 100vh;
+
+  margin: 0;
+
   background-color: var(--canvas);
   color: var(--text);
+
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 400;
+
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -122,15 +176,101 @@ html[dir="rtl"] body {
   font-family: var(--font-arabic);
 }
 
+/* ==========================================
+   TEXT SELECTION
+   ========================================== */
+
+::selection {
+  background-color: color-mix(
+    in srgb,
+    var(--primary) 45%,
+    transparent
+  );
+
+  color: var(--text);
+}
+
+/* ==========================================
+   COMMON UTILITIES
+   ========================================== */
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
 .card-surface {
   background-color: var(--panel);
+
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 16px;
 }
+
+.animate-shimmer {
+  background-color: var(--elevated);
+}
+
+/* ==========================================
+   FIXED LEFT SIDEBAR LAYOUT
+   ========================================== */
+
+.stadium-workspace {
+  direction: ltr;
+}
+
+.stadium-main-column {
+  min-width: 0;
+  flex: 1;
+}
+
+.stadium-sidebar {
+  direction: ltr;
+
+  flex-shrink: 0;
+
+  border-left: 0;
+  border-right: 1px solid var(--border);
+}
+
+html[dir="rtl"] .stadium-main-column {
+  direction: rtl;
+}
+
+/* ==========================================
+   SCROLLBAR
+   ========================================== */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* ==========================================
+   ACCESSIBILITY
+   ========================================== */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   REDUCED MOTION
+   ========================================== */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -138,7 +278,9 @@ html[dir="rtl"] body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+
     transition-duration: 0.01ms !important;
+
     scroll-behavior: auto !important;
   }
 }

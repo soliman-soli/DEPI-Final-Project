@@ -1,0 +1,448 @@
+/* ==============================================
+   NEXUS STUDIO
+   FINAL DASHBOARD EXPERIENCE
+   ============================================== */
+
+
+/* ==============================================
+   01. PREMIUM SCOREBOARD
+   ============================================== */
+
+.nexus-scoreboard-v2 {
+  padding: 24px 28px;
+}
+
+.nexus-scoreboard-v2 .nexus-match-teams {
+  padding: 30px 0;
+}
+
+.nexus-team-tag {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.nexus-scoreboard-v2 .nexus-team-crest {
+  width: 64px;
+  height: 64px;
+
+  border: 1px solid rgba(84, 198, 218, 0.15);
+}
+
+.dark .nexus-scoreboard-v2 .nexus-team-home {
+  color: #54C6DA;
+
+  background:
+    radial-gradient(
+      circle at 25% 15%,
+      rgba(84, 198, 218, 0.15),
+      rgba(12, 40, 46, 0.85)
+    );
+}
+
+.dark .nexus-scoreboard-v2 .nexus-team-away {
+  color: #65DDA1;
+
+  background:
+    radial-gradient(
+      circle at 25% 15%,
+      rgba(101, 221, 161, 0.15),
+      rgba(12, 40, 46, 0.85)
+    );
+}
+
+
+/* ==============================================
+   02. REAL MATCH SCORE
+   ============================================== */
+
+.nexus-final-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  min-width: 145px;
+
+  padding: 12px 22px;
+
+  border: 1px solid var(--border);
+  border-radius: 14px;
+
+  background: var(--canvas);
+}
+
+.dark .nexus-final-score {
+  border-color: rgba(101, 221, 161, 0.18);
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(12, 40, 46, 0.9),
+      rgba(3, 23, 29, 0.95)
+    );
+
+  box-shadow:
+    inset 0 0 20px rgba(101, 221, 161, 0.04),
+    0 5px 20px rgba(0, 0, 0, 0.15);
+}
+
+.nexus-score-digits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 14px;
+
+  color: var(--text);
+
+  font-family: var(--font-plex-mono), monospace;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1.2;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.nexus-score-separator {
+  color: var(--text-3);
+
+  font-size: 26px;
+}
+
+.nexus-score-caption {
+  margin-top: 6px;
+
+  color: var(--text-3);
+
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.dark .nexus-score-digits {
+  color: #C5F5D0;
+}
+
+.dark .nexus-score-caption {
+  color: #A8BEC5;
+}
+
+
+/* ==============================================
+   03. MATCH FOOTER
+   ============================================== */
+
+.nexus-scoreboard-v2 .nexus-match-footer {
+  padding-top: 16px;
+
+  border-top: 1px solid var(--border);
+}
+
+.dark .nexus-scoreboard-v2 .nexus-match-footer {
+  border-color: rgba(101, 221, 161, 0.10);
+}
+
+
+/* ==============================================
+   04. DASHBOARD TACTICAL SNAPSHOT
+   ============================================== */
+
+.nexus-dashboard-tactical {
+  margin-top: 2px;
+
+  border-radius: 18px;
+}
+
+.nexus-dashboard-tactical .tactical-pitch {
+  height: clamp(340px, 30vw, 460px);
+}
+
+.nexus-dashboard-tactical .tactical-agent-orb {
+  width: 72px;
+  height: 72px;
+}
+
+.nexus-dashboard-tactical .tactical-agent-name {
+  font-size: 13px;
+}
+
+.nexus-dashboard-tactical .tactical-agent-description {
+  font-size: 11px;
+}
+
+.nexus-dashboard-tactical .tactical-agent-status {
+  font-size: 10px;
+}
+
+
+/* ==============================================
+   05. SNAPSHOT METRIC CARDS
+   ============================================== */
+
+.nexus-snapshot-metric {
+  position: relative;
+
+  overflow: hidden;
+
+  padding: 16px;
+
+  border: 1px solid #28525A;
+  border-radius: 12px;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(20, 92, 80, 0.14),
+      #061F23
+    );
+
+  transition:
+    border-color 350ms ease,
+    background 350ms ease,
+    translate 350ms ease;
+}
+
+.nexus-snapshot-metric p {
+  color: #A8BEC5;
+
+  font-size: 11px;
+}
+
+.nexus-snapshot-metric strong {
+  display: block;
+
+  margin-top: 6px;
+
+  color: #C5F5D0;
+
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 23px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nexus-snapshot-metric:hover {
+  translate: 0 -2px;
+
+  border-color: rgba(101, 221, 161, 0.40);
+}
+
+
+/* ==============================================
+   06. WORKFLOW ACTION BUTTONS
+   ============================================== */
+
+.nexus-snapshot-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  min-height: 36px;
+  padding: 8px 14px;
+
+  border: 1px solid rgba(101, 221, 161, 0.28);
+  border-radius: 8px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #145C50,
+      #0C282E
+    );
+
+  color: #C5F5D0;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  transition:
+    transform 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.nexus-snapshot-launch:hover {
+  transform: translateY(-2px);
+
+  border-color: #65DDA1;
+
+  box-shadow:
+    0 0 18px rgba(101, 221, 161, 0.10);
+}
+
+
+/* ==============================================
+   07. PREMIUM KPI CARDS
+   ============================================== */
+
+.nexus-operational-kpis > * {
+  min-width: 0;
+
+  border-radius: 14px;
+
+  transition:
+    translate 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.dark .nexus-operational-kpis > * {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(12, 40, 46, 0.92),
+      rgba(6, 31, 35, 0.9)
+    );
+
+  backdrop-filter: blur(10px);
+}
+
+.nexus-operational-kpis > *:hover {
+  translate: 0 -3px;
+
+  border-color: var(--accent);
+}
+
+
+/* ==============================================
+   08. ANALYTICS VISUAL POLISH
+   ============================================== */
+
+.nexus-dashboard-details .stadium-glass-card {
+  transition:
+    border-color 400ms ease,
+    box-shadow 400ms ease;
+}
+
+.dark .nexus-dashboard-details .stadium-glass-card:hover {
+  border-color: rgba(101, 221, 161, 0.20);
+}
+
+
+/* ==============================================
+   09. RESPONSIVE
+   ============================================== */
+
+@media (max-width: 1200px) {
+  .nexus-scoreboard-v2 {
+    padding: 20px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-orb {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .nexus-scoreboard-v2 .nexus-match-teams {
+    gap: 10px;
+    padding: 22px 0;
+  }
+
+  .nexus-scoreboard-v2 .nexus-team-crest {
+    width: 48px;
+    height: 48px;
+  }
+
+  .nexus-final-score {
+    min-width: 90px;
+    padding: 10px 12px;
+  }
+
+  .nexus-score-digits {
+    gap: 8px;
+    font-size: 30px;
+  }
+
+  .nexus-score-separator {
+    font-size: 20px;
+  }
+
+  .nexus-score-caption {
+    font-size: 7px;
+  }
+
+  .nexus-team-tag {
+    font-size: 13px;
+  }
+
+  .nexus-dashboard-tactical .tactical-pitch {
+    height: 340px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-orb {
+    width: 46px;
+    height: 46px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-name {
+    font-size: 9px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-description {
+    font-size: 8px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-status {
+    font-size: 8px;
+
+    max-width: 78px;
+    text-align: center;
+  }
+
+  .nexus-snapshot-metric {
+    padding: 12px;
+  }
+
+  .nexus-snapshot-metric strong {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+
+  .nexus-scoreboard-v2 {
+    padding: 14px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-orb {
+    width: 40px;
+    height: 40px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-status {
+    max-width: 64px;
+  }
+
+  .nexus-dashboard-tactical .tactical-agent-description {
+    display: none;
+  }
+
+  .nexus-snapshot-launch {
+    font-size: 10px;
+  }
+}
+
+
+/* ==============================================
+   10. ACCESSIBILITY
+   ============================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nexus-snapshot-metric,
+  .nexus-snapshot-launch,
+  .nexus-operational-kpis > *,
+  .nexus-final-score {
+    animation: none !important;
+    transition: none !important;
+
+    transform: none !important;
+    translate: none !important;
+  }
+}

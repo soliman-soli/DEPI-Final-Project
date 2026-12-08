@@ -306,18 +306,18 @@ export default function MatchLibraryPage() {
               )}
             </CardDescription>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Input
               value={sponsorInput}
               onChange={(e) => setSponsorInput(e.target.value)}
               placeholder={tr("Sponsor override (optional)", "اسم الراعي (اختياري)")}
-              className="w-48"
+              className="w-full sm:w-48"
             />
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.library.searchPlaceholder}
-              className="w-64"
+              className="w-full sm:w-64"
             />
           </div>
         </CardHeader>

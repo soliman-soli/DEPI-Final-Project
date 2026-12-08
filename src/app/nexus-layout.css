@@ -1,0 +1,611 @@
+/* ======================================================
+   NEXUS STUDIO
+   IMMERSIVE STADIUM LAYOUT
+   ====================================================== */
+
+
+/* ======================================================
+   WORKSPACE CONTAINER
+   ====================================================== */
+
+.nexus-workspace {
+  display: flex;
+  flex-direction: row;
+
+  direction: ltr;
+
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  gap: 20px;
+  padding: 20px;
+
+  isolation: isolate;
+}
+
+.dark .nexus-workspace {
+  background-color: #020811;
+
+  background-image:
+    radial-gradient(
+      ellipse at 0% 0%,
+      rgba(23, 100, 192, 0.3),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 100% 100%,
+      rgba(56, 217, 245, 0.09),
+      transparent 35%
+    );
+
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+
+/* ======================================================
+   NEXUS BRAND
+   ====================================================== */
+
+.nexus-brand {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+}
+
+.nexus-brand-text {
+  display: flex;
+  flex-direction: column;
+
+  color: var(--text);
+
+  line-height: 1.05;
+}
+
+.nexus-brand-text span:first-child {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.nexus-brand-text span:last-child {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+
+/* ======================================================
+   DESKTOP SIDEBAR
+   ====================================================== */
+
+.nexus-workspace .nexus-desktop-sidebar {
+  position: sticky;
+
+  top: 20px;
+
+  flex-shrink: 0;
+
+  height: calc(100vh - 40px);
+  height: calc(100dvh - 40px);
+
+  direction: ltr;
+
+  border: 1px solid var(--border);
+  border-radius: 20px;
+
+  background-color: var(--panel);
+
+  overflow: hidden;
+
+  transition: width 250ms ease;
+}
+
+.dark .nexus-workspace .nexus-desktop-sidebar {
+  background: linear-gradient(165deg, #061523 0%, #030C17 72%, #062429 100%);
+  border-color: #17445E;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+
+/* ======================================================
+   SIDEBAR INTERNAL STRUCTURE
+   ====================================================== */
+
+.nexus-sidebar-inner {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  height: 100%;
+}
+
+.nexus-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 6px;
+
+  min-height: 100px;
+
+  padding: 20px 16px;
+}
+
+.nexus-desktop-sidebar.w-\[80px\]
+.nexus-sidebar-header {
+  flex-direction: column;
+
+  justify-content: center;
+
+  gap: 8px;
+}
+
+.nexus-collapse-button {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 24px;
+  height: 24px;
+
+  border-radius: 6px;
+
+  color: var(--text-3);
+
+  cursor: pointer;
+
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+
+.nexus-collapse-button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+
+/* ======================================================
+   NAVIGATION
+   ====================================================== */
+
+.nexus-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  gap: 18px;
+
+  min-height: 0;
+
+  padding: 8px 12px;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: thin;
+}
+
+.nexus-nav-heading {
+  padding: 4px 10px 6px;
+
+  color: var(--text-3);
+
+  font-size: 10px;
+  font-weight: 500;
+
+  text-transform: uppercase;
+
+  letter-spacing: 0.08em;
+}
+
+.nexus-sidebar-nav .stadium-nav-link {
+  min-height: 42px;
+
+  border-radius: 9px;
+}
+
+.dark .nexus-sidebar-nav
+.stadium-nav-link[aria-current="page"] {
+  color: #F1F6FC;
+  background: linear-gradient(110deg, rgba(23, 100, 192, 0.32), rgba(0, 191, 243, 0.10) 65%, rgba(0, 139, 121, 0.17));
+  border: 1px solid rgba(0, 191, 243, 0.32);
+  box-shadow: inset 0 0 12px rgba(0, 191, 243, 0.06);
+}
+
+.light .stadium-nav-link[aria-current="page"] {
+  background: var(--hover);
+  color: var(--primary);
+}
+
+.nexus-active-indicator {
+  position: absolute;
+
+  top: 10px;
+  bottom: 10px;
+
+  left: 0;
+
+  width: 2px;
+
+  border-radius: 2px;
+
+  background: var(--accent);
+}
+
+.nexus-nav-badge {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  min-width: 23px;
+  height: 23px;
+
+  padding-inline: 5px;
+
+  border-radius: 50%;
+
+  background: #1764C0;
+  color: #F1F6FC;
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+
+/* ======================================================
+   SIDEBAR FOOTER
+   ====================================================== */
+
+.nexus-sidebar-footer {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  padding: 14px 12px;
+}
+
+.nexus-workspace-status {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 12px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: var(--panel);
+
+  color: var(--text);
+}
+
+.dark .nexus-workspace-status {
+  background: rgba(4, 16, 29, 0.85);
+  border-color: rgba(56, 217, 245, 0.17);
+}
+
+.nexus-workspace-status svg {
+  flex-shrink: 0;
+}
+
+
+/* ======================================================
+   MAIN COLUMN
+   ====================================================== */
+
+.nexus-workspace .stadium-main-column {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  min-width: 0;
+
+  border-radius: 20px;
+}
+
+.nexus-workspace .nexus-main {
+  width: 100%;
+  min-width: 0;
+  max-width: 1800px;
+  overflow-x: clip;
+
+  padding: 20px 8px 80px;
+
+  margin-inline: auto;
+}
+
+
+/* ======================================================
+   TOPBAR
+   ====================================================== */
+
+.nexus-workspace .nexus-topbar {
+  position: relative;
+
+  z-index: 20;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  min-height: 56px;
+
+  padding: 4px 8px;
+
+  background: transparent;
+
+  border: 0;
+
+  backdrop-filter: none;
+}
+
+.dark .nexus-workspace .nexus-topbar {
+  background: linear-gradient(105deg, #04101D, #071C2C 80%, #082329);
+  border: 1px solid #17445E;
+  border-radius: 14px;
+  padding-inline: 14px;
+  backdrop-filter: blur(12px);
+}
+
+
+/* ======================================================
+   SEARCH BAR
+   ====================================================== */
+
+.nexus-search {
+  align-items: center;
+
+  gap: 10px;
+
+  width: clamp(180px, 26vw, 380px);
+
+  min-width: 0;
+  height: 40px;
+
+  padding: 0 12px;
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  background: var(--panel);
+  color: var(--text-2);
+
+  font-size: 12px;
+
+  cursor: pointer;
+
+  transition:
+    border-color 200ms ease,
+    background 200ms ease;
+}
+
+.dark .nexus-search {
+  background: rgba(7, 28, 44, 0.78);
+
+  backdrop-filter: blur(12px);
+}
+
+.nexus-search:hover {
+  border-color: var(--accent);
+}
+
+.nexus-search-shortcut {
+  flex-shrink: 0;
+
+  padding: 3px 6px;
+
+  border: 1px solid var(--border);
+  border-radius: 5px;
+
+  background: var(--elevated);
+
+  color: var(--text-2);
+
+  font-size: 10px;
+}
+
+
+/* ======================================================
+   NOTIFICATIONS
+   ====================================================== */
+
+.nexus-notification {
+  position: relative;
+
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+
+  border-radius: 10px;
+
+  color: var(--text);
+
+  transition: background 200ms ease;
+}
+
+.nexus-notification:hover {
+  background: var(--hover);
+}
+
+.nexus-notification-dot {
+  position: absolute;
+
+  top: 6px;
+  right: 7px;
+
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: #37E6B0;
+}
+
+
+/* ======================================================
+   USER PROFILE
+   ====================================================== */
+
+.nexus-profile {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  min-height: 40px;
+
+  padding: 4px;
+}
+
+.nexus-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid rgba(56, 217, 245, 0.4);
+
+  border-radius: 50%;
+
+  background:
+    linear-gradient(
+      135deg,
+      #1764C0,
+      #071C2C
+    );
+
+  color: #A5E7FF;
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+
+/* ======================================================
+   MOBILE SIDEBAR — PHYSICAL LEFT
+   ====================================================== */
+
+.nexus-workspace .nexus-mobile-sidebar {
+  position: fixed;
+
+  top: 0;
+  bottom: 0;
+
+  left: 0;
+  right: auto;
+
+  z-index: 50;
+
+  width: min(280px, 85vw);
+
+  direction: ltr;
+
+  background: var(--panel);
+
+  border-right: 1px solid var(--border);
+
+  overflow: hidden;
+}
+
+
+/* ======================================================
+   MARKETING
+   ====================================================== */
+
+.stadium-marketing {
+  background-color: var(--canvas);
+}
+
+.dark .stadium-marketing {
+  background:
+    radial-gradient(
+      ellipse at top right,
+      rgba(23, 100, 192, 0.22),
+      transparent 55%
+    ),
+    #020811;
+}
+
+
+/* ======================================================
+   RESPONSIVE
+   ====================================================== */
+
+@media (max-width: 1023px) {
+  .nexus-workspace {
+    padding: 12px;
+    gap: 0;
+  }
+
+  .nexus-workspace .nexus-main {
+    padding: 16px 4px 50px;
+  }
+
+  .nexus-workspace .nexus-topbar {
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 639px) {
+  .nexus-workspace {
+    padding: 8px;
+  }
+
+  .nexus-workspace .nexus-topbar {
+    gap: 4px;
+  }
+
+  .nexus-workspace .nexus-main {
+    padding-inline: 2px;
+  }
+
+  .nexus-profile {
+    gap: 5px;
+  }
+
+  .nexus-notification {
+    width: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-workspace *,
+  .nexus-workspace *::before,
+  .nexus-workspace *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

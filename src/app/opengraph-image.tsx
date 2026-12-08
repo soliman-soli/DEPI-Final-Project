@@ -63,11 +63,11 @@ export default function OpenGraphImage() {
               maxWidth: "960px",
             }}
           >
-            Real football match stories, scheduled moments, and compliance sign-off.
+            Bilingual match-day drafts checked against sponsor rules before publication.
           </div>
           <div style={{ fontSize: "22px", color: "#9AA9C0", maxWidth: "860px" }}>
-            Portal control plane for API-Football imports, multi-moment bilingual drafts,
-            stat grounding, and mandatory human approval.
+            Control plane for n8n match intake, EN + Egyptian Arabic social drafts,
+            stat grounding, and human sign-off.
           </div>
         </div>
 
@@ -85,7 +85,7 @@ export default function OpenGraphImage() {
           <span>•</span>
           <span>Stat Path Grounding</span>
           <span>•</span>
-          <span>IP &amp; AI Illustration Checks</span>
+          <span>IP &amp; Disclosure Checks</span>
         </div>
       </div>
     ),

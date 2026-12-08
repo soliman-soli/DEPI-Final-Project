@@ -150,7 +150,7 @@ export default function GuardrailsPage() {
 
         <pre
           dir="ltr"
-          className="max-h-56 overflow-auto rounded-md border border-[var(--border)] bg-[var(--canvas)] p-3 font-mono text-[11px] text-[var(--text-2)]"
+          className="max-h-56 w-full min-w-0 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--border)] bg-[var(--canvas)] p-3 font-mono text-[11px] text-[var(--text-2)]"
         >
           {JSON.stringify(res.evidence, null, 2)}
         </pre>
@@ -180,7 +180,7 @@ export default function GuardrailsPage() {
               aria-label="Select target package"
               value={autoPublishTargetId}
               onChange={(e) => setAutoPublishTargetId(e.target.value)}
-              className="flex h-9 max-w-md flex-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)]"
+              className="flex h-9 w-full min-w-0 max-w-md flex-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--panel)] px-3 text-[13px] text-[var(--text)]"
             >
               {packages.length === 0 ? (
                 <option value="">{tr("Synthetic unapproved UUID", "معرف غير معتمد افتراضي")}</option>

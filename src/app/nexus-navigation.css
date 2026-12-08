@@ -1,0 +1,780 @@
+/* ======================================================
+   NEXUS STUDIO
+   PREMIUM FLOATING NAVIGATION V3
+   ====================================================== */
+
+:root {
+  --nav-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --nav-gradient: linear-gradient(
+    110deg,
+    rgba(23, 100, 192, 0.32),
+    rgba(0, 191, 243, 0.08),
+    rgba(0, 139, 121, 0.13)
+  );
+}
+
+
+/* 01. SIDEBAR */
+
+.dark .nexus-workspace .nexus-desktop-sidebar,
+.dark .nexus-workspace .nexus-mobile-sidebar {
+  background:
+    radial-gradient(
+      ellipse at 0% 100%,
+      rgba(0, 139, 121, 0.10),
+      transparent 40%
+    ),
+    linear-gradient(
+      165deg,
+      rgba(9, 24, 39, 0.97),
+      rgba(3, 12, 23, 0.95) 65%,
+      rgba(6, 36, 41, 0.94)
+    );
+
+  border: 1px solid rgba(56, 217, 245, 0.16);
+
+  box-shadow:
+    0 16px 45px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(165, 231, 255, 0.04);
+
+  backdrop-filter: blur(22px);
+}
+
+.nexus-workspace .nexus-desktop-sidebar {
+  transition:
+    width 450ms var(--nav-ease),
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+
+/* 02. BRAND */
+
+.nexus-sidebar-header {
+  min-height: 88px;
+
+  padding-block: 20px;
+}
+
+.nexus-brand {
+  transition:
+    transform 400ms var(--nav-ease);
+}
+
+.nexus-brand:hover {
+  transform: translateY(-1px);
+}
+
+.dark .nexus-brand > svg {
+  filter: drop-shadow(
+    0 0 8px rgba(0, 191, 243, 0.18)
+  );
+
+  transition:
+    transform 400ms var(--nav-ease),
+    filter 400ms ease;
+}
+
+.dark .nexus-brand:hover > svg {
+  transform: scale(1.07);
+
+  filter: drop-shadow(
+    0 0 14px rgba(0, 191, 243, 0.35)
+  );
+}
+
+.nexus-brand-text span:last-child {
+  font-size: 11px;
+
+  letter-spacing: 0.16em;
+}
+
+
+/* 03. SIDEBAR COLLAPSE */
+
+.nexus-collapse-button {
+  width: 28px;
+  height: 28px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  transition:
+    color 250ms ease,
+    background 250ms ease,
+    border-color 250ms ease,
+    transform 350ms var(--nav-ease);
+}
+
+.dark .nexus-collapse-button:hover {
+  color: #A5E7FF;
+
+  background: rgba(23, 100, 192, 0.15);
+
+  border-color: rgba(56, 217, 245, 0.25);
+}
+
+.nexus-collapse-button:active {
+  transform: scale(0.92);
+}
+
+
+/* 04. NAVIGATION GROUPS */
+
+.nexus-sidebar-nav {
+  flex: 1;
+
+  min-height: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding-inline: 12px;
+}
+
+.nexus-nav-heading {
+  padding-inline: 10px;
+
+  margin-block: 16px 8px;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  letter-spacing: 0.12em;
+}
+
+.dark .nexus-nav-heading {
+  color: #7895AD;
+}
+
+
+/* 05. NAVIGATION LINKS */
+
+.nexus-sidebar-nav .stadium-nav-link {
+  position: relative;
+
+  isolation: isolate;
+
+  min-height: 46px;
+
+  overflow: hidden;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  transition:
+    background 350ms ease,
+    border-color 350ms ease,
+    color 300ms ease,
+    box-shadow 350ms ease;
+}
+
+.dark .nexus-sidebar-nav .stadium-nav-link {
+  color: #91A9BD;
+}
+
+.dark .nexus-sidebar-nav .stadium-nav-link:hover {
+  color: #F1F6FC;
+
+  background: linear-gradient(
+    110deg,
+    rgba(23, 100, 192, 0.14),
+    rgba(0, 139, 121, 0.05)
+  );
+
+  border-color: rgba(56, 217, 245, 0.13);
+}
+
+.nexus-sidebar-nav .stadium-nav-link > svg {
+  transition:
+    transform 350ms var(--nav-ease),
+    color 300ms ease,
+    filter 350ms ease;
+}
+
+.nexus-sidebar-nav .stadium-nav-link:hover > svg {
+  transform: scale(1.12);
+}
+
+.dark .nexus-sidebar-nav
+.stadium-nav-link:hover > svg {
+  color: #A5E7FF;
+
+  filter: drop-shadow(
+    0 0 5px rgba(0, 191, 243, 0.25)
+  );
+}
+
+
+/* 06. ACTIVE NAVIGATION */
+
+.dark .nexus-sidebar-nav
+.stadium-nav-link[aria-current="page"] {
+  color: #F1F6FC;
+
+  background: var(--nav-gradient);
+
+  border-color: rgba(56, 217, 245, 0.28);
+
+  box-shadow:
+    inset 0 0 20px rgba(0, 191, 243, 0.04);
+}
+
+.dark .nexus-sidebar-nav
+.stadium-nav-link[aria-current="page"] > svg {
+  color: #A5E7FF;
+}
+
+.nexus-sidebar-nav .nexus-active-indicator {
+  position: absolute;
+
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+
+  width: 3px;
+
+  border-radius: 0 5px 5px 0;
+
+  pointer-events: none;
+}
+
+.dark .nexus-sidebar-nav .nexus-active-indicator {
+  background: linear-gradient(
+    180deg,
+    #38D9F5,
+    #37E6B0
+  );
+
+  box-shadow:
+    0 0 12px rgba(0, 191, 243, 0.4);
+}
+
+
+/* 07. RUN DEMO HIGHLIGHT */
+
+.dark .nexus-sidebar-nav
+a[href="/run-demo"]:not([aria-current="page"]) {
+  background: linear-gradient(
+    110deg,
+    rgba(23, 100, 192, 0.10),
+    rgba(0, 139, 121, 0.12)
+  );
+
+  border-color: rgba(55, 230, 176, 0.14);
+
+  color: #B0E5E2;
+}
+
+.dark .nexus-sidebar-nav
+a[href="/run-demo"]:not([aria-current="page"]) > svg {
+  color: #37E6B0;
+}
+
+
+/* 08. APPROVAL BADGE */
+
+.nexus-nav-badge {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  min-width: 25px;
+  height: 24px;
+
+  padding-inline: 6px;
+
+  border-radius: 7px;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+
+  transition: transform 300ms var(--nav-ease);
+}
+
+.dark .nexus-nav-badge {
+  color: #A5E7FF;
+
+  background: linear-gradient(
+    135deg,
+    rgba(23, 100, 192, 0.45),
+    rgba(0, 139, 121, 0.18)
+  );
+
+  border: 1px solid rgba(56, 217, 245, 0.15);
+}
+
+.stadium-nav-link:hover .nexus-nav-badge {
+  transform: scale(1.06);
+}
+
+
+/* 09. WORKSPACE CARD */
+
+.nexus-sidebar-footer {
+  flex-shrink: 0;
+
+  padding-top: 12px;
+}
+
+.nexus-workspace-status {
+  border-radius: 12px;
+
+  transition:
+    background 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.dark .nexus-workspace-status {
+  background: linear-gradient(
+    135deg,
+    #0B2236,
+    #061724 60%,
+    #082B30
+  );
+
+  border-color: rgba(56, 217, 245, 0.16);
+}
+
+.dark .nexus-workspace-status:hover {
+  border-color: rgba(56, 217, 245, 0.35);
+
+  box-shadow:
+    0 0 18px rgba(0, 191, 243, 0.07);
+}
+
+
+/* 10. FLOATING TOPBAR */
+
+.nexus-workspace .nexus-topbar {
+  position: sticky;
+
+  top: 0;
+  z-index: 30;
+
+  min-height: 76px;
+
+  padding: 12px 20px;
+
+  margin-bottom: 8px;
+
+  border: 1px solid var(--border);
+  border-radius: 15px;
+
+  overflow: visible;
+
+  transition:
+    background 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.dark .stadium-workspace.nexus-workspace .nexus-topbar {
+  background:
+    linear-gradient(
+      110deg,
+      rgba(9, 27, 45, 0.97),
+      rgba(4, 16, 29, 0.96) 65%,
+      rgba(6, 36, 41, 0.96)
+    );
+
+  border-color: rgba(56, 217, 245, 0.17);
+
+  box-shadow:
+    0 8px 25px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(165, 231, 255, 0.03);
+
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+
+/* 11. SUBTLE GRADIENT EDGE */
+
+.dark .nexus-topbar::before {
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+  left: 12%;
+  right: 12%;
+
+  height: 1px;
+
+  pointer-events: none;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(23, 100, 192, 0.5),
+    rgba(0, 191, 243, 0.5),
+    rgba(55, 230, 176, 0.3),
+    transparent
+  );
+}
+
+
+/* 12. PREMIUM SEARCH BAR */
+
+.nexus-topbar .nexus-search {
+  position: relative;
+
+  align-items: center;
+
+  gap: 12px;
+
+  width: clamp(220px, 28vw, 440px);
+
+  min-height: 46px;
+
+  padding: 10px 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 11px;
+
+  font-size: 12px;
+  font-weight: 400;
+
+  transition:
+    background 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.dark .nexus-topbar .nexus-search {
+  background:
+    linear-gradient(
+      115deg,
+      #020B16,
+      #071B2B 70%,
+      #08272E
+    );
+
+  color: #91A9BD;
+
+  border-color: rgba(56, 217, 245, 0.20);
+
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.dark .nexus-topbar .nexus-search:hover,
+.dark .nexus-topbar .nexus-search:focus-visible {
+  border-color: rgba(56, 217, 245, 0.55);
+
+  color: #A5E7FF;
+
+  box-shadow:
+    0 0 18px rgba(0, 191, 243, 0.10),
+    inset 0 0 14px rgba(23, 100, 192, 0.06);
+}
+
+
+/* 13. SEARCH ICON */
+
+.nexus-search > svg {
+  width: 18px;
+  height: 18px;
+
+  transition:
+    transform 350ms var(--nav-ease),
+    color 300ms ease;
+}
+
+.nexus-search:hover > svg {
+  transform: scale(1.12);
+}
+
+.dark .nexus-search:hover > svg {
+  color: #38D9F5;
+}
+
+
+/* 14. KEYBOARD SHORTCUT */
+
+.nexus-search-shortcut {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  min-width: 48px;
+
+  padding: 4px 7px;
+
+  border: 1px solid var(--border);
+  border-radius: 6px;
+
+  font-size: 10px;
+
+  transition:
+    background 300ms ease,
+    border-color 300ms ease,
+    color 300ms ease;
+}
+
+.dark .nexus-search-shortcut {
+  color: #A5E7FF;
+
+  background: rgba(23, 100, 192, 0.12);
+
+  border-color: rgba(56, 217, 245, 0.15);
+}
+
+.dark .nexus-search:hover .nexus-search-shortcut {
+  background: rgba(0, 139, 121, 0.14);
+
+  border-color: rgba(55, 230, 176, 0.22);
+}
+
+
+/* 15. NAVBAR ACTIONS */
+
+.nexus-topbar button:not(.nexus-search),
+.nexus-topbar .nexus-notification {
+  border-radius: 10px;
+
+  transition:
+    background 300ms ease,
+    border-color 300ms ease,
+    color 300ms ease,
+    transform 350ms var(--nav-ease);
+}
+
+.nexus-topbar button:not(.nexus-search):hover,
+.nexus-topbar .nexus-notification:hover {
+  transform: translateY(-2px);
+}
+
+.dark .nexus-topbar button:not(.nexus-search):hover,
+.dark .nexus-topbar .nexus-notification:hover {
+  color: #A5E7FF;
+
+  background-color: rgba(23, 100, 192, 0.10);
+}
+
+.nexus-topbar button:not(.nexus-search):active,
+.nexus-topbar .nexus-notification:active {
+  transform: scale(0.95);
+}
+
+
+/* 16. NOTIFICATION BELL */
+
+.nexus-notification {
+  position: relative;
+
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+}
+
+.nexus-notification:hover > svg {
+  animation: nexus-bell-ring 650ms ease;
+}
+
+@keyframes nexus-bell-ring {
+  0%, 100% {
+    transform: rotate(0);
+  }
+
+  20%, 60% {
+    transform: rotate(9deg);
+  }
+
+  40%, 80% {
+    transform: rotate(-9deg);
+  }
+}
+
+.dark .nexus-notification-dot {
+  background: #37E6B0;
+
+  animation:
+    nexus-notification-pulse
+    3s ease-out infinite;
+}
+
+@keyframes nexus-notification-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(55, 230, 176, 0.14);
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px rgba(55, 230, 176, 0.04);
+  }
+}
+
+
+/* 17. PROFILE */
+
+.nexus-profile {
+  border-radius: 11px;
+}
+
+.dark .nexus-avatar {
+  background: linear-gradient(
+    145deg,
+    #1764C0,
+    #008CB0,
+    #008B79
+  );
+
+  color: #F1F6FC;
+
+  border-color: rgba(56, 217, 245, 0.30);
+
+  box-shadow:
+    0 0 12px rgba(0, 191, 243, 0.10);
+}
+
+
+/* 18. NAVIGATION ENTRANCE */
+
+.nexus-desktop-sidebar .stadium-nav-link {
+  animation:
+    nexus-nav-enter
+    450ms var(--nav-ease) both;
+}
+
+.nexus-desktop-sidebar
+.stadium-nav-link:nth-of-type(2) {
+  animation-delay: 35ms;
+}
+
+.nexus-desktop-sidebar
+.stadium-nav-link:nth-of-type(3) {
+  animation-delay: 70ms;
+}
+
+.nexus-desktop-sidebar
+.stadium-nav-link:nth-of-type(4) {
+  animation-delay: 105ms;
+}
+
+@keyframes nexus-nav-enter {
+  from {
+    opacity: 0;
+    translate: -5px 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+
+/* 19. COLLAPSED SIDEBAR */
+
+.nexus-desktop-sidebar.w-\[80px\]
+.nexus-sidebar-nav {
+  padding-inline: 9px;
+}
+
+.nexus-desktop-sidebar.w-\[80px\]
+.stadium-nav-link {
+  justify-content: center;
+
+  padding-inline: 0;
+}
+
+
+/* 20. MOBILE SIDEBAR */
+
+.nexus-mobile-sidebar {
+  animation:
+    nexus-mobile-nav-enter
+    400ms var(--nav-ease) both;
+}
+
+@keyframes nexus-mobile-nav-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+
+/* 21. RESPONSIVE NAVBAR */
+
+@media (max-width: 1200px) {
+  .nexus-topbar .nexus-search {
+    width: clamp(200px, 25vw, 320px);
+  }
+}
+
+@media (max-width: 1023px) {
+  .nexus-workspace .nexus-topbar {
+    min-height: 64px;
+
+    padding: 10px 12px;
+
+    border-radius: 12px;
+  }
+
+  .nexus-sidebar-nav .stadium-nav-link {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nexus-topbar .nexus-search {
+    width: auto;
+    min-width: 0;
+  }
+
+  .nexus-search-shortcut {
+    display: none;
+  }
+
+  .nexus-notification {
+    width: 32px;
+    height: 36px;
+  }
+}
+
+
+/* 22. ACCESSIBILITY */
+
+.nexus-sidebar-nav .stadium-nav-link:focus-visible,
+.nexus-collapse-button:focus-visible,
+.nexus-search:focus-visible,
+.nexus-notification:focus-visible {
+  outline: 2px solid var(--accent);
+
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-desktop-sidebar,
+  .nexus-mobile-sidebar,
+  .nexus-sidebar-inner *,
+  .nexus-topbar,
+  .nexus-topbar * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .nexus-topbar button:hover,
+  .nexus-sidebar-nav .stadium-nav-link:hover > svg {
+    transform: none;
+  }
+}

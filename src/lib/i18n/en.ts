@@ -1,7 +1,7 @@
 export const en = {
   common: {
-    brand: "Match-Day Studio",
-    brandSub: "Control Plane",
+    brand: "Nexus Studio",
+    brandSub: "Football Matchday Control Plane",
     openDashboard: "Open dashboard",
     runDemoMatch: "Run a story from an imported match",
     resetDemoData: "Reset workspace data",
