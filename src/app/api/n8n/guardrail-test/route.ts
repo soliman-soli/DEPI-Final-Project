@@ -48,7 +48,10 @@ export async function POST(req: Request) {
       explanation?: string;
       evidence?: Record<string, unknown>;
       steps?: ExecutionTraceStep[];
-    }>(resolveN8nWebhookUrl("guardrail-test"), parsed.data);
+    }>(resolveN8nWebhookUrl("guardrail-test"), {
+      event_type: "guardrail_test",
+      ...parsed.data,
+    });
 
     if (liveRes.ok && liveRes.data) {
       const liveSteps = Array.isArray(liveRes.data.steps) && liveRes.data.steps.length > 0

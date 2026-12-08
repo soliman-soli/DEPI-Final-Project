@@ -308,7 +308,7 @@ export const en = {
     composerPlaceholder: "Ask Media Desk about an imported match or draft...",
     send: "Send",
     typing: "Media Desk agent is thinking...",
-    timeoutError: "Timed out waiting 90s for Media Desk agent reply. Check N8N_WEBHOOK_BASE_URL and try again.",
+    timeoutError: "Timed out waiting 90s for Media Desk agent reply. Check N8N_INTAKE_WEBHOOK_URL and try again.",
     openPackage: "Open in Approvals",
   },
   playbook: {

@@ -55,7 +55,7 @@ export async function POST(req: Request) {
   const chatWebhookUrl = resolveN8nWebhookUrl("media-desk-chat");
   if (!chatWebhookUrl) {
     return NextResponse.json(
-      { error: "N8N_WEBHOOK_BASE_URL is not configured on the server." },
+      { error: "N8N_INTAKE_WEBHOOK_URL is not configured on the server." },
       { status: 503 },
     );
   }
@@ -63,6 +63,7 @@ export async function POST(req: Request) {
   const liveRes = await callN8nWebhook<{ ok?: boolean; queued?: boolean }>(
     chatWebhookUrl,
     {
+      event_type: "media_desk_chat",
       thread_id: parsed.data.thread_id,
       text: parsed.data.text,
       history: parsed.data.history,

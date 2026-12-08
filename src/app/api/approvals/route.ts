@@ -110,6 +110,7 @@ export async function POST(req: Request) {
         void callN8nWebhook(
           reviseUrl,
           {
+            event_type: "moment_revise",
             package_id: parsed.data.packageId,
             comment: parsed.data.comment,
             reviewer_name: parsed.data.reviewerName,

@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   const url = resolveN8nWebhookUrl("match-library");
   if (!url) {
     return NextResponse.json(
-      { error: "N8N_WEBHOOK_BASE_URL is not configured on the server." },
+      { error: "N8N_INTAKE_WEBHOOK_URL is not configured on the server." },
       { status: 503 },
     );
   }
@@ -53,6 +53,7 @@ export async function POST(req: Request) {
   }>(
     url,
     {
+      event_type: "match_library",
       action: "import",
       fixture_id: parsed.data.fixture_id,
       sponsor: parsed.data.sponsor || undefined,

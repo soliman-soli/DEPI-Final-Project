@@ -39,15 +39,20 @@ function getOverrideEnvForSlug(slug: N8nWorkflowSlug): string | undefined {
 }
 
 export function resolveN8nWebhookUrl(slug: N8nWorkflowSlug): string | undefined {
+  // Primary unified webhook URL configured in Vercel
+  const intakeUrl = process.env.N8N_INTAKE_WEBHOOK_URL;
+  if (isN8nUrlConfigured(intakeUrl)) {
+    return intakeUrl.trim();
+  }
+
+  // Optional per-workflow override
   const override = getOverrideEnvForSlug(slug);
   if (isN8nUrlConfigured(override)) {
     return override.trim();
   }
 
-  const rawBase =
-    process.env.N8N_WEBHOOK_BASE_URL ||
-    process.env.N8N_BASE_URL ||
-    process.env.N8N_INTAKE_WEBHOOK_URL;
+  // Optional base-URL fallback
+  const rawBase = process.env.N8N_WEBHOOK_BASE_URL || process.env.N8N_BASE_URL;
   if (!isN8nUrlConfigured(rawBase)) {
     return undefined;
   }

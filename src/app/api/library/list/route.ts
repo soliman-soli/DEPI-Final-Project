@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   if (!url) {
     return NextResponse.json(
       {
-        error: "N8N_WEBHOOK_BASE_URL is not configured. Configure it on the server to query API-Football fixtures.",
+        error: "N8N_INTAKE_WEBHOOK_URL is not configured. Configure it on the server to query API-Football fixtures.",
         fixtures: [],
       },
       { status: 503 },
@@ -72,6 +72,7 @@ export async function POST(req: Request) {
   }>(
     url,
     {
+      event_type: "match_library",
       action: "list",
       league_id: parsed.data.league_id,
       season: parsed.data.season,

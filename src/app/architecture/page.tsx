@@ -182,7 +182,7 @@ const WORKFLOWS: WorkflowSpec[] = [
     column: "n8n",
 
     triggers:
-      "N8N_WEBHOOK_BASE_URL/match-library & N8N_WEBHOOK_BASE_URL/match-story",
+      "N8N_INTAKE_WEBHOOK_URL (event_type: match_library / match_story)",
 
     steps:
       "API-Football fixture import → match upsert → chronological moment planning → sponsor rules & pgvector playbook retrieval → Researcher → Writer (EN + Egyptian Arabic) → Compliance Editor → Validator & Moment Illustrator (moment-images bucket) → portal Approvals.",
@@ -230,7 +230,7 @@ const WORKFLOWS: WorkflowSpec[] = [
     column: "Portal",
 
     triggers:
-      "Portal Approve / Request Changes (N8N_WEBHOOK_BASE_URL/moment-revise) / Reject",
+      "Portal Approve / Request Changes (N8N_INTAKE_WEBHOOK_URL · event_type: moment_revise) / Reject",
 
     steps:
       "Records the reviewer's real name and decision timestamp directly in the portal. Request Changes sends min-3-char feedback to n8n moment-revise to regenerate variants and return for sign-off.",
@@ -266,7 +266,7 @@ const WORKFLOWS: WorkflowSpec[] = [
     column: "Supabase",
 
     triggers:
-      "5-minute scheduled publisher, Mondays 08:00 proof job, N8N_WEBHOOK_BASE_URL/guardrail-test",
+      "5-minute scheduled publisher, Mondays 08:00 proof job, N8N_INTAKE_WEBHOOK_URL (event_type: guardrail_test)",
 
     steps:
       "5-minute publisher emits social.post events to outbox_events only for moments with scheduled_for <= now() and a named human approval. Guardrail test webhook validates DB locks, grounding, and AI-disclosure gates on demand.",
@@ -304,7 +304,7 @@ const WORKFLOWS: WorkflowSpec[] = [
     column: "Media Desk",
 
     triggers:
-      "Portal thread prompt -> N8N_WEBHOOK_BASE_URL/media-desk-chat",
+      "Portal thread prompt -> N8N_INTAKE_WEBHOOK_URL (event_type: media_desk_chat)",
 
     steps:
       "Agent invokes tools (imported match dossier lookup, sponsor rules, playbook search, draft validator), posts agent.reply events back via /api/n8n/outbox, and renders inline Approve / Request Changes / Reject actions.",
@@ -346,7 +346,7 @@ const WORKFLOWS: WorkflowSpec[] = [
     column: "Portal",
 
     triggers:
-      "Playbook PDF upload -> N8N_WEBHOOK_BASE_URL/playbook-ingest",
+      "Playbook PDF upload -> N8N_INTAKE_WEBHOOK_URL (event_type: playbook_ingest)",
 
     steps:
       "Upload PDF → extract text → chunk → embed → store in pgvector; run once per playbook update.",

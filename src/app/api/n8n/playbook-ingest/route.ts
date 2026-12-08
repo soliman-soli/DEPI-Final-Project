@@ -77,6 +77,7 @@ export async function POST(req: Request) {
       chunks_added?: number;
       steps?: ExecutionTraceStep[];
     }>(resolveN8nWebhookUrl("playbook-ingest"), {
+      event_type: "playbook_ingest",
       storage_path: storagePath,
       filename: file.name,
       sponsor_id: sponsorId,
