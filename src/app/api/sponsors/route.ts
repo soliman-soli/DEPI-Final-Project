@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import {
   deleteSponsor,
   listSponsors,
@@ -30,6 +31,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const limited = enforceRateLimit(req, "sponsors-write", 30, 60_000);
+    if (limited) return limited;
     const auth = await requireAuthorizedUser(["admin", "reviewer"]);
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });

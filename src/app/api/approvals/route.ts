@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import {
@@ -56,6 +57,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, "approvals-post", 40, 60_000);
+  if (limited) return limited;
   const steps: ExecutionTraceStep[] = [];
   const t0 = Date.now();
   try {

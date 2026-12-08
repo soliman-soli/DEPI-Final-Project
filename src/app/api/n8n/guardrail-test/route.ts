@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { getStudioStore } from "@/lib/data/mock-store";
 import { listMatchesWithPackages } from "@/lib/data/studio-repository";
@@ -19,6 +20,8 @@ const TestSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, "guardrail-test", 30, 60_000);
+  if (limited) return limited;
   const steps: ExecutionTraceStep[] = [];
   const parseStart = Date.now();
   try {

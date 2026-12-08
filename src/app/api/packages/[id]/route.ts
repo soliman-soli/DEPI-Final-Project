@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { getPackageDetail } from "@/lib/data/studio-repository";
 import { getStudioStore } from "@/lib/data/mock-store";
 import {
@@ -38,6 +39,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = enforceRateLimit(req, "packages-patch", 40, 60_000);
+    if (limited) return limited;
     const auth = await requireAuthorizedUser(["admin", "reviewer"]);
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
