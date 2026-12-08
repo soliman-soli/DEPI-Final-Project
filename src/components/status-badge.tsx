@@ -6,7 +6,9 @@ const STATUS_LABELS: Record<string, string> = {
   published: "Published",
   approved: "Approved",
   in_review: "Review",
+  pending_review: "Pending Review",
   changes_requested: "Revising",
+  needs_attention: "Needs Attention",
   rejected: "Rejected",
   blocked: "Blocked",
   passed: "Passed",
@@ -33,6 +35,7 @@ export function StatusPill({
         </Badge>
       );
     case "in_review":
+    case "pending_review":
     case "drafting":
       return (
         <Badge variant="accent" dotColor="info">
@@ -40,6 +43,7 @@ export function StatusPill({
         </Badge>
       );
     case "changes_requested":
+    case "needs_attention":
       return (
         <Badge variant="warning" dotColor="warning">
           {display}

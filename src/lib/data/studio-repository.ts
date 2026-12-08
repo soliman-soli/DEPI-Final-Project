@@ -249,10 +249,29 @@ export async function getPackageDetail(packageId: string): Promise<{
   };
 }
 
-export async function listAllPackagesHydrated(): Promise<{
+export class ApprovalActionError extends Error {
+  statusCode: number;
+  code: string;
+  constructor(message: string, statusCode: number, code: string) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
+
+export async function listAllPackagesHydrated(matchFilter?: string): Promise<{
   source: "supabase" | "demo";
   items: HydratedPackage[];
 }> {
+  const normalizedFilter = matchFilter?.trim().toLowerCase();
+  const matchesFilter = (item: HydratedPackage) => {
+    if (!normalizedFilter || normalizedFilter === "all") return true;
+    return (
+      item.match.id.toLowerCase() === normalizedFilter ||
+      item.match.external_id.toLowerCase() === normalizedFilter
+    );
+  };
+
   const supabase = getSupabaseAdminClient();
   if (supabase && isSupabaseServerConfigured()) {
     try {
@@ -268,7 +287,8 @@ export async function listAllPackagesHydrated(): Promise<{
           source: "supabase",
           items: hydrated
             .map((r) => r.data)
-            .filter((x): x is HydratedPackage => x !== null),
+            .filter((x): x is HydratedPackage => x !== null)
+            .filter(matchesFilter),
         };
       }
     } catch {
@@ -284,7 +304,8 @@ export async function listAllPackagesHydrated(): Promise<{
     source: "demo",
     items: sorted
       .map((p) => hydrateFromMemory(p.id))
-      .filter((x): x is HydratedPackage => x !== null),
+      .filter((x): x is HydratedPackage => x !== null)
+      .filter(matchesFilter),
   };
 }
 
@@ -292,73 +313,150 @@ export async function recordApprovalDecision(input: {
   packageId: string;
   reviewerId: string | null;
   reviewerName: string;
+  reviewerRole?: "admin" | "reviewer" | "viewer";
   decision: ApprovalDecision;
   comment: string;
+  expectedVersion?: number | null;
+  adminOverride?: boolean;
+  overrideReason?: string | null;
 }): Promise<{
   source: "supabase" | "demo";
   approval: ApprovalRecord;
+  previousStatus: PackageStatus;
   packageStatus: PackageStatus;
+  version: number;
+  approvedBy: string | null;
+  approvedAt: string | null;
 }> {
   const newStatus = mapStatusFromDecision(input.decision);
   const nowIso = new Date().toISOString();
+  const role = input.reviewerRole ?? "reviewer";
 
   const supabase = getSupabaseAdminClient();
   if (supabase && isSupabaseServerConfigured()) {
-    try {
-      const { data: approvalData, error: aErr } = await supabase
-        .from("approvals")
-        .insert({
-          package_id: input.packageId,
-          reviewer_id: input.reviewerId,
-          reviewer_name: input.reviewerName,
-          decision: input.decision,
-          comment: input.comment,
-          decided_at: nowIso,
-        })
-        .select("*")
-        .single();
-
-      if (!aErr && approvalData) {
-        await supabase
-          .from("content_packages")
-          .update({ status: newStatus })
-          .eq("id", input.packageId);
-
-        await supabase.from("audit_log").insert({
-          actor: input.reviewerName,
-          action: `approval.${input.decision}`,
-          entity: "content_packages",
-          entity_id: input.packageId,
-          meta: { comment: input.comment, channel: "Match-Day Studio Portal" },
-          at: nowIso,
-        });
-
-        return {
-          source: "supabase",
-          approval: approvalData as ApprovalRecord,
-          packageStatus: newStatus,
-        };
+    const { data: rpcData, error: rpcErr } = await supabase.rpc(
+      "decide_content_package",
+      {
+        p_package_id: input.packageId,
+        p_decision: input.decision,
+        p_reviewer_id: input.reviewerId,
+        p_reviewer_name: input.reviewerName,
+        p_reviewer_role: role,
+        p_comment: input.comment,
+        p_expected_version: input.expectedVersion ?? null,
+        p_admin_override: Boolean(input.adminOverride),
+        p_override_reason: input.overrideReason ?? null,
       }
-    } catch {
-      // Fallback
+    );
+
+    if (rpcErr) {
+      const msg = rpcErr.message || "Approval transaction failed";
+      if (msg.includes("OPTIMISTIC_LOCK_CONFLICT") || msg.includes("INVALID_TRANSITION")) {
+        throw new ApprovalActionError(msg, 409, "CONFLICT");
+      }
+      if (msg.includes("COMPLIANCE_FAILED")) {
+        throw new ApprovalActionError(msg, 422, "COMPLIANCE_FAILED");
+      }
+      if (msg.includes("NOT_FOUND")) {
+        throw new ApprovalActionError(msg, 404, "NOT_FOUND");
+      }
+      if (msg.includes("FORBIDDEN_ROLE")) {
+        throw new ApprovalActionError(msg, 403, "FORBIDDEN");
+      }
+      if (msg.includes("COMMENT_REQUIRED") || msg.includes("INVALID_")) {
+        throw new ApprovalActionError(msg, 400, "BAD_REQUEST");
+      }
+      throw new ApprovalActionError(msg, 500, "RPC_ERROR");
+    }
+
+    if (rpcData && typeof rpcData === "object") {
+      const payload = rpcData as {
+        approval: ApprovalRecord;
+        previousStatus: PackageStatus;
+        packageStatus: PackageStatus;
+        version: number;
+        approvedBy?: string | null;
+        approvedAt?: string | null;
+      };
+      return {
+        source: "supabase",
+        approval: payload.approval,
+        previousStatus: payload.previousStatus,
+        packageStatus: payload.packageStatus,
+        version: payload.version ?? 1,
+        approvedBy: payload.approvedBy ?? null,
+        approvedAt: payload.approvedAt ?? null,
+      };
     }
   }
 
   const store = getStudioStore();
+  const pkg = store.packages.find((p) => p.id === input.packageId);
+  if (!pkg) {
+    throw new ApprovalActionError(`Package ${input.packageId} not found`, 404, "NOT_FOUND");
+  }
+
+  const currentVersion = pkg.version ?? 1;
+  if (
+    typeof input.expectedVersion === "number" &&
+    currentVersion !== input.expectedVersion
+  ) {
+    throw new ApprovalActionError(
+      `OPTIMISTIC_LOCK_CONFLICT: Package was already updated (expected v${input.expectedVersion}, actual v${currentVersion}). Refresh and review the latest state.`,
+      409,
+      "CONFLICT"
+    );
+  }
+
+  const previousStatus = pkg.status;
+  if (
+    previousStatus === "approved" ||
+    previousStatus === "published" ||
+    previousStatus === "rejected"
+  ) {
+    throw new ApprovalActionError(
+      `INVALID_TRANSITION: Package is already finalized in status '${previousStatus}'.`,
+      409,
+      "CONFLICT"
+    );
+  }
+
+  let effectiveComment = input.comment.trim();
+  if (input.decision === "approved") {
+    const compliance = store.compliance.find((c) => c.package_id === pkg.id);
+    if (compliance && compliance.passed === false) {
+      const reason = input.overrideReason?.trim() ?? "";
+      if (role !== "admin" || !input.adminOverride || reason.length < 5) {
+        throw new ApprovalActionError(
+          "COMPLIANCE_FAILED: Package failed compliance checks; admin override with a recorded reason (min 5 chars) is required.",
+          422,
+          "COMPLIANCE_FAILED"
+        );
+      }
+      effectiveComment = `[ADMIN OVERRIDE: ${reason}] ${effectiveComment || "Approved via admin override"}`;
+    } else if (!effectiveComment) {
+      effectiveComment = "Approved in Portal";
+    }
+  }
+
   const approval: ApprovalRecord = {
     id: randomUUID(),
     package_id: input.packageId,
     reviewer_id: input.reviewerId,
     reviewer_name: input.reviewerName,
     decision: input.decision,
-    comment: input.comment,
+    comment: effectiveComment,
     decided_at: nowIso,
   };
   store.approvals.unshift(approval);
 
-  const pkg = store.packages.find((p) => p.id === input.packageId);
-  if (pkg) {
-    pkg.status = newStatus;
+  const nextVersion = currentVersion + 1;
+  pkg.status = newStatus;
+  pkg.version = nextVersion;
+  pkg.updated_at = nowIso;
+  if (input.decision === "approved") {
+    pkg.approved_by = input.reviewerId;
+    pkg.approved_at = nowIso;
   }
 
   store.auditLogs.unshift({
@@ -367,14 +465,28 @@ export async function recordApprovalDecision(input: {
     action: `approval.${input.decision}`,
     entity: "content_packages",
     entity_id: input.packageId,
-    meta: { comment: input.comment, channel: "Match-Day Studio Portal" },
+    meta: {
+      reviewer_id: input.reviewerId,
+      reviewer_role: role,
+      previous_status: previousStatus,
+      new_status: newStatus,
+      version: nextVersion,
+      comment: effectiveComment,
+      admin_override: Boolean(input.adminOverride),
+      override_reason: input.overrideReason?.trim() || null,
+      channel: "Nexus Studio Portal",
+    },
     at: nowIso,
   });
 
   return {
     source: "demo",
     approval,
+    previousStatus,
     packageStatus: newStatus,
+    version: nextVersion,
+    approvedBy: pkg.approved_by ?? null,
+    approvedAt: pkg.approved_at ?? null,
   };
 }
 

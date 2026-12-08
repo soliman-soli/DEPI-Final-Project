@@ -3,6 +3,7 @@ import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import {
+  ApprovalActionError,
   getPackageDetail,
   listAllPackagesHydrated,
   recordApprovalDecision,
@@ -20,9 +21,12 @@ const ApprovalInputSchema = z
   .object({
     packageId: z.string().min(1),
     reviewerId: z.string().nullable().optional(),
-    reviewerName: z.string().trim().min(2, "Signed-in reviewer name is required"),
+    reviewerName: z.string().trim().min(2).optional(),
     decision: z.enum(["approved", "changes_requested", "rejected"]),
     comment: z.string().trim().optional().default(""),
+    expectedVersion: z.number().int().positive().nullable().optional(),
+    adminOverride: z.boolean().optional().default(false),
+    overrideReason: z.string().trim().optional().nullable(),
   })
   .superRefine((val, ctx) => {
     if (
@@ -37,9 +41,11 @@ const ApprovalInputSchema = z
     }
   });
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const data = await listAllPackagesHydrated();
+    const { searchParams } = new URL(req.url);
+    const matchFilter = searchParams.get("match") ?? undefined;
+    const data = await listAllPackagesHydrated(matchFilter);
     return NextResponse.json(data);
   } catch (err) {
     return NextResponse.json(
@@ -53,23 +59,17 @@ export async function POST(req: Request) {
   const steps: ExecutionTraceStep[] = [];
   const t0 = Date.now();
   try {
-    const body = await req.json();
-
     const auth = await requireAuthorizedUser(["admin", "reviewer"]);
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
+    const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
         { error: "Invalid approval request" },
-        { status: 400 }
+        { status: 400 },
       );
-    }
-
-    if (isSupabaseServerConfigured()) {
-      body.reviewerId = auth.user.id;
-      body.reviewerName = auth.user.name;
     }
 
     const parsed = ApprovalInputSchema.safeParse(body);
@@ -83,65 +83,132 @@ export async function POST(req: Request) {
       );
     }
 
+    // Never trust client-sent reviewer identity when Supabase is configured; derive from verified session
+    const reviewerId =
+      auth.user.mode === "supabase" ? auth.user.id : (parsed.data.reviewerId ?? auth.user.id);
+    const reviewerName =
+      auth.user.mode === "supabase"
+        ? auth.user.name
+        : (parsed.data.reviewerName || auth.user.name);
+    const reviewerRole = auth.user.role;
+
     const current = await getPackageDetail(parsed.data.packageId);
+    if (!current.data) {
+      return NextResponse.json({ error: "Package not found" }, { status: 404 });
+    }
+
+    const pkg = current.data.pkg;
     if (
-      current.data &&
-      (current.data.pkg.status === "approved" ||
-        current.data.pkg.status === "published" ||
-        current.data.pkg.status === "rejected")
+      pkg.status === "approved" ||
+      pkg.status === "published" ||
+      pkg.status === "rejected"
     ) {
       const prior = current.data.approvals[0];
       const by = prior ? ` by ${prior.reviewer_name}` : "";
       return NextResponse.json(
-        { error: `Package already decided (${current.data.pkg.status}${by})` },
+        { error: `Package already decided (${pkg.status}${by})` },
+        { status: 409 },
+      );
+    }
+
+    if (
+      parsed.data.decision === "changes_requested" &&
+      (pkg.rewrite_rounds ?? 0) >= 2
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Maximum 2 automated rewrite rounds reached for this moment. Edit copy manually, reject, or escalate.",
+        },
         { status: 409 },
       );
     }
 
     steps.push({
       id: "validate-decision",
-      title: "Validate named reviewer identity and decision payload",
+      title: "Validate verified reviewer identity and transition rules",
       layer: "Portal",
       status: "done",
       durationMs: Math.max(1, Date.now() - t0),
       evidence: {
         packageId: parsed.data.packageId,
-        reviewerName: parsed.data.reviewerName,
+        reviewerName,
+        reviewerRole,
         decision: parsed.data.decision,
+        expectedVersion: parsed.data.expectedVersion ?? null,
       },
     });
 
     const dbStart = Date.now();
     const result = await recordApprovalDecision({
       packageId: parsed.data.packageId,
-      reviewerId: parsed.data.reviewerId ?? null,
-      reviewerName: parsed.data.reviewerName,
+      reviewerId,
+      reviewerName,
+      reviewerRole,
       decision: parsed.data.decision,
       comment: parsed.data.comment,
+      expectedVersion: parsed.data.expectedVersion ?? null,
+      adminOverride: parsed.data.adminOverride,
+      overrideReason: parsed.data.overrideReason ?? null,
     });
     const dbMs = Math.max(1, Date.now() - dbStart);
 
     const isLive = isSupabaseServerConfigured() && result.source === "supabase";
 
+    let reviseDispatched = false;
     if (parsed.data.decision === "changes_requested") {
       const reviseUrl = resolveN8nWebhookUrl("moment-revise");
+      const supabase = getSupabaseAdminClient();
+      let runId: string | null = null;
+      if (supabase && isSupabaseServerConfigured()) {
+        const { data: runRow } = await supabase
+          .from("pipeline_runs")
+          .insert({
+            match_id: current.data.match.id,
+            external_id: current.data.match.external_id,
+            workflow: "moment_revise",
+            status: "running",
+            current_step: "dispatching_moment_revise",
+          })
+          .select("id")
+          .maybeSingle();
+        runId = (runRow as { id?: string } | null)?.id ?? null;
+      }
+
       if (reviseUrl) {
+        reviseDispatched = true;
         void callN8nWebhook(
           reviseUrl,
           {
             event_type: "moment_revise",
+            run_id: runId,
             package_id: parsed.data.packageId,
+            match_id: current.data.match.id,
+            external_id: current.data.match.external_id,
+            rewrite_round: (pkg.rewrite_rounds ?? 0) + 1,
             comment: parsed.data.comment,
-            reviewer_name: parsed.data.reviewerName,
+            reviewer_name: reviewerName,
           },
           5000,
-        );
+        ).then(async (res) => {
+          if (!res.ok && supabase && runId) {
+            await supabase
+              .from("pipeline_runs")
+              .update({
+                status: "failed",
+                current_step: "moment_revise_failed",
+                error: res.error ?? "Failed to dispatch moment-revise webhook",
+                finished_at: new Date().toISOString(),
+              })
+              .eq("id", runId);
+          }
+        });
       }
     }
 
     steps.push({
       id: "record-approval",
-      title: `Record ${parsed.data.decision.replace("_", " ")} sign-off`,
+      title: `Atomically record ${parsed.data.decision.replace("_", " ")} sign-off`,
       layer: "Database",
       status: "done",
       durationMs: dbMs,
@@ -149,6 +216,9 @@ export async function POST(req: Request) {
         approvalId: result.approval.id,
         reviewer: result.approval.reviewer_name,
         decision: result.approval.decision,
+        previousStatus: result.previousStatus,
+        newStatus: result.packageStatus,
+        version: result.version,
         decidedAt: result.approval.decided_at,
       },
     });
@@ -158,26 +228,28 @@ export async function POST(req: Request) {
       title:
         parsed.data.decision === "approved"
           ? "Unlock publish gate trigger for human-approved package"
-          : `Set package status to ${result.packageStatus}`,
+          : `Transition status ${result.previousStatus} → ${result.packageStatus}`,
       layer: isLive ? "Supabase DB trigger" : "Portal",
       status: parsed.data.decision === "rejected" ? "blocked" : "done",
       durationMs: 1,
       evidence: {
         packageId: parsed.data.packageId,
         newStatus: result.packageStatus,
+        reviseDispatched,
       },
     });
 
     steps.push({
       id: "append-audit-log",
-      title: "Append decision to immutable audit log",
+      title: "Append transition to immutable audit log",
       layer: "Database",
       status: "done",
       durationMs: 1,
       evidence: {
-        actor: parsed.data.reviewerName,
+        actor: reviewerName,
         action: `approval.${parsed.data.decision}`,
-        entity: "approvals",
+        previous_status: result.previousStatus,
+        new_status: result.packageStatus,
       },
     });
 
@@ -187,14 +259,18 @@ export async function POST(req: Request) {
       steps,
     });
   } catch (err) {
+    if (err instanceof ApprovalActionError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.statusCode },
+      );
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to record decision" },
       { status: 500 },
     );
   }
 }
-
-// SAFE APPROVAL UNDO V2
 
 export async function DELETE(req: Request) {
   try {
@@ -203,72 +279,52 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
     const reviewer = auth.user;
-    const { searchParams } = new URL(req.url);
 
+    const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     const packageId = searchParams.get("packageId");
-
-    const previousStatus =
-      searchParams.get("previousStatus") ?? "in_review";
+    const previousStatus = searchParams.get("previousStatus") ?? "in_review";
 
     if (!id || !packageId) {
       return NextResponse.json(
         { error: "Approval id and packageId are required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    // Never allow undo to set a final decision status.
-
     if (
       previousStatus !== "in_review" &&
+      previousStatus !== "pending_review" &&
       previousStatus !== "changes_requested"
     ) {
       return NextResponse.json(
         { error: "Invalid previous package status" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const restoredStatus = previousStatus as PackageStatus;
-
     const supabase = getSupabaseAdminClient();
 
-    // ==========================================
-    // SUPABASE MODE
-    // ==========================================
-
     if (supabase && isSupabaseServerConfigured()) {
-
-      const {
-        data: pkg,
-        error: packageError,
-      } = await supabase
+      const { data: pkg, error: packageError } = await supabase
         .from("content_packages")
-        .select("id,status")
+        .select("id,status,version")
         .eq("id", packageId)
         .maybeSingle();
 
       if (packageError) throw packageError;
-
       if (!pkg) {
-        return NextResponse.json(
-          { error: "Package not found" },
-          { status: 404 }
-        );
+        return NextResponse.json({ error: "Package not found" }, { status: 404 });
       }
-
       if (pkg.status !== "approved") {
         return NextResponse.json(
           { error: "Package is no longer eligible for undo" },
-          { status: 409 }
+          { status: 409 },
         );
       }
 
-      const {
-        data: approval,
-        error: approvalError,
-      } = await supabase
+      const { data: approval, error: approvalError } = await supabase
         .from("approvals")
         .select("id,package_id,decision,reviewer_id")
         .eq("id", id)
@@ -276,51 +332,42 @@ export async function DELETE(req: Request) {
         .maybeSingle();
 
       if (approvalError) throw approvalError;
-
       if (!approval || approval.decision !== "approved") {
         return NextResponse.json(
           { error: "Matching approval not found" },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
-      if (
-        !reviewer ||
-        approval.reviewer_id !== reviewer.id
-      ) {
+      if (approval.reviewer_id !== reviewer.id && reviewer.role !== "admin") {
         return NextResponse.json(
-          { error: "Only the original reviewer can undo this approval" },
-          { status: 403 }
+          { error: "Only the original reviewer or an admin can undo this approval" },
+          { status: 403 },
         );
       }
 
-      // Conditional update prevents reverting a package
-      // that has already changed to published.
-
-      const {
-        data: updated,
-        error: updateError,
-      } = await supabase
+      const { data: updated, error: updateError } = await supabase
         .from("content_packages")
-        .update({ status: restoredStatus })
+        .update({
+          status: restoredStatus,
+          approved_by: null,
+          approved_at: null,
+          version: ((pkg as { version?: number }).version ?? 1) + 1,
+        })
         .eq("id", packageId)
         .eq("status", "approved")
         .select("id")
         .maybeSingle();
 
       if (updateError) throw updateError;
-
       if (!updated) {
         return NextResponse.json(
           { error: "Package status changed during undo" },
-          { status: 409 }
+          { status: 409 },
         );
       }
 
-      const {
-        data: deleted,
-        error: deleteError,
-      } = await supabase
+      const { data: deleted, error: deleteError } = await supabase
         .from("approvals")
         .delete()
         .eq("id", id)
@@ -330,70 +377,37 @@ export async function DELETE(req: Request) {
         .maybeSingle();
 
       if (deleteError || !deleted) {
-        console.error(
-          "Approval undo partially completed",
-          { packageId, approvalId: id, deleteError }
-        );
-
         return NextResponse.json(
-          {
-            error: "Undo partially completed; reconciliation required",
-            partial: true,
-          },
-          { status: 500 }
+          { error: "Undo partially completed; reconciliation required", partial: true },
+          { status: 500 },
         );
       }
 
-      const { error: auditError } = await supabase
-        .from("audit_log")
-        .insert({
-          actor: reviewer?.name ?? "Reviewer Undo",
-          action: "approval.reverted",
-          entity: "content_packages",
-          entity_id: packageId,
-          meta: {
-            approval_id: id,
-            restored_status: restoredStatus,
-          },
-        });
-
-      if (auditError) {
-        console.error("Undo audit write failed", auditError);
-
-        return NextResponse.json({
-          ok: true,
-          mode: "supabase",
-          warning: "Undo completed but audit logging failed",
-        });
-      }
-
-      return NextResponse.json({
-        ok: true,
-        mode: "supabase",
+      await supabase.from("audit_log").insert({
+        actor: reviewer.name,
+        action: "approval.reverted",
+        entity: "content_packages",
+        entity_id: packageId,
+        meta: {
+          approval_id: id,
+          previous_status: "approved",
+          new_status: restoredStatus,
+          restored_status: restoredStatus,
+        },
       });
-    }
 
-    // ==========================================
-    // DEMO STORE MODE
-    // ==========================================
+      return NextResponse.json({ ok: true, mode: "supabase" });
+    }
 
     const store = getStudioStore();
-
-    const pkg = store.packages.find(
-      (item) => item.id === packageId
-    );
-
+    const pkg = store.packages.find((item) => item.id === packageId);
     if (!pkg) {
-      return NextResponse.json(
-        { error: "Package not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Package not found" }, { status: 404 });
     }
-
     if (pkg.status !== "approved") {
       return NextResponse.json(
         { error: "Package is no longer eligible for undo" },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -401,56 +415,43 @@ export async function DELETE(req: Request) {
       (item) =>
         item.id === id &&
         item.package_id === packageId &&
-        item.decision === "approved"
+        item.decision === "approved",
     );
-
     if (!approval) {
       return NextResponse.json(
         { error: "Matching approval not found" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     store.approvals = store.approvals.filter(
-      (item) =>
-        !(
-          item.id === id &&
-          item.package_id === packageId
-        )
+      (item) => !(item.id === id && item.package_id === packageId),
     );
-
     pkg.status = restoredStatus;
+    pkg.approved_by = null;
+    pkg.approved_at = null;
+    pkg.version = (pkg.version ?? 1) + 1;
 
     store.auditLogs.unshift({
       id: randomUUID(),
-      actor: "Reviewer Undo",
+      actor: reviewer.name,
       action: "approval.reverted",
       entity: "content_packages",
       entity_id: packageId,
       meta: {
         approval_id: id,
+        previous_status: "approved",
+        new_status: restoredStatus,
         restored_status: restoredStatus,
       },
       at: new Date().toISOString(),
     });
 
-    return NextResponse.json({
-      ok: true,
-      mode: "demo",
-    });
-
+    return NextResponse.json({ ok: true, mode: "demo" });
   } catch (err) {
-
-    console.error("Approval undo failed", err);
-
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Failed to undo decision",
-      },
-      { status: 500 }
+      { error: err instanceof Error ? err.message : "Failed to undo decision" },
+      { status: 500 },
     );
   }
 }

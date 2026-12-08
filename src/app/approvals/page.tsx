@@ -67,7 +67,16 @@ const PLATFORM_LIMITS: Record<Platform, number> = {
   linkedin: 3000,
 };
 
-const QUEUE_FILTERS = ["all", "in_review", "changes_requested", "approved", "published", "rejected"] as const;
+const QUEUE_FILTERS = [
+  "all",
+  "pending_review",
+  "in_review",
+  "changes_requested",
+  "needs_attention",
+  "approved",
+  "published",
+  "rejected",
+] as const;
 
 export default function ApprovalsPage() {
   const { t, lang } = useI18n();
@@ -109,6 +118,8 @@ export default function ApprovalsPage() {
 
   const [approveAllMatchId, setApproveAllMatchId] = useState<string | null>(null);
   const [approvingAll, setApprovingAll] = useState(false);
+  const [adminOverride, setAdminOverride] = useState(false);
+  const [overrideReason, setOverrideReason] = useState("");
 
   const loadPackages = useCallback(async () => {
     setErrorMsg(null);
@@ -251,10 +262,32 @@ export default function ApprovalsPage() {
     ) return false;
 
     setDecisionTrace(null);
-    if (!selected || !user) {
+    if (!selected || !user || !isAuthorizedReviewer) {
       toast.error(t.approvals.signInRequired);
       return false;
     }
+    const complianceFailed = selected.compliance?.passed === false;
+    if (complianceFailed) {
+      if (user.role !== "admin") {
+        toast.error(
+          tr(
+            "Compliance check failed. An admin override with a recorded reason is required.",
+            "فشل فحص الامتثال. يلزم تجاوز من المشرف مع سبب مسجل."
+          )
+        );
+        return false;
+      }
+      if (!adminOverride || overrideReason.trim().length < 5) {
+        toast.error(
+          tr(
+            "Enable Admin Override and enter a reason (min 5 chars) to approve a flagged package.",
+            "فعّل تجاوز المشرف وأدخل سبباً لا يقل عن ٥ أحرف لاعتماد الحزمة."
+          )
+        );
+        return false;
+      }
+    }
+
     setSubmittingDecision(true);
     try {
       if (!isSupabaseBrowserConfigured()) {
@@ -267,13 +300,17 @@ export default function ApprovalsPage() {
             reviewer_id: user.id,
             reviewer_name: user.name,
             decision: "approved",
-            comment: "Approved in Portal",
+            comment: complianceFailed
+              ? `[ADMIN OVERRIDE: ${overrideReason.trim()}] Approved in Portal`
+              : "Approved in Portal",
             decided_at: new Date().toISOString(),
           },
           packageId: selected.pkg.id,
           decision: "approved",
           reviewerName: user.name,
-          comment: "Approved in Portal",
+          comment: complianceFailed
+            ? `[ADMIN OVERRIDE: ${overrideReason.trim()}] Approved in Portal`
+            : "Approved in Portal",
         });
         setLastLocalUndo({
           approvalId,
@@ -287,15 +324,25 @@ export default function ApprovalsPage() {
           body: JSON.stringify({
             packageId: selected.pkg.id,
             decision: "approved",
-            reviewerName: user.name,
-            reviewerId: user.mode === "supabase"
-              ? user.id
-              : null,
             comment: "Approved in Portal",
+            expectedVersion: selected.pkg.version ?? 1,
+            adminOverride: complianceFailed ? adminOverride : false,
+            overrideReason: complianceFailed ? overrideReason.trim() : null,
           }),
         });
         const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || "Approval failed");
+        if (!res.ok) {
+          if (res.status === 409) {
+            await loadPackages();
+            throw new Error(
+              tr(
+                "Another reviewer already decided or updated this package. Queue refreshed.",
+                "قام مراجع آخر بتحديث هذه الحزمة بالفعل. تم تحديث القائمة."
+              )
+            );
+          }
+          throw new Error(json.error || "Approval failed");
+        }
 
         if (typeof json.approval?.id === "string") {
           setLastLocalUndo({
@@ -317,6 +364,8 @@ export default function ApprovalsPage() {
           setLastLocalUndo(null);
         }
       }
+      setAdminOverride(false);
+      setOverrideReason("");
       setUndoActivePkgId(selected.pkg.id);
       toast.success(tr("Moment approved", "تم اعتماد اللحظة"));
       emitStudioRefresh("approval_changed");
@@ -429,15 +478,24 @@ export default function ApprovalsPage() {
           body: JSON.stringify({
             packageId: selected.pkg.id,
             decision: decisionModal.action,
-            reviewerName: user.name,
-            reviewerId: user.mode === "supabase"
-              ? user.id
-              : null,
             comment: decisionComment.trim(),
+            expectedVersion: selected.pkg.version ?? 1,
           }),
         });
         const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || "Failed to record decision");
+        if (!res.ok) {
+          if (res.status === 409) {
+            await loadPackages();
+            throw new Error(
+              json.error ||
+                tr(
+                  "This package was already updated by another reviewer. Queue refreshed.",
+                  "تم تحديث هذه الحزمة بالفعل. تم تحديث القائمة."
+                )
+            );
+          }
+          throw new Error(json.error || "Failed to record decision");
+        }
 
         if (typeof json.approval?.id === "string") {
           setDecisionTrace({
@@ -509,11 +567,8 @@ export default function ApprovalsPage() {
             body: JSON.stringify({
               packageId: item.pkg.id,
               decision: "approved",
-              reviewerName: user.name,
-            reviewerId: user.mode === "supabase"
-              ? user.id
-              : null,
               comment: "Batch approved per match in Portal",
+              expectedVersion: item.pkg.version ?? 1,
             }),
           });
           if (res.ok) approvedCount += 1;
@@ -1177,6 +1232,54 @@ export default function ApprovalsPage() {
                   )}
 
                   {/* Action Bar */}
+                  {selected.compliance?.passed === false && !hideActionsForApproved && (
+                    <div className="space-y-2 rounded-lg border border-[var(--warning)]/50 bg-[var(--warning)]/10 p-3 text-xs">
+                      <div className="flex items-center gap-2 font-semibold text-[var(--warning)]">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        <span>
+                          {tr(
+                            "Compliance check failed — standard approval is blocked.",
+                            "فشل فحص الامتثال — الاعتماد القياسي محظور."
+                          )}
+                        </span>
+                      </div>
+                      {user?.role === "admin" ? (
+                        <div className="space-y-2 pt-1">
+                          <label className="flex items-center gap-2 text-[var(--text)] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={adminOverride}
+                              onChange={(e) => setAdminOverride(e.target.checked)}
+                            />
+                            <span>
+                              {tr(
+                                "Admin Override (recorded in immutable audit log)",
+                                "تجاوز المشرف (يُسجل في سجل التدقيق)"
+                              )}
+                            </span>
+                          </label>
+                          {adminOverride && (
+                            <Input
+                              value={overrideReason}
+                              onChange={(e) => setOverrideReason(e.target.value)}
+                              placeholder={tr(
+                                "Recorded admin override reason (min 5 chars)...",
+                                "سبب التجاوز الإداري (٥ أحرف على الأقل)..."
+                              )}
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-[var(--text-2)]">
+                          {tr(
+                            "Only an admin with a recorded override reason can approve this flagged package, or request changes.",
+                            "فقط المشرف يمكنه اعتماد الحزمة المخالفة مع سبب مسجل، أو يمكنك طلب تعديلات."
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <div className="nas-actions flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs text-[var(--text-2)]">
                       {t.approvals.reviewerName}:{" "}
@@ -1200,7 +1303,7 @@ export default function ApprovalsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <FuseButton
                           key={selected.pkg.id}
-                          label={t.approvals.approve}
+                          label={submittingDecision ? t.common.loading : t.approvals.approve}
                           undoLabel={t.approvals.undo}
                           icon={<Check className="h-3.5 w-3.5" />}
                           disabled={
@@ -1208,7 +1311,13 @@ export default function ApprovalsPage() {
                             approvingAll ||
                             savingVariant ||
                             undoing ||
-                            !user
+                            !isAuthorizedReviewer ||
+                            (selected.compliance?.passed === false &&
+                              !(
+                                user?.role === "admin" &&
+                                adminOverride &&
+                                overrideReason.trim().length >= 5
+                              ))
                           }
                           onCommit={handleApprove}
                           onUndo={handleUndoApprove}
@@ -1219,13 +1328,19 @@ export default function ApprovalsPage() {
                             <Button
                               size="sm"
                               variant="secondary"
+                              title={
+                                (selected.pkg.rewrite_rounds ?? 0) >= 2
+                                  ? tr("Max 2 rewrites reached", "تم الوصول للحد الأقصى للتعديلات (2)")
+                                  : undefined
+                              }
                               disabled={
-                            submittingDecision ||
-                            approvingAll ||
-                            savingVariant ||
-                            undoing ||
-                            !user
-                          }
+                                submittingDecision ||
+                                approvingAll ||
+                                savingVariant ||
+                                undoing ||
+                                !isAuthorizedReviewer ||
+                                (selected.pkg.rewrite_rounds ?? 0) >= 2
+                              }
                               onClick={() => setDecisionModal({ action: "changes_requested" })}
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
@@ -1235,12 +1350,12 @@ export default function ApprovalsPage() {
                               variant="destructive"
                               icon={<X className="h-3.5 w-3.5" />}
                               disabled={
-                            submittingDecision ||
-                            approvingAll ||
-                            savingVariant ||
-                            undoing ||
-                            !user
-                          }
+                                submittingDecision ||
+                                approvingAll ||
+                                savingVariant ||
+                                undoing ||
+                                !isAuthorizedReviewer
+                              }
                               onHold={() => setDecisionModal({ action: "rejected" })}
                             >
                               {t.approvals.reject}

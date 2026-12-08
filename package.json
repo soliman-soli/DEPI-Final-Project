@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "test:db-trigger": "tsx scripts/test-publish-trigger.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.14",

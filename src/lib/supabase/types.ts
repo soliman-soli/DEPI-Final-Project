@@ -1,7 +1,9 @@
 export type PackageStatus =
   | "drafting"
+  | "pending_review"
   | "in_review"
   | "changes_requested"
+  | "needs_attention"
   | "approved"
   | "rejected"
   | "published";
@@ -126,7 +128,25 @@ export interface ContentPackageRecord {
   match_id: string;
   status: PackageStatus;
   rewrite_rounds: number;
+  approved_by?: string | null;
+  approved_at?: string | null;
+  updated_at?: string;
+  version?: number;
   created_at: string;
+}
+
+export interface PipelineRunRecord {
+  id: string;
+  match_id: string | null;
+  external_id: string | null;
+  workflow: string;
+  status: "queued" | "running" | "succeeded" | "failed" | "needs_attention";
+  current_step: string;
+  moments_created: number;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+  updated_at: string;
 }
 
 export interface PostVariantRecord {
