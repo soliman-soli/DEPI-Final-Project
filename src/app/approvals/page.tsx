@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -70,7 +71,8 @@ const QUEUE_FILTERS = ["all", "in_review", "changes_requested", "approved", "pub
 
 export default function ApprovalsPage() {
   const { t, lang } = useI18n();
-  const { user, signInDemo } = useAuth();
+  const { user, isAuthorizedReviewer, signInDemo } = useAuth();
+  const isLive = isSupabaseBrowserConfigured();
   const tr = (en: string, ar: string) => (lang === "ar" ? ar : en);
 
   const [packages, setPackages] = useState<HydratedPackage[]>([]);
@@ -631,15 +633,27 @@ export default function ApprovalsPage() {
         subtitle={t.approvals.subtitle}
         actions={
           !user ? (
-            <Button size="sm" onClick={() => signInDemo()}>
-              <UserCheck className="h-4 w-4" />
-              <span>{t.approvals.signInDemoBtn}</span>
-            </Button>
+            isLive ? (
+              <Link href="/login?next=/approvals">
+                <Button size="sm">
+                  <UserCheck className="h-4 w-4" />
+                  <span>{t.common.signIn}</span>
+                </Button>
+              </Link>
+            ) : (
+              <Button size="sm" onClick={() => signInDemo()}>
+                <UserCheck className="h-4 w-4" />
+                <span>{t.approvals.signInDemoBtn}</span>
+              </Button>
+            )
           ) : (
             <div className="flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--panel)] px-3 py-1.5 text-xs">
               <UserCheck className="h-3.5 w-3.5 text-[var(--success-text)]" />
               <span className="text-[var(--text-2)]">{t.approvals.reviewerName}:</span>
               <strong className="text-[var(--text)]">{user.name}</strong>
+              <Badge variant="outline" className="text-[10px] capitalize">
+                {user.role}
+              </Badge>
             </div>
           )
         }
@@ -696,9 +710,33 @@ export default function ApprovalsPage() {
       {!user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--warning)]/40 bg-[var(--panel)] px-4 py-3 text-xs text-[var(--text-2)]">
           <span>{t.approvals.signInRequired}</span>
-          <Button size="sm" variant="secondary" onClick={() => signInDemo()}>
-            {t.approvals.signInDemoBtn}
-          </Button>
+          {isLive ? (
+            <Link href="/login?next=/approvals">
+              <Button size="sm" variant="secondary">
+                {t.common.signIn}
+              </Button>
+            </Link>
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => signInDemo()}>
+              {t.approvals.signInDemoBtn}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {user && !isAuthorizedReviewer && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 py-3 text-xs text-[var(--danger-text)]">
+          <span>
+            {tr(
+              `Not authorized: signed in as '${user.role}'. Viewers are read-only; ask an admin to grant 'reviewer' or 'admin' role in profiles.`,
+              `غير مصرح: حسابك بصلاحية '${user.role}' (للقراءة فقط). اطلب من المشرف منحك صلاحية مراجع.`
+            )}
+          </span>
+          <Link href="/login?reason=switch">
+            <Button size="sm" variant="outline">
+              {tr("Switch account", "تبديل الحساب")}
+            </Button>
+          </Link>
         </div>
       )}
 

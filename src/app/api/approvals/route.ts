@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getVerifiedReviewer } from "@/lib/auth/server-reviewer";
+import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import {
@@ -55,31 +55,21 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
+    const auth = await requireAuthorizedUser(["admin", "reviewer"]);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid approval request" },
+        { status: 400 }
+      );
+    }
+
     if (isSupabaseServerConfigured()) {
-
-      const reviewer = await getVerifiedReviewer();
-
-      if (!reviewer) {
-        return NextResponse.json(
-          { error: "Authenticated reviewer required" },
-          { status: 401 }
-        );
-      }
-
-      if (
-        !body ||
-        typeof body !== "object" ||
-        Array.isArray(body)
-      ) {
-        return NextResponse.json(
-          { error: "Invalid approval request" },
-          { status: 400 }
-        );
-      }
-
-      body.reviewerId = reviewer.id;
-      body.reviewerName = reviewer.name;
-
+      body.reviewerId = auth.user.id;
+      body.reviewerName = auth.user.name;
     }
 
     const parsed = ApprovalInputSchema.safeParse(body);
@@ -208,20 +198,11 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-
-    const reviewer = isSupabaseServerConfigured()
-      ? await getVerifiedReviewer()
-      : null;
-
-    if (
-      isSupabaseServerConfigured() &&
-      !reviewer
-    ) {
-      return NextResponse.json(
-        { error: "Authenticated reviewer required" },
-        { status: 401 }
-      );
+    const auth = await requireAuthorizedUser(["admin", "reviewer"]);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
+    const reviewer = auth.user;
     const { searchParams } = new URL(req.url);
 
     const id = searchParams.get("id");

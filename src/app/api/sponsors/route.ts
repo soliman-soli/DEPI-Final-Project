@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
 import {
   deleteSponsor,
   listSponsors,
@@ -29,6 +30,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireAuthorizedUser(["admin", "reviewer"]);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const body = await req.json();
     const parsed = SponsorSchema.safeParse(body);
     if (!parsed.success) {
@@ -49,6 +54,10 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
+    const auth = await requireAuthorizedUser(["admin", "reviewer"]);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) {

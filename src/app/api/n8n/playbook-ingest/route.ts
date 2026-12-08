@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
 import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { addIngestedPlaybookChunks } from "@/lib/data/studio-repository";
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
@@ -7,6 +8,11 @@ import type { ExecutionTraceStep } from "@/lib/trace/types";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const auth = await requireAuthorizedUser(["admin", "reviewer"]);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
   const steps: ExecutionTraceStep[] = [];
   const t0 = Date.now();
   try {

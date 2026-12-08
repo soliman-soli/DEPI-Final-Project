@@ -35,6 +35,7 @@ import {
 import { toast } from "sonner";
 
 import { useI18n } from "@/lib/i18n/context";
+import { useAuth } from "@/lib/auth/context";
 
 import {
   isSupabaseBrowserConfigured,
@@ -88,6 +89,7 @@ import "./schedule-studio.css";
 export default function SchedulePage() {
 
   const { t, lang } = useI18n();
+  const { user, isAuthorizedReviewer } = useAuth();
 
   const arabic = lang === "ar";
 
@@ -701,6 +703,14 @@ export default function SchedulePage() {
 
 
           <div className="nss-hero-actions">
+            {user && !isAuthorizedReviewer && (
+              <div className="w-full rounded-md border border-[var(--warning)]/50 bg-[var(--warning)]/10 px-3 py-2 text-xs text-[var(--warning)]">
+                {tr(
+                  `Signed in as '${user.role}' (read-only view).`,
+                  `تم تسجيل الدخول بصلاحية '${user.role}' (عرض فقط).`
+                )}
+              </div>
+            )}
 
             <Link
               href="/matchday?tab=story"

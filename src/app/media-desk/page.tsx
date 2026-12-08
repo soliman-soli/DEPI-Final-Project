@@ -45,7 +45,8 @@ const THREAD_STORAGE_KEY = "matchday-studio-media-desk-thread";
 
 export default function MediaDeskPage() {
   const { t, lang } = useI18n();
-  const { user, signInDemo } = useAuth();
+  const { user, isAuthorizedReviewer, signInDemo } = useAuth();
+  const isLive = isSupabaseBrowserConfigured();
   const tr = (en: string, ar: string) => (lang === "ar" ? ar : en);
 
   const [threadId, setThreadId] = useState<string>("media-desk-default");
@@ -933,9 +934,17 @@ export default function MediaDeskPage() {
         actions={
           <div className="flex items-center gap-2">
             {!user && (
-              <Button variant="secondary" size="sm" onClick={() => signInDemo()}>
-                {t.approvals.signInDemoBtn}
-              </Button>
+              isLive ? (
+                <Link href="/login?next=/media-desk">
+                  <Button variant="secondary" size="sm">
+                    {t.common.signIn}
+                  </Button>
+                </Link>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={() => signInDemo()}>
+                  {t.approvals.signInDemoBtn}
+                </Button>
+              )
             )}
             <Button variant="secondary" size="sm" onClick={handleNewThread}
               disabled={waitingReply || actionBusy}>
@@ -957,6 +966,15 @@ export default function MediaDeskPage() {
         </div>
 
       </header>
+
+      {user && !isAuthorizedReviewer && (
+        <div className="rounded-lg border border-[var(--warning)]/50 bg-[var(--warning)]/10 px-4 py-3 text-xs text-[var(--warning)]">
+          {tr(
+            `Not authorized for edits or chat dispatch: signed in as '${user.role}' (read-only). Reviewer or admin role required.`,
+            `غير مصرح بالتعديل أو الإرسال: تم تسجيل الدخول بصلاحية '${user.role}' (للقراءة فقط).`
+          )}
+        </div>
+      )}
 
       {errorMsg && <ErrorState message={errorMsg} />}
 
@@ -1275,54 +1293,54 @@ export default function MediaDeskPage() {
                             </span>
                           ) : (
                             <div className="flex flex-wrap items-center gap-2">
-                              <FuseButton
-                                label={t.approvals.approve}
-                                undoLabel={t.approvals.undo}
-                                icon={<Check className="h-3.5 w-3.5" />}
-                                disabled={actionBusy}
-                                onCommit={() => handleApprove(pkgId)}
-                                onUndo={() => handleUndo(pkgId)}
-                                onExpire={() => {
-                                  setUndoPkgId((current) =>
-                                    current === pkgId ? null : current
-                                  );
+                                <FuseButton
+                                  label={t.approvals.approve}
+                                  undoLabel={t.approvals.undo}
+                                  icon={<Check className="h-3.5 w-3.5" />}
+                                  disabled={actionBusy || !isAuthorizedReviewer}
+                                  onCommit={() => handleApprove(pkgId)}
+                                  onUndo={() => handleUndo(pkgId)}
+                                  onExpire={() => {
+                                    setUndoPkgId((current) =>
+                                      current === pkgId ? null : current
+                                    );
 
-                                  setLastLocalUndo((current) =>
-                                    current?.packageId === pkgId
-                                      ? null
-                                      : current
-                                  );
-                                }}
-                              />
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={actionBusy || canUndo}
-                                onClick={() => {
-                                  if (!user) {
-                                    toast.error(t.approvals.signInRequired);
-                                    return;
-                                  }
-                                  setModalState({ packageId: pkgId, action: "changes_requested" });
-                                }}
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                                <span>{t.approvals.requestChanges}</span>
-                              </Button>
-                              <HoldButton
-                                variant="destructive"
-                                icon={<X className="h-3.5 w-3.5" />}
-                                disabled={actionBusy || canUndo}
-                                onHold={() => {
-                                  if (!user) {
-                                    toast.error(t.approvals.signInRequired);
-                                    return;
-                                  }
-                                  setModalState({ packageId: pkgId, action: "rejected" });
-                                }}
-                              >
-                                {t.approvals.reject}
-                              </HoldButton>
+                                    setLastLocalUndo((current) =>
+                                      current?.packageId === pkgId
+                                        ? null
+                                        : current
+                                    );
+                                  }}
+                                />
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={actionBusy || canUndo || !isAuthorizedReviewer}
+                                  onClick={() => {
+                                    if (!user || !isAuthorizedReviewer) {
+                                      toast.error(t.approvals.signInRequired);
+                                      return;
+                                    }
+                                    setModalState({ packageId: pkgId, action: "changes_requested" });
+                                  }}
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  <span>{t.approvals.requestChanges}</span>
+                                </Button>
+                                <HoldButton
+                                  variant="destructive"
+                                  icon={<X className="h-3.5 w-3.5" />}
+                                  disabled={actionBusy || canUndo || !isAuthorizedReviewer}
+                                  onHold={() => {
+                                    if (!user || !isAuthorizedReviewer) {
+                                      toast.error(t.approvals.signInRequired);
+                                      return;
+                                    }
+                                    setModalState({ packageId: pkgId, action: "rejected" });
+                                  }}
+                                >
+                                  {t.approvals.reject}
+                                </HoldButton>
                             </div>
                           )}
 
@@ -1379,9 +1397,9 @@ export default function MediaDeskPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.mediaDesk.composerPlaceholder}
               maxLength={2000}
-              disabled={waitingReply}
+              disabled={waitingReply || (isLive && !isAuthorizedReviewer)}
             />
-            <Button type="submit" disabled={waitingReply || !input.trim()}>
+            <Button type="submit" disabled={waitingReply || !input.trim() || (isLive && !isAuthorizedReviewer)}>
               <Send className="h-4 w-4" />
               <span>{t.mediaDesk.send}</span>
             </Button>

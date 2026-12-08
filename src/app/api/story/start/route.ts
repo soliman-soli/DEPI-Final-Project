@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
+import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
 import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { checkOutboxRateLimit, stripHtml } from "@/lib/outbox/validation";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
@@ -26,6 +27,11 @@ export interface PlannedMomentItem {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAuthorizedUser(["admin", "reviewer"]);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
   const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "story";
   const rate = checkOutboxRateLimit(`story-start:${clientIp}`, 20, 60_000);
   if (!rate.allowed) {

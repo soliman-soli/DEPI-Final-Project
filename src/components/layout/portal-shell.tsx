@@ -611,20 +611,26 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                   <span className="hidden max-w-[100px] truncate text-xs font-medium xl:inline">
                     {user.name}
                   </span>
-                  {!isLive && (
-                    <Badge variant="outline" className="hidden text-[10px] 2xl:inline-flex">
-                      {t.common.demoData}
-                    </Badge>
-                  )}
+                  <Badge variant="outline" className="hidden text-[10px] capitalize 2xl:inline-flex">
+                    {isLive ? user.role : t.common.demoData}
+                  </Badge>
                   <button
                     type="button"
                     onClick={() => void signOut()}
                     aria-label={t.common.signOut}
+                    title={t.common.signOut}
                     className="text-[var(--text-2)] hover:text-[var(--danger)] cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
                   </button>
                 </div>
+              ) : isLive ? (
+                <Link href={`/login?next=${encodeURIComponent(pathname || "/approvals")}`}>
+                  <Button variant="secondary" size="sm">
+                    <UserCheck className="h-4 w-4" />
+                    <span className="hidden sm:inline">{t.common.signIn}</span>
+                  </Button>
+                </Link>
               ) : (
                 <Button variant="secondary" size="sm" onClick={() => signInDemo()}>
                   <UserCheck className="h-4 w-4" />

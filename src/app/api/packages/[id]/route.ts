@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { z } from "zod";
+import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
 import { getPackageDetail } from "@/lib/data/studio-repository";
 import { getStudioStore } from "@/lib/data/mock-store";
 import {
@@ -10,8 +11,7 @@ import {
 
 const PatchVariantSchema = z.object({
   variantId: z.string().min(1),
-  body: z.string().trim().min(1, "Draft text cannot be empty"),
-  editorName: z.string().trim().min(2).optional().default("Studio Reviewer"),
+  body: z.string().trim().min(1, "Draft text cannot be empty").max(5000),
 });
 
 export async function GET(
@@ -38,6 +38,11 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    const auth = await requireAuthorizedUser(["admin", "reviewer"]);
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const { id: packageId } = await context.params;
     const raw = await req.json();
     const parsed = PatchVariantSchema.safeParse(raw);
@@ -51,7 +56,8 @@ export async function PATCH(
       );
     }
 
-    const { variantId, body, editorName } = parsed.data;
+    const { variantId, body } = parsed.data;
+    const editorName = auth.user.name;
     const supabase = getSupabaseAdminClient();
 
     if (supabase && isSupabaseServerConfigured()) {
@@ -75,7 +81,11 @@ export async function PATCH(
         action: "variant.edited",
         entity: "post_variants",
         entity_id: variantId,
-        meta: { package_id: packageId, char_count: body.length },
+        meta: {
+          package_id: packageId,
+          editor_id: auth.user.id,
+          char_count: body.length,
+        },
       });
 
       return NextResponse.json({ ok: true, mode: "live", variant: updated });
