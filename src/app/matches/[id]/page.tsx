@@ -69,7 +69,7 @@ export default function MatchDetailPage({
   if (errorMsg || !detail) {
     return (
       <div className="space-y-4">
-        <Link href="/matches">
+        <Link href="/matchday?tab=matches">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="h-4 w-4" />
             <span>{t.common.back}</span>
@@ -90,13 +90,13 @@ export default function MatchDetailPage({
         subtitle={match.payload.league}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link href="/matches">
+            <Link href="/matchday?tab=matches">
               <Button variant="ghost" size="sm">
                 <ArrowLeft className="h-4 w-4" />
                 <span>{t.common.back}</span>
               </Button>
             </Link>
-            <Link href={`/story?external_id=${encodeURIComponent(match.external_id)}`}>
+            <Link href={`/matchday?tab=story&external_id=${encodeURIComponent(match.external_id)}`}>
               <Button size="sm">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{t.library.openStory}</span>

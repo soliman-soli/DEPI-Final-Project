@@ -740,7 +740,7 @@ export default function LandingPage() {
             </MagneticLink>
 
             <MagneticLink
-              href="/story"
+              href="/matchday?tab=story"
               secondary
             >
 
@@ -1372,7 +1372,7 @@ export default function LandingPage() {
               </MagneticLink>
 
               <MagneticLink
-                href="/library"
+                href="/matchday?tab=library"
                 secondary
               >
                 <Play size={16} />

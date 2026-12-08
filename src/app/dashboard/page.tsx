@@ -922,13 +922,13 @@ export default function DashboardPage() {
         {
           done: data.prepareDemo.hasImportedMatch,
           label: t.dashboard.prepareDemo.importedMatch,
-          href: "/library",
+          href: "/matchday?tab=library",
         },
 
         {
           done: data.prepareDemo.hasStoryGenerated,
           label: t.dashboard.prepareDemo.storyGenerated,
-          href: "/story",
+          href: "/matchday?tab=story",
         },
 
         {
