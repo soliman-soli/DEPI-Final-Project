@@ -39,10 +39,24 @@ function getOverrideEnvForSlug(slug: N8nWorkflowSlug): string | undefined {
 }
 
 export function resolveN8nWebhookUrl(slug: N8nWorkflowSlug): string | undefined {
-  // Primary unified webhook URL configured in Vercel
+  // Primary unified env var configured in Vercel
   const intakeUrl = process.env.N8N_INTAKE_WEBHOOK_URL;
   if (isN8nUrlConfigured(intakeUrl)) {
-    return intakeUrl.trim();
+    const trimmed = intakeUrl.trim().replace(/\/+$/, "");
+    // If the user set a base webhook prefix (e.g. https://neuroautomations.tech/webhook/),
+    // append the workflow slug automatically.
+    if (/\/webhook(?:-test)?$/i.test(trimmed)) {
+      return `${trimmed}/${slug}`;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.pathname || parsed.pathname === "/") {
+        return `${trimmed}/webhook/${slug}`;
+      }
+    } catch {
+      // fall through
+    }
+    return trimmed;
   }
 
   // Optional per-workflow override
