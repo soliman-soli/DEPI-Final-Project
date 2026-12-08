@@ -16,6 +16,9 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import type { ExecutionTraceStep } from "@/lib/trace/types";
+
+import "./approvals-studio.css";
 import { useI18n } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -82,12 +85,25 @@ export default function ApprovalsPage() {
   const [savingVariant, setSavingVariant] = useState(false);
 
   const [undoActivePkgId, setUndoActivePkgId] = useState<string | null>(null);
-  const [lastLocalUndo, setLastLocalUndo] = useState<{ approvalId: string; previousStatus: PackageStatus } | null>(null);
+  const [lastLocalUndo, setLastLocalUndo] = useState<{
+    approvalId: string;
+    packageId: string;
+    previousStatus: PackageStatus;
+  } | null>(null);
   const [decisionModal, setDecisionModal] = useState<{
     action: "changes_requested" | "rejected";
   } | null>(null);
   const [decisionComment, setDecisionComment] = useState("");
   const [submittingDecision, setSubmittingDecision] = useState(false);
+
+  const [decisionTrace, setDecisionTrace] = useState<{
+    packageId: string;
+    approvalId: string;
+    mode: "live" | "fallback" | "unknown";
+    steps: ExecutionTraceStep[];
+  } | null>(null);
+
+  const [undoing, setUndoing] = useState(false);
 
   const [approveAllMatchId, setApproveAllMatchId] = useState<string | null>(null);
   const [approvingAll, setApprovingAll] = useState(false);
@@ -169,8 +185,13 @@ export default function ApprovalsPage() {
     filteredPackages.find((p) => p.pkg.id === selectedId) ?? filteredPackages[0] ?? null;
 
   const isLockedApproved =
-    selected?.pkg.status === "approved" || selected?.pkg.status === "published";
-  const showUndoActive = Boolean(selected) && undoActivePkgId === selected?.pkg.id;
+    selected?.pkg.status === "approved" ||
+    selected?.pkg.status === "published" ||
+    selected?.pkg.status === "rejected";
+  const showUndoActive =
+    selected?.pkg.status === "approved" &&
+    undoActivePkgId === selected.pkg.id &&
+    lastLocalUndo?.packageId === selected.pkg.id;
   const hideActionsForApproved = Boolean(isLockedApproved) && !showUndoActive;
 
   const pendingInSelectedMatch = useMemo(() => {
@@ -220,9 +241,17 @@ export default function ApprovalsPage() {
   };
 
   const handleApprove = async () => {
+    if (
+      submittingDecision ||
+      approvingAll ||
+      undoing ||
+      isLockedApproved
+    ) return false;
+
+    setDecisionTrace(null);
     if (!selected || !user) {
       toast.error(t.approvals.signInRequired);
-      return;
+      return false;
     }
     setSubmittingDecision(true);
     try {
@@ -244,34 +273,73 @@ export default function ApprovalsPage() {
           reviewerName: user.name,
           comment: "Approved in Portal",
         });
-        setLastLocalUndo({ approvalId, previousStatus });
+        setLastLocalUndo({
+          approvalId,
+          packageId: selected.pkg.id,
+          previousStatus,
+        });
       } else {
         const res = await fetch("/api/approvals", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            package_id: selected.pkg.id,
+            packageId: selected.pkg.id,
             decision: "approved",
-            reviewer_name: user.name,
+            reviewerName: user.name,
+            reviewerId: user.mode === "supabase"
+              ? user.id
+              : null,
             comment: "Approved in Portal",
           }),
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || "Approval failed");
+
+        if (typeof json.approval?.id === "string") {
+          setLastLocalUndo({
+            approvalId: json.approval.id,
+            packageId: selected.pkg.id,
+            previousStatus: selected.pkg.status,
+          });
+
+          setDecisionTrace({
+            packageId: selected.pkg.id,
+            approvalId: json.approval.id,
+            mode:
+              json.mode === "live" || json.mode === "fallback"
+                ? json.mode
+                : "unknown",
+            steps: Array.isArray(json.steps) ? json.steps : [],
+          });
+        } else {
+          setLastLocalUndo(null);
+        }
       }
       setUndoActivePkgId(selected.pkg.id);
       toast.success(tr("Moment approved", "تم اعتماد اللحظة"));
       emitStudioRefresh("approval_changed");
       await loadPackages();
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Approval failed");
+      return false;
     } finally {
       setSubmittingDecision(false);
     }
   };
 
   const handleUndoApprove = async () => {
-    if (!selected || !user) return;
+    if (
+      !selected ||
+      !user ||
+      !lastLocalUndo ||
+      lastLocalUndo.packageId !== selected.pkg.id ||
+      selected.pkg.status !== "approved" ||
+      undoing
+    ) return false;
+
+    setUndoing(true);
+
     try {
       if (!isSupabaseBrowserConfigured()) {
         if (lastLocalUndo) {
@@ -283,26 +351,53 @@ export default function ApprovalsPage() {
           setLastLocalUndo(null);
         }
       } else {
-        await fetch("/api/approvals", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            package_id: selected.pkg.id,
-            reviewer_name: user.name,
-          }),
+        const params = new URLSearchParams({
+          id: lastLocalUndo.approvalId,
+          packageId: lastLocalUndo.packageId,
+          previousStatus: lastLocalUndo.previousStatus,
         });
+
+        const res = await fetch(
+          `/api/approvals?${params.toString()}`,
+          { method: "DELETE" }
+        );
+
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          throw new Error(json.error || "Undo failed");
+        }
       }
       setUndoActivePkgId(null);
+      setLastLocalUndo(null);
+      setDecisionTrace(null);
       toast.info(tr("Approval undone", "تم التراجع عن الاعتماد"));
       emitStudioRefresh("approval_undone");
       await loadPackages();
-    } catch {
-      toast.error("Failed to undo approval");
+      return true;
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Failed to undo approval"
+      );
+      return false;
+    } finally {
+      setUndoing(false);
     }
   };
 
   const handleSubmitModalDecision = async () => {
-    if (!selected || !decisionModal || !user) return;
+    if (
+      !selected ||
+      !decisionModal ||
+      !user ||
+      submittingDecision ||
+      approvingAll ||
+      undoing ||
+      isLockedApproved
+    ) return;
+
+    setDecisionTrace(null);
     if (decisionComment.trim().length < 3) {
       toast.error(t.approvals.commentRequired);
       return;
@@ -330,20 +425,35 @@ export default function ApprovalsPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            package_id: selected.pkg.id,
+            packageId: selected.pkg.id,
             decision: decisionModal.action,
-            reviewer_name: user.name,
+            reviewerName: user.name,
+            reviewerId: user.mode === "supabase"
+              ? user.id
+              : null,
             comment: decisionComment.trim(),
           }),
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || "Failed to record decision");
+
+        if (typeof json.approval?.id === "string") {
+          setDecisionTrace({
+            packageId: selected.pkg.id,
+            approvalId: json.approval.id,
+            mode:
+              json.mode === "live" || json.mode === "fallback"
+                ? json.mode
+                : "unknown",
+            steps: Array.isArray(json.steps) ? json.steps : [],
+          });
+        }
       }
       setDecisionModal(null);
       setDecisionComment("");
       toast.success(
         decisionModal.action === "changes_requested"
-          ? tr("Sent to n8n moment-revise", "تم إرسال التعديلات إلى n8n")
+          ? tr("Change request recorded", "تم تسجيل طلب التعديل")
           : tr("Package rejected", "تم رفض الحزمة")
       );
       emitStudioRefresh("approval_changed");
@@ -395,9 +505,12 @@ export default function ApprovalsPage() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              package_id: item.pkg.id,
+              packageId: item.pkg.id,
               decision: "approved",
-              reviewer_name: user.name,
+              reviewerName: user.name,
+            reviewerId: user.mode === "supabase"
+              ? user.id
+              : null,
               comment: "Batch approved per match in Portal",
             }),
           });
@@ -410,6 +523,15 @@ export default function ApprovalsPage() {
           `تم اعتماد ${approvedCount} لحظات`
         )
       );
+      if (approvedCount < targets.length) {
+        toast.error(
+          tr(
+            `${targets.length - approvedCount} packages were not approved`,
+            `لم يتم اعتماد ${targets.length - approvedCount} حزم`
+          )
+        );
+      }
+
       setApproveAllMatchId(null);
       emitStudioRefresh("approval_batch");
       await loadPackages();
@@ -426,7 +548,7 @@ export default function ApprovalsPage() {
     const currentLen = isEditing ? editDraftText.length : body.length;
 
     return (
-      <div className="space-y-2.5 rounded-lg border border-[var(--border)] bg-[var(--elevated)] p-3.5">
+      <div className="nas-variant nexus-review-post space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[var(--text)]">{label}</span>
           <div className="flex items-center gap-2">
@@ -495,7 +617,15 @@ export default function ApprovalsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="nexus-review nexus-approvals-page nas-page space-y-6">
+
+      <div className="nexus-review-heading nas-heading">
+
+        <div className="nas-eyebrow">
+          <ShieldCheck className="h-4 w-4" />
+          NEXUS HUMAN REVIEW STUDIO
+        </div>
+
       <PageHeader
         title={t.approvals.title}
         subtitle={t.approvals.subtitle}
@@ -514,6 +644,54 @@ export default function ApprovalsPage() {
           )
         }
       />
+      </div>
+
+      {/* Actual queue statistics */}
+
+      {!loading && !errorMsg && (
+        <div className="nas-metrics">
+          {[
+            {
+              label: tr("Total packages", "إجمالي الحزم"),
+              value: packages.length,
+              tone: "cyan",
+            },
+            {
+              label: tr("In review", "قيد المراجعة"),
+              value: packages.filter(
+                (p) => p.pkg.status === "in_review"
+              ).length,
+              tone: "amber",
+            },
+            {
+              label: tr("Approved", "تم الاعتماد"),
+              value: packages.filter(
+                (p) =>
+                  p.pkg.status === "approved" ||
+                  p.pkg.status === "published"
+              ).length,
+              tone: "green",
+            },
+            {
+              label: tr("Rejected", "مرفوض"),
+              value: packages.filter(
+                (p) => p.pkg.status === "rejected"
+              ).length,
+              tone: "red",
+            },
+          ].map((metric, index) => (
+            <div
+              key={metric.tone}
+              className="nas-metric"
+              data-tone={metric.tone}
+              style={{ animationDelay: `${index * 70}ms` }}
+            >
+              <span>{metric.label}</span>
+              <strong>{metric.value}</strong>
+            </div>
+          ))}
+        </div>
+      )}
 
       {!user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--warning)]/40 bg-[var(--panel)] px-4 py-3 text-xs text-[var(--text-2)]">
@@ -531,9 +709,9 @@ export default function ApprovalsPage() {
       ) : packages.length === 0 ? (
         <EmptyState icon={<CheckCircle2 className="h-4 w-4" />} message={t.approvals.emptyQueue} />
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="nas-layout">
           {/* Left Queue Grouped by Match */}
-          <Card className="lg:col-span-4">
+          <Card className="nas-queue">
             <CardHeader className="space-y-3 border-b border-[var(--border)]">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm">{t.approvals.packagesList}</CardTitle>
@@ -563,7 +741,7 @@ export default function ApprovalsPage() {
               </select>
             </CardHeader>
 
-            <CardContent className="max-h-[70vh] space-y-4 overflow-y-auto p-3">
+            <CardContent className="nas-queue-list space-y-4 p-3">
               {groupedByMatch.map((group) => (
                 <div key={group.matchId} className="space-y-1.5">
                   <div className="flex items-center justify-between px-2 text-[11px] font-semibold text-[var(--text-3)]">
@@ -577,6 +755,14 @@ export default function ApprovalsPage() {
                         <button
                           key={item.pkg.id}
                           type="button"
+                          aria-pressed={active}
+                          disabled={
+                            submittingDecision ||
+                            approvingAll ||
+                            undoing ||
+                            savingVariant ||
+                            Boolean(decisionModal)
+                          }
                           onClick={() => {
                             setEditingVariantId(null);
                             setSelectedId(item.pkg.id);
@@ -616,9 +802,9 @@ export default function ApprovalsPage() {
           </Card>
 
           {/* Right Detail & Actions */}
-          <div className="space-y-4 lg:col-span-8">
+          <div className="nas-review-canvas space-y-4">
             {selected ? (
-              <Card>
+              <Card className="nas-detail-card" key={selected.pkg.id}>
                 <CardHeader className="space-y-3 border-b border-[var(--border)]">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
@@ -626,8 +812,10 @@ export default function ApprovalsPage() {
                         const { home, away } = getMatchTeams(selected.match.payload);
                         const score = getMatchScore(selected.match.payload);
                         return (
-                          <div className="text-base font-semibold text-[var(--text)]">
-                            {home.name} {score.home} - {score.away} {away.name}
+                          <div className="nas-scoreboard" dir="ltr">
+                            <strong>{home.name}</strong>
+                            <b>{score.home ?? "—"} : {score.away ?? "—"}</b>
+                            <strong>{away.name}</strong>
                           </div>
                         );
                       })()}
@@ -699,7 +887,7 @@ export default function ApprovalsPage() {
                         <img
                           src={selected.moment.image_url!}
                           alt={selected.moment.title ?? "Moment illustration"}
-                          className="aspect-video w-full rounded-md border border-[var(--border)] object-cover"
+                          className="nas-moment-image"
                         />
                       ) : (
                         <div className="flex h-36 items-center justify-center gap-2 rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--panel)] text-xs text-[var(--text-3)]">
@@ -712,7 +900,7 @@ export default function ApprovalsPage() {
 
                   {/* Platform Variants */}
                   <Tabs defaultValue="x">
-                    <TabsList>
+                    <TabsList className="nexus-review-tabs nas-tabs">
                       <TabsTrigger value="x">{t.pkg.platforms.x}</TabsTrigger>
                       <TabsTrigger value="instagram">{t.pkg.platforms.instagram}</TabsTrigger>
                       <TabsTrigger value="linkedin">{t.pkg.platforms.linkedin}</TabsTrigger>
@@ -725,8 +913,8 @@ export default function ApprovalsPage() {
                         (v) => v.platform === pf && v.language === "ar-eg"
                       );
                       return (
-                        <TabsContent key={pf} value={pf}>
-                          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <TabsContent key={pf} value={pf} className="nexus-review-tab-content">
+                          <div className="nas-variant-grid">
                             {renderVariantCard(enVar, t.pkg.englishCol, false, PLATFORM_LIMITS[pf])}
                             {renderVariantCard(arVar, t.pkg.arabicCol, true, PLATFORM_LIMITS[pf])}
                           </div>
@@ -828,6 +1016,100 @@ export default function ApprovalsPage() {
                     </div>
                   )}
 
+                  {/* Recorded human decision receipt */}
+
+                  {selected.approvals[0] && (
+                    <section
+                      className="nas-receipt"
+                      data-decision={selected.approvals[0].decision}
+                    >
+                      <div className="nas-receipt-header">
+                        <div className="nas-receipt-icon">
+                          {selected.approvals[0].decision === "approved" ? (
+                            <CheckCircle2 />
+                          ) : selected.approvals[0].decision === "rejected" ? (
+                            <X />
+                          ) : (
+                            <RotateCcw />
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <span className="nas-eyebrow">
+                            HUMAN REVIEW · DECISION RECEIPT
+                          </span>
+
+                          <h3>
+                            {selected.approvals[0].decision === "approved"
+                              ? tr("Package approved", "تم اعتماد الحزمة")
+                              : selected.approvals[0].decision === "rejected"
+                                ? tr("Package rejected", "تم رفض الحزمة")
+                                : tr("Changes requested", "تم طلب تعديلات")}
+                          </h3>
+
+                          <p>
+                            {t.approvals.reviewerName}:{" "}
+                            {selected.approvals[0].reviewer_name}
+                          </p>
+                        </div>
+
+                        <StatusBadge status={selected.pkg.status} />
+                      </div>
+
+                      <p className="nas-receipt-note">
+                        {tr(
+                          "Recorded review decision. This does not confirm publication or AI workflow completion.",
+                          "قرار مراجعة مسجل. لا يؤكد اكتمال النشر أو تنفيذ جميع خطوات الذكاء الاصطناعي."
+                        )}
+                      </p>
+
+                      {decisionTrace?.packageId === selected.pkg.id &&
+                        decisionTrace.approvalId === selected.approvals[0].id && (
+                        <details className="nas-trace">
+                          <summary>
+                            {tr("Execution evidence", "أدلة التنفيذ")}
+                            {" · "}
+                            {decisionTrace.mode}
+                            {" · "}
+                            {decisionTrace.steps.length}
+                            {" steps"}
+                          </summary>
+
+                          {decisionTrace.steps.map((step, index) => (
+                            <div
+                              key={`${step.id}-${index}`}
+                              className="nas-trace-step"
+                              data-status={step.status}
+                            >
+                              <span className="nas-trace-node">
+                                {index + 1}
+                              </span>
+
+                              <div className="min-w-0">
+                                <strong>{step.title}</strong>
+                                <p>
+                                  {step.layer} · {step.status}
+                                  {typeof step.durationMs === "number"
+                                    ? ` · ${step.durationMs} ms`
+                                    : ""}
+                                </p>
+
+                                {step.evidence != null && (
+                                  <details>
+                                    <summary>Evidence</summary>
+                                    <pre>
+                                      {JSON.stringify(step.evidence, null, 2)}
+                                    </pre>
+                                  </details>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </details>
+                      )}
+                    </section>
+                  )}
+
                   {/* Decision History */}
                   {selected.approvals.length > 0 && (
                     <div className="space-y-2">
@@ -857,7 +1139,7 @@ export default function ApprovalsPage() {
                   )}
 
                   {/* Action Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+                  <div className="nas-actions flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs text-[var(--text-2)]">
                       {t.approvals.reviewerName}:{" "}
                       <strong className="text-[var(--text)]">
@@ -871,18 +1153,27 @@ export default function ApprovalsPage() {
                         <span>
                           {selected.pkg.status === "published"
                             ? t.approvals.publishedLocked
-                            : t.approvals.approvedLocked}
+                            : selected.pkg.status === "rejected"
+                              ? tr("Rejected · Decision locked", "مرفوض · القرار مغلق")
+                              : t.approvals.approvedLocked}
                         </span>
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
                         <FuseButton
+                          key={selected.pkg.id}
                           label={t.approvals.approve}
                           undoLabel={t.approvals.undo}
                           icon={<Check className="h-3.5 w-3.5" />}
-                          disabled={submittingDecision || !user}
-                          onCommit={() => void handleApprove()}
-                          onUndo={() => void handleUndoApprove()}
+                          disabled={
+                            submittingDecision ||
+                            approvingAll ||
+                            savingVariant ||
+                            undoing ||
+                            !user
+                          }
+                          onCommit={handleApprove}
+                          onUndo={handleUndoApprove}
                           onExpire={() => setUndoActivePkgId(null)}
                         />
                         {!showUndoActive && (
@@ -890,7 +1181,13 @@ export default function ApprovalsPage() {
                             <Button
                               size="sm"
                               variant="secondary"
-                              disabled={submittingDecision || !user}
+                              disabled={
+                            submittingDecision ||
+                            approvingAll ||
+                            savingVariant ||
+                            undoing ||
+                            !user
+                          }
                               onClick={() => setDecisionModal({ action: "changes_requested" })}
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
@@ -899,7 +1196,13 @@ export default function ApprovalsPage() {
                             <HoldButton
                               variant="destructive"
                               icon={<X className="h-3.5 w-3.5" />}
-                              disabled={submittingDecision || !user}
+                              disabled={
+                            submittingDecision ||
+                            approvingAll ||
+                            savingVariant ||
+                            undoing ||
+                            !user
+                          }
                               onHold={() => setDecisionModal({ action: "rejected" })}
                             >
                               {t.approvals.reject}

@@ -19,17 +19,13 @@ import {
   House,
   Info,
   Languages,
-  Library,
   LogOut,
   Menu,
   MessageSquare,
   Moon,
-  Play,
   RotateCcw,
-  ScrollText,
   Search,
   Share2,
-  ShieldCheck,
   Sun,
   Swords,
   UserCheck,
@@ -212,6 +208,20 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
+
+    if (href === "/matchday") {
+      return [
+        "/matchday",
+        "/library",
+        "/story",
+        "/matches",
+        "/run-demo",
+      ].some(
+        (route) =>
+          pathname === route ||
+          pathname.startsWith(`${route}/`)
+      );
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -220,9 +230,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       title: t.nav.groups.workspace,
       items: [
         { href: "/dashboard", label: t.nav.dashboard, icon: Activity, badge: undefined as number | undefined },
-        { href: "/library", label: t.nav.library, icon: Library, badge: undefined as number | undefined },
-        { href: "/story", label: t.nav.story, icon: Play, badge: undefined as number | undefined },
-        { href: "/matches", label: t.nav.matches, icon: Swords, badge: undefined as number | undefined },
+
+        {
+          href: "/matchday",
+          label: lang === "ar"
+            ? "استوديو المباريات"
+            : "Matchday Studio",
+          icon: Swords,
+          badge: undefined as number | undefined,
+        },
         {
           href: "/approvals",
           label: t.nav.approvals,
@@ -237,7 +253,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     {
       title: t.nav.groups.compliance,
       items: [
-        { href: "/guardrails", label: t.nav.guardrails, icon: ShieldCheck, badge: undefined as number | undefined },
         { href: "/playbook", label: t.nav.playbook, icon: BookOpen, badge: undefined as number | undefined },
       ],
     },
@@ -245,7 +260,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       title: t.nav.groups.insights,
       items: [
         { href: "/reports", label: t.nav.reports, icon: FileBarChart2, badge: undefined as number | undefined },
-        { href: "/audit", label: t.nav.audit, icon: ScrollText, badge: undefined as number | undefined },
         { href: "/architecture", label: t.nav.architecture, icon: GitBranch, badge: undefined as number | undefined },
       ],
     },
@@ -275,7 +289,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             >
               <a href="#pipeline">{t.nav.pipeline}</a>
               <a href="#guardrails">{t.nav.guardrails}</a>
-              <Link href="/library">{t.nav.library}</Link>
+              <Link href="/matchday?tab=library">{t.nav.library}</Link>
               <Link href="/architecture">{t.nav.architecture}</Link>
             </nav>
 

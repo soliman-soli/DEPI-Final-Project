@@ -12,8 +12,8 @@ export interface FuseButtonProps {
   undoWindow?: number;
   pauseOnHover?: boolean;
   disabled?: boolean;
-  onCommit: () => void | Promise<void>;
-  onUndo: () => void | Promise<void>;
+  onCommit: () => void | boolean | Promise<void | boolean>;
+  onUndo: () => void | boolean | Promise<void | boolean>;
   onExpire?: () => void;
   className?: string;
 }
@@ -35,6 +35,11 @@ export function FuseButton({
 }: FuseButtonProps) {
   const reduce = useReducedMotion();
   const [armed, setArmed] = useState(false);
+
+  const [busy, setBusy] = useState(false);
+
+  const busyRef = useRef(false);
+  const mountedRef = useRef(true);
   const [remainingSec, setRemainingSec] = useState(Math.ceil(undoWindow / 1000));
   const rimRef = useRef<SVGRectElement>(null);
   const animRef = useRef<Animation | null>(null);
@@ -52,7 +57,16 @@ export function FuseButton({
     }
   };
 
-  useEffect(() => cleanup, []);
+  useEffect(() => {
+
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+      cleanup();
+    };
+
+  }, []);
 
   const finishFuse = () => {
     cleanup();
@@ -63,41 +77,176 @@ export function FuseButton({
     }
   };
 
-  const handleArm = async () => {
-    if (disabled || armed) return;
-    expiredFiredRef.current = false;
-    setArmed(true);
-    setRemainingSec(Math.ceil(undoWindow / 1000));
+  const startTimer = (duration: number) => {
 
-    await onCommit();
+    cleanup();
 
-    const deadline = Date.now() + undoWindow;
-    if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    let remaining = Math.max(0, duration);
+    let previousTick = performance.now();
+
+    setRemainingSec(
+      Math.ceil(remaining / 1000)
+    );
+
     timerRef.current = window.setInterval(() => {
-      if (hoveredRef.current && pauseOnHover) return;
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setRemainingSec(left);
-      if (left <= 0) {
+
+      const now = performance.now();
+
+      const elapsed = now - previousTick;
+
+      previousTick = now;
+
+      if (
+        hoveredRef.current &&
+        pauseOnHover
+      ) return;
+
+      if (busyRef.current) return;
+
+      remaining = Math.max(
+        0,
+        remaining - elapsed
+      );
+
+      setRemainingSec(
+        Math.ceil(remaining / 1000)
+      );
+
+      if (remaining <= 0) {
         finishFuse();
       }
-    }, 200);
+
+    }, 100);
 
     if (!reduce && rimRef.current) {
-      const a = rimRef.current.animate(OUTLINE, {
-        duration: undoWindow,
-        easing: "linear",
-        fill: "forwards",
-      });
-      a.onfinish = finishFuse;
-      animRef.current = a;
+
+      const animation =
+        rimRef.current.animate(OUTLINE, {
+          duration,
+          easing: "linear",
+          fill: "forwards",
+        });
+
+      if (
+        hoveredRef.current &&
+        pauseOnHover
+      ) {
+        animation.pause();
+      }
+
+      animRef.current = animation;
+
     }
+
   };
 
+
+  const handleArm = async () => {
+
+    if (
+      disabled ||
+      armed ||
+      busyRef.current
+    ) return;
+
+    busyRef.current = true;
+    setBusy(true);
+
+    expiredFiredRef.current = false;
+
+    try {
+
+      const result = await onCommit();
+
+      if (!mountedRef.current) return;
+
+      if (result === false) {
+
+        setArmed(false);
+        onExpire?.();
+
+        return;
+
+      }
+
+      setArmed(true);
+
+      setRemainingSec(
+        Math.ceil(undoWindow / 1000)
+      );
+
+      startTimer(undoWindow);
+
+    } catch {
+
+      if (mountedRef.current) {
+        setArmed(false);
+        cleanup();
+        onExpire?.();
+      }
+
+    } finally {
+
+      busyRef.current = false;
+
+      if (mountedRef.current) {
+        setBusy(false);
+      }
+
+    }
+
+  };
+
+
   const handleUndo = async () => {
-    if (!armed) return;
+
+    if (
+      !armed ||
+      disabled ||
+      busyRef.current
+    ) return;
+
+    busyRef.current = true;
+    setBusy(true);
+
     cleanup();
-    setArmed(false);
-    await onUndo();
+
+    try {
+
+      const result = await onUndo();
+
+      if (!mountedRef.current) return;
+
+      if (result === false) {
+
+        startTimer(
+          Math.max(1, remainingSec) * 1000
+        );
+
+        return;
+
+      }
+
+      setArmed(false);
+
+    } catch {
+
+      if (mountedRef.current) {
+        startTimer(
+          Math.max(1, remainingSec) * 1000
+        );
+      }
+
+    } finally {
+
+      busyRef.current = false;
+
+      if (mountedRef.current) {
+        setBusy(false);
+      }
+
+    }
+
   };
 
   return (
@@ -128,7 +277,7 @@ export function FuseButton({
       {!armed ? (
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || busy}
           onClick={() => void handleArm()}
           className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] bg-[var(--primary)] px-3 text-xs font-medium text-[var(--primary-text)] transition-colors hover:bg-[var(--primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:pointer-events-none disabled:opacity-50"
         >
@@ -139,6 +288,7 @@ export function FuseButton({
         <button
           type="button"
           aria-describedby={statusId}
+          disabled={disabled || busy}
           onClick={() => void handleUndo()}
           className="relative inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--elevated)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >

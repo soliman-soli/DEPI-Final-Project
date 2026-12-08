@@ -1,0 +1,1710 @@
+
+/* ======================================================
+   NEXUS STUDIO
+   CONTENT SCHEDULING & PUBLISHING TIMELINE
+   ====================================================== */
+
+.nss-page {
+  --nss-cyan: #38d9f5;
+  --nss-green: #37e6b0;
+  --nss-amber: #f6c65c;
+  --nss-violet: #b8a3ff;
+
+  display: flex;
+  flex-direction: column;
+
+  container-type: inline-size;
+
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+
+  gap: 20px;
+
+  padding-bottom: 36px;
+
+  box-sizing: border-box;
+}
+
+
+/* ======================================================
+   CINEMATIC HERO
+   ====================================================== */
+
+.nss-page .nss-hero {
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 245px;
+
+  overflow: hidden;
+
+  border: 1px solid rgba(56, 217, 245, 0.24);
+  border-radius: 22px;
+
+  background: #041522;
+
+  box-shadow:
+    0 20px 45px rgba(0, 0, 0, 0.18);
+
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease;
+}
+
+
+.nss-hero-image {
+  position: absolute;
+
+  inset: -7%;
+
+  z-index: 0;
+
+  background-image:
+    url("/images/stadium-background.png");
+
+  background-size: cover;
+  background-position: center 58%;
+  background-repeat: no-repeat;
+
+  transform:
+    translate3d(
+      var(--nss-mouse-x, 0px),
+      var(--nss-mouse-y, 0px),
+      0
+    )
+    scale(var(--nss-image-scale, 1));
+
+  transition: transform 350ms ease-out;
+
+  pointer-events: none;
+}
+
+
+.nss-hero-overlay {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 1;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(2, 9, 17, 0.97) 0%,
+      rgba(3, 15, 26, 0.85) 35%,
+      rgba(3, 17, 25, 0.40) 72%,
+      rgba(3, 17, 25, 0.18)
+    ),
+    linear-gradient(
+      0deg,
+      rgba(2, 9, 17, 0.65),
+      transparent 70%
+    );
+
+  pointer-events: none;
+}
+
+
+.nss-page[dir="rtl"] .nss-hero-overlay {
+  transform: scaleX(-1);
+}
+
+
+.nss-hero-spotlight {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 2;
+
+  background:
+    radial-gradient(
+      circle 250px at
+      var(--nss-light-x, 75%)
+      var(--nss-light-y, 50%),
+
+      rgba(103, 229, 255, 0.2),
+
+      transparent 90%
+    );
+
+  opacity:
+    var(--nss-light-opacity, 0.3);
+
+  pointer-events: none;
+
+  transition: opacity 300ms ease;
+}
+
+
+.nss-hero:hover {
+  border-color:
+    rgba(56, 217, 245, 0.45);
+
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.25),
+    0 0 35px rgba(56, 217, 245, 0.055);
+}
+
+
+/* ======================================================
+   HERO CONTENT
+   ====================================================== */
+
+.nss-hero-content {
+  position: relative;
+
+  z-index: 5;
+
+  width: 75%;
+  min-width: 0;
+
+  padding: 30px 36px;
+}
+
+
+.nss-eyebrow {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: var(--nss-cyan);
+
+  font-size: 10px;
+  font-weight: 700;
+
+  letter-spacing: 0.11em;
+}
+
+
+.nss-page .nss-hero h1 {
+  margin: 14px 0 12px;
+
+  color: #f4faff;
+
+  font-size: clamp(35px, 3.8vw, 57px);
+  font-weight: 800;
+
+  line-height: 1.15;
+
+  letter-spacing: -0.045em;
+}
+
+
+.nss-hero h1 span {
+  background:
+    linear-gradient(
+      110deg,
+      #a5e7ff,
+      #38d9f5,
+      #76f5cf
+    );
+
+  background-size: 200% 100%;
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  animation:
+    nss-gradient 8s ease infinite;
+}
+
+
+.nss-hero-content > p {
+  max-width: 650px;
+
+  margin: 0;
+
+  color: #b8cfdb;
+
+  font-size: 13px;
+
+  line-height: 1.85;
+}
+
+
+.nss-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  margin-top: 20px;
+}
+
+
+/* ======================================================
+   BUTTONS
+   ====================================================== */
+
+.nss-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  min-height: 40px;
+
+  padding: 10px 15px;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  font-size: 12px;
+  font-weight: 650;
+
+  line-height: 1.5;
+
+  text-decoration: none;
+
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background 220ms ease;
+}
+
+
+.nss-button-primary {
+  color: #fff;
+
+  background:
+    linear-gradient(
+      115deg,
+      #1764c0,
+      #088eac,
+      #078c7c
+    );
+
+  border-color:
+    rgba(100, 226, 250, 0.2);
+
+  box-shadow:
+    0 8px 20px rgba(0, 129, 182, 0.2);
+}
+
+
+.nss-button-primary:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 10px 28px rgba(0, 169, 220, 0.25);
+}
+
+
+.nss-button-secondary {
+  color: #dceefb;
+
+  background:
+    rgba(8, 31, 48, 0.8);
+
+  border-color:
+    rgba(159, 210, 237, 0.2);
+
+  backdrop-filter: blur(10px);
+}
+
+
+.nss-button-secondary:hover {
+  border-color: #38d9f5;
+
+  transform: translateY(-2px);
+}
+
+
+/* ======================================================
+   CADENCE NOTE
+   ====================================================== */
+
+.nss-cadence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  margin-top: 15px;
+
+  color: #b8cfdb;
+
+  font-size: 11px;
+}
+
+
+.nss-cadence > svg {
+  color: var(--nss-cyan);
+}
+
+
+.nss-live-dot {
+  width: 6px;
+  height: 6px;
+
+  flex: 0 0 6px;
+
+  border-radius: 50%;
+
+  background: var(--nss-cyan);
+
+  box-shadow:
+    0 0 8px var(--nss-cyan);
+
+  animation:
+    nss-pulse 3s infinite;
+}
+
+
+/* ======================================================
+   MOVING HERO LIGHT
+   ====================================================== */
+
+.nss-hero-sweep {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 3;
+
+  overflow: hidden;
+
+  pointer-events: none;
+}
+
+
+.nss-hero-sweep::after {
+  content: "";
+
+  position: absolute;
+
+  top: -20%;
+  left: -70%;
+
+  width: 28%;
+  height: 150%;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(56, 217, 245, 0.065),
+      transparent
+    );
+
+  transform: rotate(20deg);
+
+  animation:
+    nss-sweep 12s infinite;
+}
+
+
+/* ======================================================
+   CALENDAR RADAR
+   Decorative — not a live execution indicator.
+   ====================================================== */
+
+.nss-hero-visual {
+  position: absolute;
+
+  inset-inline-end: 7%;
+
+  top: 50%;
+
+  z-index: 4;
+
+  width: 160px;
+  height: 160px;
+
+  transform: translateY(-50%);
+
+  pointer-events: none;
+}
+
+
+.nss-orbit {
+  position: absolute;
+
+  inset: 0;
+
+  border: 1px dashed
+    rgba(56, 217, 245, 0.42);
+
+  border-radius: 50%;
+
+  animation:
+    nss-orbit 24s linear infinite;
+}
+
+
+.nss-orbit-inner {
+  inset: 16px;
+
+  border-color:
+    rgba(118, 245, 207, 0.35);
+
+  animation-direction: reverse;
+
+  animation-duration: 16s;
+}
+
+
+.nss-orbit::after {
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+  left: -4px;
+
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: #76f5cf;
+
+  box-shadow:
+    0 0 14px #38d9f5;
+}
+
+
+.nss-calendar-core {
+  position: absolute;
+
+  inset: 32px;
+
+  display: grid;
+  place-items: center;
+
+  border: 1px solid
+    rgba(56, 217, 245, 0.28);
+
+  border-radius: 50%;
+
+  color: #76f5cf;
+
+  background:
+    rgba(6, 32, 46, 0.82);
+
+  box-shadow:
+    0 0 45px rgba(56, 217, 245, 0.16);
+
+  backdrop-filter: blur(12px);
+
+  animation:
+    nss-float 5s ease-in-out infinite;
+}
+
+
+.nss-visual-label {
+  position: absolute;
+
+  left: 50%;
+  bottom: -23px;
+
+  transform: translateX(-50%);
+
+  white-space: nowrap;
+
+  color: #9cdae3;
+
+  font-size: 8px;
+  font-weight: 650;
+
+  letter-spacing: 0.15em;
+}
+
+
+/* ======================================================
+   KPI GRID
+   ====================================================== */
+
+.nss-metrics {
+  display: grid;
+
+  grid-template-columns:
+    repeat(5, minmax(0, 1fr));
+
+  gap: 12px;
+
+  min-width: 0;
+}
+
+
+.nss-metric {
+  --nss-metric-color: #38d9f5;
+
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  min-width: 0;
+  min-height: 105px;
+
+  padding: 18px 15px;
+
+  overflow: hidden;
+
+  border: 1px solid var(--border);
+
+  border-radius: 15px;
+
+  background:
+    linear-gradient(
+      140deg,
+      color-mix(
+        in srgb,
+        var(--nss-metric-color) 5%,
+        var(--panel)
+      ),
+      var(--panel)
+    );
+
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease;
+}
+
+
+.nss-metric[data-tone="amber"] {
+  --nss-metric-color: #f6c65c;
+}
+
+
+.nss-metric[data-tone="violet"] {
+  --nss-metric-color: #b8a3ff;
+}
+
+
+.nss-metric[data-tone="green"] {
+  --nss-metric-color: #37e6b0;
+}
+
+
+.nss-metric[data-tone="blue"] {
+  --nss-metric-color: #7ebaff;
+}
+
+
+.nss-metric::after {
+  content: "";
+
+  position: absolute;
+
+  bottom: 0;
+  inset-inline: 14px;
+
+  height: 2px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--nss-metric-color),
+      transparent
+    );
+
+  opacity: 0.55;
+}
+
+
+.nss-metric:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--nss-metric-color) 45%,
+      var(--border)
+    );
+
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.15);
+}
+
+
+.nss-metric-icon {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 41px;
+
+  width: 41px;
+  height: 41px;
+
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--nss-metric-color) 20%,
+      transparent
+    );
+
+  border-radius: 12px;
+
+  color: var(--nss-metric-color);
+
+  background:
+    color-mix(
+      in srgb,
+      var(--nss-metric-color) 9%,
+      transparent
+    );
+
+  transition:
+    transform 220ms ease;
+}
+
+
+.nss-metric:hover .nss-metric-icon {
+  transform: scale(1.08) rotate(-5deg);
+}
+
+
+.nss-metric-copy {
+  display: flex;
+  flex-direction: column;
+
+  gap: 7px;
+
+  min-width: 0;
+}
+
+
+.nss-metric-copy > span {
+  color: var(--text-2);
+
+  font-size: 11px;
+  font-weight: 600;
+
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+}
+
+
+.nss-metric-copy > strong {
+  color: var(--nss-metric-color);
+
+  font-size: 29px;
+  font-weight: 800;
+
+  font-variant-numeric: tabular-nums;
+
+  line-height: 1.1;
+
+  letter-spacing: -0.04em;
+}
+
+
+/* ======================================================
+   MAIN WORKSPACE
+   ====================================================== */
+
+.nss-workspace {
+  width: 100%;
+  min-width: 0;
+
+  border: 1px solid var(--border);
+
+  border-radius: 19px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.13);
+}
+
+
+.dark .nss-workspace {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(9, 27, 41, 0.98),
+      rgba(5, 17, 28, 0.98)
+    );
+
+  border-color: #17445e;
+}
+
+
+.nss-workspace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 18px;
+
+  padding: 24px;
+
+  border-bottom:
+    1px solid var(--border);
+}
+
+
+.nss-workspace-title {
+  display: flex;
+  align-items: center;
+
+  gap: 13px;
+
+  min-width: 0;
+}
+
+
+.nss-section-icon {
+  display: grid;
+  place-items: center;
+
+  width: 47px;
+  height: 47px;
+
+  flex: 0 0 47px;
+
+  border: 1px solid
+    rgba(56, 217, 245, 0.2);
+
+  border-radius: 13px;
+
+  color: var(--nss-cyan);
+
+  background:
+    rgba(56, 217, 245, 0.07);
+}
+
+
+.nss-workspace-title h2 {
+  margin: 5px 0;
+
+  color: var(--text);
+
+  font-size: 21px;
+  font-weight: 750;
+
+  line-height: 1.4;
+
+  letter-spacing: -0.025em;
+}
+
+
+.nss-workspace-title p {
+  color: var(--text-2);
+
+  font-size: 12px;
+
+  line-height: 1.6;
+}
+
+
+/* ======================================================
+   FILTER TOOLBAR
+   ====================================================== */
+
+.nss-toolbar {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 9px;
+
+  min-width: 0;
+}
+
+
+.nss-match-filter {
+  min-width: 0;
+
+  width: 240px;
+  max-width: 100%;
+
+  height: 40px;
+
+  padding-inline: 12px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 10px;
+
+  color: var(--text);
+
+  background: var(--canvas);
+
+  font-size: 12px;
+}
+
+
+.nss-match-filter option {
+  background: var(--panel);
+
+  color: var(--text);
+}
+
+
+.nss-toolbar button {
+  min-height: 40px;
+
+  border-radius: 10px;
+}
+
+
+.nss-queue-summary {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 17px;
+
+  padding: 13px 24px;
+
+  border-bottom:
+    1px solid var(--border);
+
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 2%,
+      var(--panel)
+    );
+}
+
+
+.nss-queue-summary > span {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  color: var(--text-2);
+
+  font-size: 11px;
+}
+
+
+.nss-queue-summary svg {
+  color: var(--accent);
+}
+
+
+.nss-local-time {
+  margin-inline-start: auto;
+}
+
+
+/* ======================================================
+   TIMELINE
+   ====================================================== */
+
+.nss-timeline {
+  display: flex;
+  flex-direction: column;
+
+  gap: 24px;
+
+  padding: 22px;
+
+  min-width: 0;
+}
+
+
+.nss-day-group {
+  min-width: 0;
+}
+
+
+.nss-day-heading {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 9px;
+
+  margin-bottom: 17px;
+
+  color: var(--nss-cyan);
+}
+
+
+.nss-day-heading > strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+
+.nss-day-heading > span {
+  margin-inline-start: auto;
+
+  color: var(--text-3);
+
+  font-size: 11px;
+}
+
+
+.nss-day-items {
+  display: flex;
+  flex-direction: column;
+
+  gap: 13px;
+}
+
+
+.nss-timeline-row {
+  --nss-status: #f6c65c;
+
+  position: relative;
+
+  display: grid;
+
+  grid-template-columns:
+    72px
+    34px
+    minmax(0, 1fr);
+
+  align-items: center;
+
+  gap: 13px;
+
+  min-width: 0;
+}
+
+
+.nss-timeline-row[data-tone="published"] {
+  --nss-status: #37e6b0;
+}
+
+
+.nss-timeline-row[data-tone="simulated"] {
+  --nss-status: #7ebaff;
+}
+
+
+.nss-timeline-row[data-tone="scheduled"] {
+  --nss-status: #b8a3ff;
+}
+
+
+.nss-timeline-row[data-tone="rejected"] {
+  --nss-status: #ef8888;
+}
+
+
+.nss-time {
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 5px;
+
+  text-align: center;
+}
+
+
+.nss-time > strong {
+  color: var(--text);
+
+  font-size: 16px;
+  font-weight: 750;
+
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+}
+
+
+.nss-time > small {
+  color: var(--text-3);
+
+  font-size: 9px;
+}
+
+
+.nss-timeline-node {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--nss-status) 55%,
+      var(--border)
+    );
+
+  border-radius: 50%;
+
+  color: var(--nss-status);
+
+  background:
+    color-mix(
+      in srgb,
+      var(--nss-status) 9%,
+      var(--canvas)
+    );
+
+  box-shadow:
+    0 0 0 5px
+    color-mix(
+      in srgb,
+      var(--nss-status) 3%,
+      transparent
+    );
+}
+
+
+.nss-timeline-row:not(:last-child)::after {
+  content: "";
+
+  position: absolute;
+
+  inset-inline-start: 101px;
+
+  top: calc(50% + 18px);
+
+  bottom: -14px;
+
+  width: 1px;
+
+  background: var(--border);
+
+  pointer-events: none;
+}
+
+
+/* ======================================================
+   MOMENT CARDS
+   ====================================================== */
+
+.nss-moment-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 15px;
+
+  min-width: 0;
+
+  padding: 18px;
+
+  border: 1px solid var(--border);
+
+  border-inline-start:
+    3px solid var(--nss-status);
+
+  border-radius: 13px;
+
+  background: var(--canvas);
+
+  transition:
+    border-color 250ms ease,
+    background 250ms ease,
+    box-shadow 250ms ease;
+}
+
+
+.nss-moment-card:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--nss-status) 35%,
+      var(--border)
+    );
+
+  background: var(--elevated);
+
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.10);
+}
+
+
+.nss-moment-content {
+  flex: 1 1 230px;
+
+  min-width: 0;
+}
+
+
+.nss-moment-meta {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+
+.nss-minute {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 4px;
+
+  color: var(--accent);
+
+  font-size: 11px;
+}
+
+
+.nss-match-id {
+  color: var(--text-3);
+
+  font-size: 10px;
+
+  overflow-wrap: anywhere;
+}
+
+
+.nss-moment-content h3 {
+  margin: 9px 0 5px;
+
+  color: var(--text);
+
+  font-size: 14px;
+  font-weight: 700;
+
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+
+.nss-moment-content p {
+  color: var(--text-2);
+
+  font-size: 11px;
+
+  line-height: 1.7;
+
+  overflow-wrap: anywhere;
+}
+
+
+.nss-moment-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  gap: 8px;
+
+  max-width: 100%;
+  min-width: 0;
+}
+
+
+.nss-moment-actions > * {
+  max-width: 100%;
+}
+
+
+.nss-detail-link {
+  display: inline-flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 7px;
+
+  color: var(--accent);
+
+  font-size: 11px;
+  font-weight: 600;
+
+  text-decoration: none;
+}
+
+
+.nss-detail-link svg:last-child {
+  transition:
+    transform 200ms ease;
+}
+
+
+.nss-detail-link:hover svg:last-child {
+  transform: translate(2px, -2px);
+}
+
+
+/* ======================================================
+   EMPTY STATE & LOADING
+   ====================================================== */
+
+.nss-empty {
+  padding: 24px;
+}
+
+
+.nss-empty > div {
+  min-height: 225px;
+
+  border-radius: 15px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(56, 217, 245, 0.055),
+      transparent 75%
+    ),
+    var(--canvas);
+}
+
+
+.nss-empty svg {
+  color: var(--accent);
+}
+
+
+.nss-loading {
+  display: flex;
+  flex-direction: column;
+
+  gap: 12px;
+
+  padding: 22px;
+}
+
+
+/* ======================================================
+   POLICY FOOTER
+   ====================================================== */
+
+.nss-policy {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 14px;
+
+  padding: 18px 20px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 15px;
+
+  background: var(--panel);
+}
+
+
+.nss-policy-icon {
+  display: grid;
+  place-items: center;
+
+  width: 42px;
+  height: 42px;
+
+  flex: 0 0 42px;
+
+  border: 1px solid
+    rgba(55, 230, 176, 0.2);
+
+  border-radius: 12px;
+
+  background:
+    rgba(55, 230, 176, 0.07);
+
+  color: #37e6b0;
+}
+
+
+.nss-policy > div:nth-child(2) {
+  flex: 1 1 200px;
+
+  min-width: 0;
+}
+
+
+.nss-policy strong {
+  color: var(--text);
+
+  font-size: 13px;
+  font-weight: 700;
+}
+
+
+.nss-policy p {
+  margin-top: 4px;
+
+  color: var(--text-2);
+
+  font-size: 11px;
+
+  line-height: 1.7;
+}
+
+
+/* ======================================================
+   ACCESSIBILITY
+   ====================================================== */
+
+.nss-page :is(
+  button,
+  a,
+  select,
+  input
+):focus-visible {
+  outline: 2px solid var(--accent);
+
+  outline-offset: 3px;
+}
+
+
+/* ======================================================
+   ANIMATIONS
+   ====================================================== */
+
+.nss-spinning {
+  animation:
+    nss-orbit 1s linear infinite;
+}
+
+
+@keyframes nss-gradient {
+
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+}
+
+
+@keyframes nss-orbit {
+
+  to {
+    transform: rotate(360deg);
+  }
+
+}
+
+
+@keyframes nss-sweep {
+
+  0% {
+    left: -70%;
+  }
+
+  30%, 100% {
+    left: 140%;
+  }
+
+}
+
+
+@keyframes nss-pulse {
+
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
+
+}
+
+
+@keyframes nss-float {
+
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+
+}
+
+
+/* ======================================================
+   MEDIUM WORKSPACE
+   ====================================================== */
+
+@container (max-width: 1100px) {
+
+  .nss-metric {
+    flex-direction: column;
+    align-items: flex-start;
+
+    gap: 9px;
+
+    padding: 14px;
+  }
+
+  .nss-metric-icon {
+    width: 34px;
+    height: 34px;
+
+    flex-basis: 34px;
+  }
+
+  .nss-metric-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .nss-metric-copy > strong {
+    font-size: 26px;
+  }
+
+}
+
+
+/* ======================================================
+   TABLET
+   ====================================================== */
+
+@container (max-width: 800px) {
+
+  .nss-metrics {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+
+  .nss-hero-content {
+    width: 76%;
+
+    padding: 26px;
+  }
+
+  .nss-hero-visual {
+    width: 125px;
+    height: 125px;
+
+    inset-inline-end: 5%;
+  }
+
+  .nss-calendar-core {
+    inset: 25px;
+  }
+
+  .nss-calendar-core svg {
+    width: 35px;
+    height: 35px;
+  }
+
+  .nss-visual-label {
+    font-size: 6px;
+  }
+
+  .nss-workspace-header {
+    padding: 18px;
+  }
+
+  .nss-toolbar {
+    width: 100%;
+  }
+
+  .nss-match-filter {
+    flex: 1;
+  }
+
+  .nss-timeline {
+    padding: 16px;
+  }
+
+  .nss-moment-actions {
+    align-items: flex-start;
+  }
+
+}
+
+
+/* ======================================================
+   MOBILE
+   ====================================================== */
+
+@container (max-width: 550px) {
+
+  .nss-page {
+    gap: 14px;
+  }
+
+  .nss-page .nss-hero {
+    min-height: 230px;
+
+    border-radius: 16px;
+  }
+
+  .nss-hero-content {
+    width: 100%;
+
+    padding: 22px 18px;
+  }
+
+  .nss-hero-visual {
+    display: none;
+  }
+
+  .nss-page .nss-hero h1 {
+    font-size: 34px;
+  }
+
+  .nss-hero-content > p {
+    font-size: 11px;
+  }
+
+  .nss-eyebrow {
+    font-size: 8px;
+  }
+
+  .nss-button {
+    font-size: 11px;
+
+    padding: 9px 12px;
+  }
+
+  .nss-metrics {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 9px;
+  }
+
+  .nss-metric:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .nss-metric {
+    flex-direction: row;
+    align-items: center;
+
+    min-height: 91px;
+
+    padding: 12px;
+  }
+
+  .nss-metric-copy > span {
+    font-size: 10px;
+  }
+
+  .nss-workspace-header {
+    padding: 15px;
+  }
+
+  .nss-workspace-title h2 {
+    font-size: 17px;
+  }
+
+  .nss-section-icon {
+    width: 37px;
+    height: 37px;
+
+    flex-basis: 37px;
+  }
+
+  .nss-queue-summary {
+    padding: 12px;
+
+    gap: 9px;
+  }
+
+  .nss-local-time {
+    margin-inline-start: 0;
+  }
+
+  .nss-timeline {
+    padding: 12px;
+  }
+
+  .nss-timeline-row {
+    grid-template-columns:
+      26px minmax(0, 1fr);
+
+    gap: 10px;
+  }
+
+  .nss-time {
+    grid-column: 2;
+
+    flex-direction: row;
+
+    justify-content: flex-start;
+  }
+
+  .nss-time > strong {
+    font-size: 13px;
+  }
+
+  .nss-timeline-node {
+    grid-column: 1;
+
+    width: 26px;
+    height: 26px;
+  }
+
+  .nss-timeline-node svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .nss-timeline-row:not(:last-child)::after {
+    display: none;
+  }
+
+  .nss-moment-card {
+    grid-column: 2;
+
+    padding: 13px;
+  }
+
+  .nss-empty {
+    padding: 12px;
+  }
+
+  .nss-policy {
+    padding: 13px;
+  }
+
+}
+
+
+/* ======================================================
+   REDUCED MOTION
+   ====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nss-page *,
+  .nss-page *::before,
+  .nss-page *::after {
+
+    animation: none !important;
+
+    transition: none !important;
+
+  }
+
+  .nss-hero-image {
+    transform: none !important;
+  }
+
+  .nss-button:hover,
+  .nss-metric:hover .nss-metric-icon {
+    transform: none;
+  }
+
+}

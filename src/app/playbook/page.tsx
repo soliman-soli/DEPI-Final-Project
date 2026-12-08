@@ -1,5 +1,7 @@
 "use client";
 
+import "./playbook-studio.css";
+
 import React, { useCallback, useEffect, useState } from "react";
 import { BookOpen, Database, FileText, FileUp, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -250,7 +252,262 @@ export default function PlaybookPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="npb-page space-y-6" dir={lang === "ar" ? "rtl" : "ltr"}>
+      <section
+        className="npb-hero"
+
+        onPointerMove={(event) => {
+
+          const hero = event.currentTarget;
+          const rect = hero.getBoundingClientRect();
+
+          hero.style.setProperty(
+            "--npb-x",
+            `${event.clientX - rect.left}px`
+          );
+
+          hero.style.setProperty(
+            "--npb-y",
+            `${event.clientY - rect.top}px`
+          );
+
+        }}
+
+      >
+
+        <div
+          className="npb-hero-grid"
+          aria-hidden="true"
+        />
+
+        <div className="npb-hero-copy">
+
+          <span className="npb-eyebrow">
+
+            <BookOpen size={15} />
+
+            NEXUS KNOWLEDGE ENGINE
+
+          </span>
+
+          <h1>
+
+            {lang === "ar"
+              ? "ذكاء"
+              : "Sponsor"}
+
+            {" "}
+
+            <span>
+
+              {lang === "ar"
+                ? "الرعاة"
+                : "Intelligence"}
+
+            </span>
+
+          </h1>
+
+          <p>
+
+            {lang === "ar"
+              ? "إدارة مستندات الرعاة والبحث في قواعد الامتثال."
+              : "Manage sponsor documents, retrieve relevant evidence and support compliant matchday content."}
+
+          </p>
+
+          <div className="npb-hero-tags">
+
+            <span>
+
+              <Database size={13} />
+
+              Knowledge Base
+
+            </span>
+
+            <span>
+
+              <ShieldCheck size={13} />
+
+              Sponsor Compliance
+
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <div
+          className="npb-knowledge-visual"
+          aria-hidden="true"
+        >
+
+          <div className="npb-visual-glow" />
+
+          <div className="npb-visual-ring ring-one" />
+
+          <div className="npb-visual-ring ring-two" />
+
+          <div className="npb-book-core">
+
+            <BookOpen size={48} />
+
+          </div>
+
+          <div className="npb-satellite satellite-one">
+
+            <FileText size={19} />
+
+          </div>
+
+          <div className="npb-satellite satellite-two">
+
+            <Database size={19} />
+
+          </div>
+
+          <div className="npb-satellite satellite-three">
+
+            <Search size={19} />
+
+          </div>
+
+          <div className="npb-satellite satellite-four">
+
+            <ShieldCheck size={19} />
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      {/* Conceptual RAG architecture.
+          This is not a live execution trace. */}
+
+      <section className="npb-pipeline">
+
+        <div className="npb-pipeline-header">
+
+          <div>
+
+            <span className="npb-eyebrow">
+
+              RETRIEVAL AUGMENTED GENERATION
+
+            </span>
+
+            <h2>
+
+              {lang === "ar"
+                ? "مسار المعرفة"
+                : "Knowledge Pipeline"}
+
+            </h2>
+
+          </div>
+
+          <span className="npb-pipeline-label">
+
+            {lang === "ar"
+              ? "نظرة على البنية"
+              : "Architecture overview"}
+
+          </span>
+
+        </div>
+
+
+        <div className="npb-pipeline-grid">
+
+          {[
+            {
+              icon: FileUp,
+              title: "Document ingestion",
+              ar: "رفع المستندات",
+              description: "PDF playbooks",
+              tone: "cyan",
+            },
+
+            {
+              icon: Database,
+              title: "Knowledge indexing",
+              ar: "فهرسة المعرفة",
+              description: "Chunks & embeddings",
+              tone: "violet",
+            },
+
+            {
+              icon: Search,
+              title: "Semantic retrieval",
+              ar: "البحث الدلالي",
+              description: "Relevant knowledge",
+              tone: "blue",
+            },
+
+            {
+              icon: ShieldCheck,
+              title: "Source evidence",
+              ar: "أدلة المصادر",
+              description: "Compliance context",
+              tone: "green",
+            },
+
+          ].map((step, index) => {
+
+            const Icon = step.icon;
+
+            return (
+
+              <div
+                key={step.title}
+                className="npb-pipeline-step"
+                data-tone={step.tone}
+                style={{
+                  animationDelay: `${index * 100}ms`,
+                }}
+              >
+
+                <span className="npb-step-number">
+
+                  0{index + 1}
+
+                </span>
+
+                <div className="npb-step-icon">
+
+                  <Icon size={23} />
+
+                </div>
+
+                <strong>
+
+                  {lang === "ar"
+                    ? step.ar
+                    : step.title}
+
+                </strong>
+
+                <small>
+
+                  {step.description}
+
+                </small>
+
+              </div>
+
+            );
+
+          })}
+
+        </div>
+
+      </section>
+
+
       <PageHeader
         title={t.playbook.title}
         subtitle={t.playbook.subtitle}
@@ -285,8 +542,8 @@ export default function PlaybookPage() {
 
       {/* 2. Upload PDF + Search Indexed Rules */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <Card className="npb-card">
+          <CardHeader className="npb-card-header flex flex-row flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle>{t.playbook.uploadTitle}</CardTitle>
               <CardDescription>{t.playbook.uploadHint}</CardDescription>
@@ -302,7 +559,7 @@ export default function PlaybookPage() {
               <span>{t.playbook.useSampleBtn}</span>
             </Button>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="npb-card-content space-y-4">
             <form onSubmit={handleIngest} className="space-y-3.5">
               <div>
                 <label className="mb-1.5 block text-[12px] font-medium text-[var(--text-2)]">
@@ -368,11 +625,11 @@ export default function PlaybookPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="npb-card">
+          <CardHeader className="npb-card-header">
             <CardTitle>{t.playbook.searchTitle}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="npb-card-content space-y-4">
             <form onSubmit={handleSearch} className="flex gap-2">
               <Input
                 value={searchQuery}
@@ -418,8 +675,8 @@ export default function PlaybookPage() {
 
       {/* 3. Sponsors Rules Directory + Add Sponsor */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="overflow-hidden lg:col-span-2">
-          <CardHeader>
+        <Card className="npb-card overflow-hidden lg:col-span-2">
+          <CardHeader className="npb-card-header">
             <CardTitle>{t.playbook.sponsorsTitle}</CardTitle>
           </CardHeader>
           <Table>
@@ -480,14 +737,14 @@ export default function PlaybookPage() {
           </Table>
         </Card>
 
-        <Card>
-          <CardHeader>
+        <Card className="npb-card">
+          <CardHeader className="npb-card-header">
             <CardTitle className="flex items-center gap-2">
               <Plus className="h-4 w-4 text-[var(--accent)]" />
               <span>{t.playbook.addSponsor}</span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="npb-card-content">
             <form onSubmit={handleAddSponsor} className="space-y-3">
               <Input
                 value={sponsorName}

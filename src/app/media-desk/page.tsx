@@ -1,5 +1,7 @@
 "use client";
 
+import "./media-desk-studio.css";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, MessageSquare, Plus, RotateCcw, Send, X } from "lucide-react";
@@ -27,7 +29,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/studio/empty-state";
 import { ErrorState } from "@/components/studio/error-state";
 import { PageHeader } from "@/components/studio/page-header";
 import { FuseButton } from "@/components/react-bits/fuse-button";
@@ -52,7 +53,15 @@ export default function MediaDeskPage() {
   const [agentReplies, setAgentReplies] = useState<OutboxEventRecord<AgentReplyPayload>[]>([]);
   const [decidedPackages, setDecidedPackages] = useState<Record<string, PackageStatus>>({});
   const [undoPkgId, setUndoPkgId] = useState<string | null>(null);
-  const [lastLocalUndo, setLastLocalUndo] = useState<{ approvalId: string; previousStatus: PackageStatus } | null>(null);
+  // MEDIA DESK API CONTRACT V2
+
+  const [lastLocalUndo, setLastLocalUndo] = useState<{
+    approvalId: string;
+    packageId: string;
+    previousStatus: PackageStatus;
+  } | null>(null);
+
+  const decisionBusyRef = useRef(false);
 
   const [input, setInput] = useState("");
   const [waitingReply, setWaitingReply] = useState(false);
@@ -143,6 +152,16 @@ export default function MediaDeskPage() {
     setThreadId(next);
     setUserMessages([]);
     setAgentReplies([]);
+    setUndoPkgId(null);
+    setLastLocalUndo(null);
+    setModalState(null);
+    setModalComment("");
+
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+
     setWaitingReply(false);
     setErrorMsg(null);
     try {
@@ -155,7 +174,7 @@ export default function MediaDeskPage() {
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = input.trim();
-    if (!text) return;
+    if (!text || waitingReply) return;
 
     setErrorMsg(null);
     const optimistic: ChatUserMsg = {
@@ -176,9 +195,25 @@ export default function MediaDeskPage() {
 
     try {
       const history = [
-        ...userMessages.map((m) => ({ role: "user" as const, text: m.text })),
-        ...agentReplies.map((r) => ({ role: "bot" as const, text: r.payload.text })),
-      ].slice(-20);
+        ...userMessages.map((m) => ({
+          role: "user" as const,
+          text: m.text,
+          at: m.created_at,
+        })),
+
+        ...agentReplies.map((r) => ({
+          role: "bot" as const,
+          text: r.payload.text,
+          at: r.created_at,
+        })),
+      ]
+        .sort((a, b) => a.at.localeCompare(b.at))
+        .filter((message) => message.text.trim().length > 0)
+        .slice(-20)
+        .map((message) => ({
+          role: message.role,
+          text: message.text.slice(0, 2000),
+        }));
 
       const res = await fetch("/api/media-desk/chat", {
         method: "POST",
@@ -198,132 +233,675 @@ export default function MediaDeskPage() {
     }
   };
 
-  const handleApprove = async (packageId: string) => {
-    if (!user) {
-      toast.error(t.approvals.signInRequired);
-      return;
-    }
-    setActionBusy(true);
-    try {
-      if (!isSupabaseBrowserConfigured()) {
-        const approvalId = `app-${Date.now()}`;
-        const previousStatus = decidedPackages[packageId] ?? "in_review";
-        recordClientDemoApproval({
-          approval: {
-            id: approvalId,
-            package_id: packageId,
-            reviewer_id: user.id,
-            reviewer_name: user.name,
-            decision: "approved",
-            comment: "Approved from Media Desk",
-            decided_at: new Date().toISOString(),
-          },
-          packageId,
-          decision: "approved",
-          reviewerName: user.name,
-          comment: "Approved from Media Desk",
-        });
-        setLastLocalUndo({ approvalId, previousStatus });
-      } else {
-        const res = await fetch("/api/approvals", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            package_id: packageId,
-            decision: "approved",
-            reviewer_name: user.name,
-            comment: "Approved from Media Desk",
-          }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || "Approval failed");
-      }
-      setUndoPkgId(packageId);
-      setDecidedPackages((prev) => ({ ...prev, [packageId]: "approved" }));
-      emitStudioRefresh("approval_changed");
-      toast.success(tr("Moment approved", "تم اعتماد اللحظة"));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to approve");
-    } finally {
-      setActionBusy(false);
-    }
+
+  /* ====================================================
+     PACKAGE DECISION VALIDATION
+     ==================================================== */
+
+  const isPackageLocked = (packageId: string) => {
+
+    const status = decidedPackages[packageId];
+
+    return (
+      status === "approved" ||
+      status === "published" ||
+      status === "rejected"
+    );
+
   };
+
+
+  /* ====================================================
+     APPROVE PACKAGE
+     ==================================================== */
+
+  const handleApprove = async (packageId: string) => {
+
+    if (!user) {
+
+      toast.error(t.approvals.signInRequired);
+
+      return false;
+
+    }
+
+    if (decisionBusyRef.current) return false;
+
+    if (isPackageLocked(packageId)) {
+
+      toast.error(
+        tr(
+          "This package already has a final decision",
+          "تم اتخاذ قرار نهائي لهذه الحزمة"
+        )
+      );
+
+      return false;
+
+    }
+
+
+    const previousStatus =
+      decidedPackages[packageId] ?? "in_review";
+
+
+    decisionBusyRef.current = true;
+
+    setActionBusy(true);
+
+    try {
+
+      let approvalId: string | null = null;
+
+
+      /* LOCAL DEMO MODE */
+
+      if (!isSupabaseBrowserConfigured()) {
+
+        approvalId = `app-${crypto.randomUUID()}`;
+
+        recordClientDemoApproval({
+
+          approval: {
+
+            id: approvalId,
+
+            package_id: packageId,
+
+            reviewer_id: user.id,
+
+            reviewer_name: user.name,
+
+            decision: "approved",
+
+            comment: "Approved from Media Desk",
+
+            decided_at: new Date().toISOString(),
+
+          },
+
+          packageId,
+
+          decision: "approved",
+
+          reviewerName: user.name,
+
+          comment: "Approved from Media Desk",
+
+        });
+
+      } else {
+
+
+        /* LIVE API MODE */
+
+        const res = await fetch("/api/approvals", {
+
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+
+            packageId,
+
+            reviewerName: user.name,
+
+            reviewerId:
+              user.mode === "supabase"
+                ? user.id
+                : null,
+
+            decision: "approved",
+
+            comment: "Approved from Media Desk",
+
+          }),
+
+        });
+
+
+        const json = await res.json().catch(() => ({}));
+
+
+        if (!res.ok) {
+
+          throw new Error(
+            json.error || "Approval failed"
+          );
+
+        }
+
+
+        if (typeof json.approval?.id === "string") {
+
+          approvalId = json.approval.id;
+
+        }
+
+      }
+
+
+      /* STORE THE ACTUAL APPROVAL ID FOR UNDO */
+
+      if (approvalId) {
+
+        setLastLocalUndo({
+
+          approvalId,
+
+          packageId,
+
+          previousStatus,
+
+        });
+
+        setUndoPkgId(packageId);
+
+      } else {
+
+        setLastLocalUndo(null);
+
+        setUndoPkgId(null);
+
+      }
+
+
+      setDecidedPackages((prev) => ({
+
+        ...prev,
+
+        [packageId]: "approved",
+
+      }));
+
+
+      emitStudioRefresh("approval_changed");
+
+
+      toast.success(
+
+        tr(
+          "Moment approved",
+          "تم اعتماد اللحظة"
+        )
+
+      );
+
+
+      if (!approvalId) {
+
+        toast.info(
+
+          tr(
+            "Approval saved, but no undo reference was returned.",
+            "تم حفظ الموافقة ولكن لم يتم إرجاع معرف التراجع."
+          )
+
+        );
+
+      }
+
+      await loadReplies();
+
+
+      return true;
+    } catch (err) {
+
+      toast.error(
+
+        err instanceof Error
+
+          ? err.message
+
+          : "Failed to approve"
+
+      );
+
+      await loadReplies();
+
+      return false;
+    } finally {
+
+      decisionBusyRef.current = false;
+
+      setActionBusy(false);
+
+    }
+
+  };
+
+
+  /* ====================================================
+     UNDO APPROVAL
+     ==================================================== */
 
   const handleUndo = async (packageId: string) => {
-    if (!user) return;
-    try {
-      if (!isSupabaseBrowserConfigured()) {
-        if (lastLocalUndo) {
-          undoClientDemoApproval({
-            approvalId: lastLocalUndo.approvalId,
-            packageId,
-            previousStatus: lastLocalUndo.previousStatus,
-          });
-          setLastLocalUndo(null);
-        }
-      } else {
-        await fetch("/api/approvals", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ package_id: packageId, reviewer_name: user.name }),
-        });
-      }
-      setUndoPkgId(null);
-      setDecidedPackages((prev) => ({ ...prev, [packageId]: "in_review" }));
-      emitStudioRefresh("approval_undone");
-    } catch {
-      toast.error("Failed to undo");
+
+    if (!user) {
+
+      toast.error(t.approvals.signInRequired);
+
+      return false;
+
     }
+
+
+    if (decisionBusyRef.current) return false;
+
+
+    if (
+      !lastLocalUndo ||
+      lastLocalUndo.packageId !== packageId ||
+      undoPkgId !== packageId
+    ) {
+
+      toast.error(
+
+        tr(
+          "No valid approval reference for undo",
+          "لا يوجد معرف موافقة صالح للتراجع"
+        )
+
+      );
+
+      return false;
+
+    }
+
+
+    if (decidedPackages[packageId] !== "approved") {
+
+      toast.error(
+
+        tr(
+          "This package can no longer be undone",
+          "لا يمكن التراجع عن هذه الحزمة الآن"
+        )
+
+      );
+
+      return false;
+
+    }
+
+
+    const undoRecord = lastLocalUndo;
+
+
+    decisionBusyRef.current = true;
+
+    setActionBusy(true);
+
+
+    try {
+
+
+      /* LOCAL DEMO MODE */
+
+      if (!isSupabaseBrowserConfigured()) {
+
+        undoClientDemoApproval({
+
+          approvalId: undoRecord.approvalId,
+
+          packageId: undoRecord.packageId,
+
+          previousStatus: undoRecord.previousStatus,
+
+        });
+
+      } else {
+
+
+        /* REFRESH PACKAGE STATE BEFORE UNDO */
+
+        const statusResponse = await fetch(
+          "/api/packages",
+          { cache: "no-store" }
+        );
+
+        const statusData = await statusResponse.json();
+
+
+        if (!statusResponse.ok) {
+
+          throw new Error(
+            statusData.error ||
+            "Could not verify package status"
+          );
+
+        }
+
+
+        const currentPackage = (
+          statusData.items ?? []
+        ).find(
+
+          (item: {
+            pkg: {
+              id: string;
+              status: PackageStatus;
+            };
+          }) => item.pkg.id === packageId
+
+        );
+
+
+        if (
+          !currentPackage ||
+          currentPackage.pkg.status !== "approved"
+        ) {
+
+          throw new Error(
+
+            tr(
+              "Package status changed. Undo is no longer available.",
+              "تغيرت حالة الحزمة ولم يعد التراجع متاحاً."
+            )
+
+          );
+
+        }
+
+
+        /* CORRECT DELETE API CONTRACT */
+
+        const params = new URLSearchParams({
+
+          id: undoRecord.approvalId,
+
+          packageId: undoRecord.packageId,
+
+          previousStatus: undoRecord.previousStatus,
+
+        });
+
+
+        const res = await fetch(
+
+          `/api/approvals?${params.toString()}`,
+
+          {
+            method: "DELETE",
+          }
+
+        );
+
+
+        const json = await res.json().catch(() => ({}));
+
+
+        if (!res.ok || json.ok !== true) {
+
+          throw new Error(
+            json.error || "Undo failed"
+          );
+
+        }
+
+      }
+
+
+      /* RESTORE ACTUAL PREVIOUS STATUS */
+
+      setDecidedPackages((prev) => ({
+
+        ...prev,
+
+        [packageId]: undoRecord.previousStatus,
+
+      }));
+
+
+      setUndoPkgId(null);
+
+      setLastLocalUndo(null);
+
+
+      emitStudioRefresh("approval_undone");
+
+
+      toast.success(
+
+        tr(
+          "Approval undone",
+          "تم التراجع عن الموافقة"
+        )
+
+      );
+
+
+      await loadReplies();
+
+
+      return true;
+    } catch (err) {
+
+      toast.error(
+
+        err instanceof Error
+
+          ? err.message
+
+          : "Failed to undo"
+
+      );
+
+      await loadReplies();
+
+      return false;
+    } finally {
+
+      decisionBusyRef.current = false;
+
+      setActionBusy(false);
+
+    }
+
   };
 
+
+  /* ====================================================
+     REQUEST CHANGES / REJECT
+     ==================================================== */
+
   const submitModalDecision = async () => {
+
     if (!modalState || !user) return;
-    if (modalComment.trim().length < 3) {
-      toast.error(t.approvals.commentRequired);
+
+    if (decisionBusyRef.current) return;
+
+
+    const { packageId, action } = modalState;
+
+    const comment = modalComment.trim();
+
+
+    if (isPackageLocked(packageId)) {
+
+      toast.error(
+
+        tr(
+          "This package already has a final decision",
+          "تم اتخاذ قرار نهائي لهذه الحزمة"
+        )
+
+      );
+
       return;
+
     }
+
+
+    if (comment.length < 3) {
+
+      toast.error(t.approvals.commentRequired);
+
+      return;
+
+    }
+
+
+    decisionBusyRef.current = true;
+
     setActionBusy(true);
+
+
     try {
+
+
+      /* LOCAL DEMO MODE */
+
       if (!isSupabaseBrowserConfigured()) {
+
         recordClientDemoApproval({
+
           approval: {
-            id: `app-${Date.now()}`,
-            package_id: modalState.packageId,
+
+            id: `app-${crypto.randomUUID()}`,
+
+            package_id: packageId,
+
             reviewer_id: user.id,
+
             reviewer_name: user.name,
-            decision: modalState.action,
-            comment: modalComment.trim(),
+
+            decision: action,
+
+            comment,
+
             decided_at: new Date().toISOString(),
+
           },
-          packageId: modalState.packageId,
-          decision: modalState.action,
+
+          packageId,
+
+          decision: action,
+
           reviewerName: user.name,
-          comment: modalComment.trim(),
+
+          comment,
+
         });
+
       } else {
+
+
+        /* LIVE API MODE */
+
         const res = await fetch("/api/approvals", {
+
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
           body: JSON.stringify({
-            package_id: modalState.packageId,
-            decision: modalState.action,
-            reviewer_name: user.name,
-            comment: modalComment.trim(),
+
+            packageId,
+
+            reviewerName: user.name,
+
+            reviewerId:
+              user.mode === "supabase"
+                ? user.id
+                : null,
+
+            decision: action,
+
+            comment,
+
           }),
+
         });
+
+
         const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || "Decision failed");
+
+
+        if (!res.ok) {
+
+          throw new Error(
+            json.error || "Decision failed"
+          );
+
+        }
+
       }
-      setDecidedPackages((prev) => ({ ...prev, [modalState.packageId]: modalState.action }));
+
+
+      setDecidedPackages((prev) => ({
+
+        ...prev,
+
+        [packageId]: action,
+
+      }));
+
+
+      if (undoPkgId === packageId) {
+
+        setUndoPkgId(null);
+
+        setLastLocalUndo(null);
+
+      }
+
+
       setModalState(null);
+
       setModalComment("");
+
+
       emitStudioRefresh("approval_changed");
-      toast.success(tr("Decision saved", "تم حفظ القرار"));
+
+
+      toast.success(
+
+        action === "changes_requested"
+
+          ? tr(
+              "Change request recorded",
+              "تم تسجيل طلب التعديل"
+            )
+
+          : tr(
+              "Package rejected",
+              "تم رفض الحزمة"
+            )
+
+      );
+
+
+      await loadReplies();
+
+
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save decision");
+
+      toast.error(
+
+        err instanceof Error
+
+          ? err.message
+
+          : "Failed to save decision"
+
+      );
+
+      await loadReplies();
+
     } finally {
+
+      decisionBusyRef.current = false;
+
       setActionBusy(false);
+
     }
+
   };
 
   const mergedTimeline = [
@@ -332,7 +910,23 @@ export default function MediaDeskPage() {
   ].sort((a, b) => a.at.localeCompare(b.at));
 
   return (
-    <div className="space-y-6">
+    <div
+      className="nmd-page"
+      dir={lang === "ar" ? "rtl" : "ltr"}
+    >
+
+      <header className="nmd-header">
+
+        <div className="nmd-brand-icon">
+          <MessageSquare size={26} />
+        </div>
+
+        <div className="nmd-header-copy">
+
+          <div className="nmd-eyebrow">
+            NEXUS INTELLIGENCE
+          </div>
+
       <PageHeader
         title={t.mediaDesk.title}
         subtitle={t.mediaDesk.subtitle}
@@ -343,7 +937,8 @@ export default function MediaDeskPage() {
                 {t.approvals.signInDemoBtn}
               </Button>
             )}
-            <Button variant="secondary" size="sm" onClick={handleNewThread}>
+            <Button variant="secondary" size="sm" onClick={handleNewThread}
+              disabled={waitingReply || actionBusy}>
               <Plus className="h-3.5 w-3.5" />
               <span>{tr("New thread", "محادثة جديدة")}</span>
             </Button>
@@ -351,26 +946,258 @@ export default function MediaDeskPage() {
         }
       />
 
+        </div>
+
+        <div className="nmd-header-status">
+
+          <span className="nmd-status-dot" />
+
+          {tr("AI Workspace", "مساحة الذكاء الاصطناعي")}
+
+        </div>
+
+      </header>
+
       {errorMsg && <ErrorState message={errorMsg} />}
 
-      <Card className="flex flex-col">
-        <CardHeader className="border-b border-[var(--border)]">
+      <div className="nmd-workspace">
+
+      <Card className="nmd-chat flex flex-col">
+        <CardHeader className="nmd-chat-header">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-sm">{tr("Portal thread", "المحادثة")}</CardTitle>
             <span className="font-mono text-[11px] text-[var(--text-3)]">{threadId}</span>
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-4 p-5">
+        <CardContent className="nmd-chat-content">
+
+          <div className="nmd-conversation">
           {mergedTimeline.length === 0 ? (
-            <EmptyState icon={<MessageSquare className="h-4 w-4" />} message={t.mediaDesk.empty} />
+            <div
+              className="nmd-welcome"
+
+              onPointerMove={(event) => {
+                const element = event.currentTarget;
+                const rect = element.getBoundingClientRect();
+
+                element.style.setProperty(
+                  "--nmd-light-x",
+                  `${event.clientX - rect.left}px`
+                );
+
+                element.style.setProperty(
+                  "--nmd-light-y",
+                  `${event.clientY - rect.top}px`
+                );
+              }}
+            >
+
+              <div
+                className="nmd-ai-core"
+                aria-hidden="true"
+              >
+
+                <div className="nmd-core-glow" />
+
+                <div className="nmd-orbit nmd-orbit-one" />
+
+                <div className="nmd-orbit nmd-orbit-two" />
+
+                <div className="nmd-orbit nmd-orbit-three" />
+
+                <div className="nmd-core-center">
+
+                  <svg
+                    viewBox="0 0 80 80"
+                    fill="none"
+                  >
+                    <path
+                      d="M40 8L68 24V56L40 72L12 56V24L40 8Z"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
+
+                    <path
+                      d="M12 24L40 40L68 24M40 40V72"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
+
+                    <path
+                      d="M25 16L53 32V64"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      opacity=".5"
+                    />
+
+                    <circle
+                      cx="40"
+                      cy="40"
+                      r="5"
+                      fill="currentColor"
+                    />
+
+                  </svg>
+
+                </div>
+
+              </div>
+
+
+              <span className="nmd-welcome-label">
+
+                <span />
+
+                NEXUS MEDIA ASSISTANT
+
+              </span>
+
+
+              <h1>
+
+                {tr(
+                  "What's our next play?",
+                  "ما خطوتنا القادمة؟"
+                )}
+
+              </h1>
+
+
+              <p>
+
+                {t.mediaDesk.empty}
+
+              </p>
+
+
+              <div className="nmd-prompt-grid">
+
+                {[
+                  {
+                    number: "01",
+                    title: tr(
+                      "Draft match content",
+                      "إنشاء محتوى المباراة"
+                    ),
+                    description: tr(
+                      "Bilingual social media copy",
+                      "محتوى عربي وإنجليزي"
+                    ),
+                    prompt: tr(
+                      "Help me draft bilingual social media content for an imported match.",
+                      "ساعدني في كتابة محتوى عربي وإنجليزي لمباراة مستوردة."
+                    ),
+                    tone: "cyan",
+                  },
+
+                  {
+                    number: "02",
+                    title: tr(
+                      "Match intelligence",
+                      "تحليل المباراة"
+                    ),
+                    description: tr(
+                      "Explore verified match data",
+                      "استكشاف بيانات المباراة"
+                    ),
+                    prompt: tr(
+                      "Summarize the verified data available for our imported football matches.",
+                      "لخص البيانات الموثقة المتاحة للمباريات المستوردة."
+                    ),
+                    tone: "blue",
+                  },
+
+                  {
+                    number: "03",
+                    title: tr(
+                      "Sponsor compliance",
+                      "التحقق من الرعاة"
+                    ),
+                    description: tr(
+                      "Review sponsor requirements",
+                      "مراجعة قواعد الرعاة"
+                    ),
+                    prompt: tr(
+                      "Help me review the available sponsor playbook requirements before drafting content.",
+                      "ساعدني في مراجعة قواعد الرعاة المتاحة قبل كتابة المحتوى."
+                    ),
+                    tone: "green",
+                  },
+
+                  {
+                    number: "04",
+                    title: tr(
+                      "Create a match recap",
+                      "ملخص المباراة"
+                    ),
+                    description: tr(
+                      "Prepare a post-match recap",
+                      "تجهيز ملخص بعد المباراة"
+                    ),
+                    prompt: tr(
+                      "Help me create a post-match recap using verified imported match data.",
+                      "ساعدني في إنشاء ملخص للمباراة باستخدام البيانات المستوردة الموثقة."
+                    ),
+                    tone: "violet",
+                  },
+
+                ].map((item) => (
+
+                  <button
+                    key={item.number}
+                    type="button"
+                    className="nmd-prompt"
+                    data-tone={item.tone}
+                    disabled={waitingReply}
+                    onClick={() => setInput(item.prompt)}
+                  >
+
+                    <span className="nmd-prompt-number">
+
+                      {item.number}
+
+                    </span>
+
+                    <div>
+
+                      <strong>
+
+                        {item.title}
+
+                      </strong>
+
+                      <small>
+
+                        {item.description}
+
+                      </small>
+
+                    </div>
+
+                    <span className="nmd-prompt-arrow">
+
+                      ↗
+
+                    </span>
+
+                  </button>
+
+                ))}
+
+              </div>
+
+            </div>
           ) : (
             <div className="space-y-4">
               {mergedTimeline.map((item) => {
                 if (item.kind === "user") {
                   return (
-                    <div key={item.id} className="flex justify-end">
-                      <div className="max-w-xl rounded-lg border border-[var(--border-strong)] bg-[var(--elevated)] px-4 py-2.5 text-[13px] text-[var(--text)]">
+                    <div
+          key={item.id}
+          className="nmd-message nmd-user-message"
+        >
+                      <div className="nmd-user-bubble">
                         <div>{item.user.text}</div>
                       </div>
                     </div>
@@ -380,14 +1207,27 @@ export default function MediaDeskPage() {
                 const r = item.reply.payload;
                 const pkgId = r.package_id;
                 const pkgStatus = pkgId ? decidedPackages[pkgId] : undefined;
-                const isLocked =
+                const canUndo =
+                  pkgStatus === "approved" &&
                   Boolean(pkgId) &&
-                  (pkgStatus === "approved" || pkgStatus === "published") &&
-                  undoPkgId !== pkgId;
+                  undoPkgId === pkgId &&
+                  lastLocalUndo?.packageId === pkgId;
+
+                const isLocked =
+                  pkgStatus === "published" ||
+                  pkgStatus === "rejected" ||
+                  (pkgStatus === "approved" && !canUndo);
 
                 return (
-                  <div key={item.id} className="flex justify-start">
-                    <div className="w-full max-w-2xl space-y-3 rounded-lg border border-[var(--border)] bg-[var(--panel)] p-4">
+                  <div
+          key={item.id}
+          className="nmd-message nmd-agent-message"
+        >
+
+          <div className="nmd-agent-avatar">
+            <MessageSquare size={19} />
+          </div>
+                    <div className="nmd-agent-bubble space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <Badge variant="accent">Media Desk</Badge>
@@ -424,7 +1264,14 @@ export default function MediaDeskPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
                           {isLocked ? (
                             <span className="text-xs font-medium text-[var(--success-text)]">
-                              {t.approvals.approvedLocked}
+                              {pkgStatus === "published"
+                                ? t.approvals.publishedLocked
+                                : pkgStatus === "rejected"
+                                  ? tr(
+                                      "Rejected - Decision locked",
+                                      "مرفوض - القرار مغلق"
+                                    )
+                                  : t.approvals.approvedLocked}
                             </span>
                           ) : (
                             <div className="flex flex-wrap items-center gap-2">
@@ -433,13 +1280,24 @@ export default function MediaDeskPage() {
                                 undoLabel={t.approvals.undo}
                                 icon={<Check className="h-3.5 w-3.5" />}
                                 disabled={actionBusy}
-                                onCommit={() => void handleApprove(pkgId)}
-                                onUndo={() => void handleUndo(pkgId)}
+                                onCommit={() => handleApprove(pkgId)}
+                                onUndo={() => handleUndo(pkgId)}
+                                onExpire={() => {
+                                  setUndoPkgId((current) =>
+                                    current === pkgId ? null : current
+                                  );
+
+                                  setLastLocalUndo((current) =>
+                                    current?.packageId === pkgId
+                                      ? null
+                                      : current
+                                  );
+                                }}
                               />
                               <Button
                                 size="sm"
                                 variant="secondary"
-                                disabled={actionBusy}
+                                disabled={actionBusy || canUndo}
                                 onClick={() => {
                                   if (!user) {
                                     toast.error(t.approvals.signInRequired);
@@ -454,7 +1312,7 @@ export default function MediaDeskPage() {
                               <HoldButton
                                 variant="destructive"
                                 icon={<X className="h-3.5 w-3.5" />}
-                                disabled={actionBusy}
+                                disabled={actionBusy || canUndo}
                                 onHold={() => {
                                   if (!user) {
                                     toast.error(t.approvals.signInRequired);
@@ -483,18 +1341,44 @@ export default function MediaDeskPage() {
 
               {waitingReply && (
                 <div className="flex items-center gap-2 text-xs text-[var(--text-2)]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
+                  <span
+          className="nmd-typing-dots"
+          aria-hidden="true"
+        >
+          <i />
+          <i />
+          <i />
+        </span>
                   <span>{t.mediaDesk.typing}</span>
                 </div>
               )}
             </div>
           )}
 
-          <form onSubmit={handleSend} className="flex gap-2 border-t border-[var(--border)] pt-4">
+          </div>
+
+          <div className="nmd-composer-wrap">
+
+            <div className="nmd-composer-heading">
+
+              <MessageSquare size={15} />
+
+              {tr(
+                "Message your media assistant",
+                "راسل مساعدك الإعلامي"
+              )}
+
+            </div>
+
+          <form
+            onSubmit={handleSend}
+            className="nmd-composer"
+          >
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.mediaDesk.composerPlaceholder}
+              maxLength={2000}
               disabled={waitingReply}
             />
             <Button type="submit" disabled={waitingReply || !input.trim()}>
@@ -502,10 +1386,290 @@ export default function MediaDeskPage() {
               <span>{t.mediaDesk.send}</span>
             </Button>
           </form>
+
+            <div className="nmd-composer-footer">
+
+              <span>
+
+                {tr(
+                  "AI-generated content requires human review.",
+                  "المحتوى المولد يتطلب مراجعة بشرية."
+                )}
+
+              </span>
+
+              <span>
+
+                {input.length}/2000
+
+              </span>
+
+            </div>
+
+          </div>
+
         </CardContent>
+
       </Card>
 
-      <Dialog open={Boolean(modalState)} onOpenChange={(open) => !open && setModalState(null)}>
+
+      {/* STUDIO CONTEXT SIDEBAR */}
+
+      <aside className="nmd-context">
+
+        <section className="nmd-context-panel">
+
+          <div className="nmd-context-heading">
+
+            <span className="nmd-eyebrow">
+
+              WORKSPACE CONTEXT
+
+            </span>
+
+            <h2>
+
+              {tr(
+                "Studio resources",
+                "موارد الاستوديو"
+              )}
+
+            </h2>
+
+          </div>
+
+
+          {[
+            {
+              title: tr(
+                "Match intelligence",
+                "بيانات المباريات"
+              ),
+              description: tr(
+                "Imported football fixtures",
+                "المباريات المستوردة"
+              ),
+              href: "/matchday?tab=matches",
+              number: "01",
+            },
+
+            {
+              title: tr(
+                "Sponsor playbook",
+                "دليل الرعاة"
+              ),
+              description: tr(
+                "Rules and compliance",
+                "القواعد والامتثال"
+              ),
+              href: "/playbook",
+              number: "02",
+            },
+
+            {
+              title: tr(
+                "Review studio",
+                "مركز المراجعة"
+              ),
+              description: tr(
+                "Human approval workflow",
+                "المراجعة البشرية"
+              ),
+              href: "/approvals",
+              number: "03",
+            },
+
+            {
+              title: tr(
+                "Social studio",
+                "استوديو النشر"
+              ),
+              description: tr(
+                "Content delivery previews",
+                "معاينة المحتوى"
+              ),
+              href: "/social",
+              number: "04",
+            },
+
+          ].map((resource) => (
+
+            <Link
+              key={resource.href}
+              href={resource.href}
+              className="nmd-resource"
+            >
+
+              <span className="nmd-resource-icon">
+
+                {resource.number}
+
+              </span>
+
+              <div>
+
+                <strong>
+
+                  {resource.title}
+
+                </strong>
+
+                <small>
+
+                  {resource.description}
+
+                </small>
+
+              </div>
+
+              <span>↗</span>
+
+            </Link>
+
+          ))}
+
+        </section>
+
+
+        <section className="nmd-context-panel">
+
+          <div className="nmd-context-heading">
+
+            <span className="nmd-eyebrow">
+
+              CURRENT SESSION
+
+            </span>
+
+            <h2>
+
+              {tr(
+                "Conversation activity",
+                "نشاط المحادثة"
+              )}
+
+            </h2>
+
+          </div>
+
+
+          <div className="nmd-session-grid">
+
+            <div>
+
+              <strong>
+
+                {userMessages.length}
+
+              </strong>
+
+              <span>
+
+                {tr("Messages", "الرسائل")}
+
+              </span>
+
+            </div>
+
+            <div>
+
+              <strong>
+
+                {agentReplies.length}
+
+              </strong>
+
+              <span>
+
+                {tr("AI replies", "ردود المساعد")}
+
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <div className="nmd-session-status">
+
+            <span
+              className="nmd-session-indicator"
+              data-waiting={waitingReply}
+            />
+
+            <div>
+
+              <strong>
+
+                {waitingReply
+                  ? tr(
+                      "Awaiting agent reply",
+                      "بانتظار رد المساعد"
+                    )
+                  : tr(
+                      "No pending reply",
+                      "لا توجد استجابة قيد الانتظار"
+                    )}
+
+              </strong>
+
+              <small>
+
+                {tr(
+                  "Current conversation",
+                  "المحادثة الحالية"
+                )}
+
+              </small>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <section className="nmd-policy">
+
+          <div className="nmd-policy-icon">
+
+            <Check size={20} />
+
+          </div>
+
+          <strong>
+
+            {tr(
+              "Human in control",
+              "التحكم البشري"
+            )}
+
+          </strong>
+
+          <p>
+
+            {tr(
+              "Review generated drafts and sponsor requirements before approving content.",
+              "راجع المحتوى المولد وقواعد الرعاة قبل الموافقة."
+            )}
+
+          </p>
+
+        </section>
+
+      </aside>
+
+      </div>
+
+      <Dialog
+        open={Boolean(modalState)}
+        onOpenChange={(open) => {
+          if (!open && !actionBusy) {
+            setModalState(null);
+            setModalComment("");
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -525,10 +1689,20 @@ export default function MediaDeskPage() {
             }
           />
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setModalState(null)}>
+            <Button
+              variant="ghost"
+              disabled={actionBusy}
+              onClick={() => {
+                setModalState(null);
+                setModalComment("");
+              }}
+            >
               {t.common.cancel}
             </Button>
-            <Button disabled={actionBusy} onClick={() => void submitModalDecision()}>
+            <Button
+              disabled={actionBusy || modalComment.trim().length < 3}
+              onClick={() => void submitModalDecision()}
+            >
               {t.common.save}
             </Button>
           </div>

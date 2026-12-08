@@ -1,0 +1,1451 @@
+
+/* ======================================================
+   NEXUS STUDIO
+   CINEMATIC APPROVALS WORKSPACE
+   ====================================================== */
+
+.nas-page {
+  --nas-cyan: #38d9f5;
+  --nas-green: #37e6b0;
+  --nas-amber: #f6c65c;
+  --nas-red: #ef8888;
+
+  container-type: inline-size;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 22px;
+
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+
+  padding-bottom: 36px;
+
+  box-sizing: border-box;
+}
+
+.nas-page > * {
+  margin-block: 0 !important;
+  min-width: 0;
+}
+
+
+/* ======================================================
+   RESTORE GLOBAL STADIUM BACKGROUND
+
+   Override the old approval-only plain background.
+   ====================================================== */
+
+.dark .stadium-workspace.nexus-workspace:has(.nas-page) {
+  background-color: #020811;
+
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(2, 8, 17, 0.45),
+      rgba(2, 15, 23, 0.25)
+    ),
+    url("/images/stadium-background.png") !important;
+
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+
+/* ======================================================
+   CINEMATIC HERO
+   ====================================================== */
+
+.nas-page .nas-heading {
+  position: relative;
+
+  isolation: isolate;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 230px;
+
+  padding: 32px 36px;
+
+  overflow: hidden;
+
+  border: 1px solid rgba(56, 217, 245, 0.22);
+  border-radius: 22px;
+
+  background: #041522;
+
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.22);
+
+  animation: nas-enter 0.6s ease both;
+
+  transition:
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+
+/* Stadium image */
+
+.dark .nas-page .nas-heading {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(2, 9, 17, 0.98) 0%,
+      rgba(3, 17, 28, 0.88) 35%,
+      rgba(3, 17, 28, 0.45) 75%,
+      rgba(3, 17, 28, 0.2)
+    ),
+    url("/images/stadium-background.webp");
+
+  background-size: cover;
+  background-position: center 58%;
+}
+
+
+/* Light theme support */
+
+.light .nas-page .nas-heading {
+  background:
+    linear-gradient(
+      110deg,
+      var(--panel),
+      var(--elevated)
+    );
+}
+
+
+/* Cinematic moving light */
+
+.nas-page .nas-heading::after {
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 0;
+
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle at 83% 45%,
+      rgba(56, 217, 245, 0.16),
+      transparent 35%
+    );
+
+  animation:
+    nas-hero-glow 6s ease-in-out infinite;
+}
+
+
+/* Animated shield */
+
+.nas-page .nas-heading::before {
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+  inset-inline-end: 7%;
+
+  z-index: 1;
+
+  width: 125px;
+  height: 125px;
+
+  transform: translateY(-50%);
+
+  border-radius: 50%;
+
+  border: 1px solid rgba(56, 217, 245, 0.3);
+
+  background-color: rgba(8, 43, 55, 0.8);
+
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%2376f5cf' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 6 54 15v16c0 13-8 22-22 28C18 53 10 44 10 31V15L32 6Z'/%3E%3Cpath d='m22 32 7 7 14-15'/%3E%3C/svg%3E");
+
+  background-repeat: no-repeat;
+  background-size: 64px;
+  background-position: center;
+
+  box-shadow:
+    0 0 0 14px rgba(56, 217, 245, 0.035),
+    0 0 0 28px rgba(56, 217, 245, 0.018),
+    0 0 45px rgba(56, 217, 245, 0.12);
+
+  pointer-events: none;
+
+  animation:
+    nas-shield-float 5s ease-in-out infinite;
+}
+
+
+.nas-page .nas-heading > * {
+  position: relative;
+  z-index: 2;
+
+  max-width: 76%;
+}
+
+
+.nas-page .nas-heading:hover {
+  border-color: rgba(56, 217, 245, 0.45);
+
+  box-shadow:
+    0 20px 55px rgba(0, 0, 0, 0.26),
+    0 0 28px rgba(56, 217, 245, 0.06);
+}
+
+
+/* Hero typography */
+
+.nas-page .nas-heading h1 {
+  margin-block: 10px;
+
+  font-size: clamp(32px, 3.6vw, 52px) !important;
+  font-weight: 800 !important;
+
+  line-height: 1.15;
+
+  letter-spacing: -0.045em;
+
+  color: var(--text);
+}
+
+.dark .nas-page .nas-heading h1 {
+  width: fit-content;
+
+  color: #f4faff;
+
+  background:
+    linear-gradient(
+      110deg,
+      #f4faff 0%,
+      #a5e7ff 45%,
+      #38d9f5 100%
+    );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+
+.nas-page .nas-heading p {
+  max-width: 650px;
+
+  font-size: 13px !important;
+  line-height: 1.85;
+
+  color: var(--text-2);
+}
+
+.dark .nas-page .nas-heading p {
+  color: #b9d0dd;
+}
+
+
+.nas-eyebrow {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  margin-bottom: 12px;
+
+  color: var(--accent);
+
+  font-size: 10px;
+  font-weight: 700;
+
+  letter-spacing: 0.11em;
+}
+
+
+.nas-eyebrow svg {
+  filter:
+    drop-shadow(0 0 7px #38d9f530);
+}
+
+
+/* ======================================================
+   ANIMATED KPI CARDS
+   ====================================================== */
+
+.nas-metrics {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 14px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+
+.nas-metric {
+  --nas-color: #38d9f5;
+
+  position: relative;
+
+  isolation: isolate;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  min-width: 0;
+  min-height: 125px;
+
+  padding: 23px 20px;
+
+  overflow: hidden;
+
+  border: 1px solid var(--border);
+  border-radius: 16px;
+
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(
+        in srgb,
+        var(--nas-color) 5%,
+        var(--panel)
+      ),
+      var(--panel)
+    );
+
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.12);
+
+  animation:
+    nas-enter 0.5s ease both;
+
+  transition:
+    transform 250ms ease,
+    border-color 250ms ease,
+    box-shadow 250ms ease;
+}
+
+
+.nas-metric[data-tone="amber"] {
+  --nas-color: #f6c65c;
+}
+
+.nas-metric[data-tone="green"] {
+  --nas-color: #37e6b0;
+}
+
+.nas-metric[data-tone="red"] {
+  --nas-color: #ef8888;
+}
+
+
+/* Metric icon tile */
+
+.nas-metric::before {
+  content: "";
+
+  position: absolute;
+
+  top: 18px;
+  inset-inline-end: 18px;
+
+  width: 43px;
+  height: 43px;
+
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--nas-color) 23%,
+      transparent
+    );
+
+  border-radius: 12px;
+
+  background-color:
+    color-mix(
+      in srgb,
+      var(--nas-color) 8%,
+      var(--panel)
+    );
+
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 21px;
+
+  transition:
+    transform 250ms ease;
+}
+
+
+.nas-metric[data-tone="cyan"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338d9f5' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 2 10 5-10 5L2 7l10-5Z'/%3E%3Cpath d='m2 12 10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E");
+}
+
+
+.nas-metric[data-tone="amber"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6c65c' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+}
+
+
+.nas-metric[data-tone="green"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2337e6b0' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 2 8 4v6c0 5-3 8-8 10-5-2-8-5-8-10V6l8-4Z'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
+}
+
+
+.nas-metric[data-tone="red"]::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ef8888' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m9 9 6 6m0-6-6 6'/%3E%3C/svg%3E");
+}
+
+
+/* Colored bottom line */
+
+.nas-metric::after {
+  content: "";
+
+  position: absolute;
+
+  inset-inline: 18px;
+  bottom: 0;
+
+  height: 2px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--nas-color),
+      transparent
+    );
+
+  opacity: 0.6;
+
+  transition: opacity 250ms ease;
+}
+
+
+.nas-metric:hover {
+  transform: translateY(-4px);
+
+  border-color:
+    color-mix(
+      in srgb,
+      var(--nas-color) 45%,
+      var(--border)
+    );
+
+  box-shadow:
+    0 15px 32px rgba(0, 0, 0, 0.22);
+}
+
+
+.nas-metric:hover::before {
+  transform: scale(1.08) rotate(-5deg);
+}
+
+
+.nas-metric:hover::after {
+  opacity: 1;
+}
+
+
+.nas-metric > span {
+  display: block;
+
+  padding-inline-end: 48px;
+
+  color: var(--text-2);
+
+  font-size: 12px;
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+}
+
+
+.nas-metric > strong {
+  display: block;
+
+  margin-top: 12px;
+
+  color: var(--nas-color);
+
+  font-size: 33px;
+  font-weight: 800;
+
+  line-height: 1.1;
+
+  letter-spacing: -0.04em;
+
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ======================================================
+   REVIEW WORKSPACE
+   ====================================================== */
+
+.nas-layout {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr);
+
+  gap: 18px;
+
+  align-items: start;
+
+  width: 100%;
+  min-width: 0;
+}
+
+
+.nas-page .nas-queue,
+.nas-page .nas-detail-card {
+  position: relative;
+
+  min-width: 0;
+  width: 100%;
+
+  border: 1px solid var(--border);
+  border-radius: 18px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+
+.dark .nas-page .nas-queue,
+.dark .nas-page .nas-detail-card {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(10, 30, 45, 0.97),
+      rgba(5, 18, 29, 0.97)
+    );
+
+  border-color: #17445e;
+
+  backdrop-filter: blur(16px);
+}
+
+
+.nas-review-canvas {
+  min-width: 0;
+  width: 100%;
+}
+
+
+.nas-detail-card {
+  animation:
+    nas-enter 350ms ease both;
+}
+
+
+/* ======================================================
+   REVIEW QUEUE
+   ====================================================== */
+
+.nas-queue-list {
+  max-height: 360px;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: thin;
+
+  scrollbar-color:
+    #24526b transparent;
+}
+
+
+.nas-queue input,
+.nas-queue select {
+  min-height: 40px;
+
+  border-radius: 10px;
+}
+
+
+.nas-queue-list button {
+  position: relative;
+
+  min-width: 0;
+
+  border-radius: 11px;
+
+  transition:
+    border-color 220ms ease,
+    background 220ms ease,
+    transform 220ms ease;
+}
+
+
+.nas-queue-list button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+
+.nas-queue-list button[aria-pressed="true"] {
+  border-color:
+    rgba(56, 217, 245, 0.45);
+
+  background:
+    linear-gradient(
+      110deg,
+      rgba(23, 100, 192, 0.2),
+      rgba(56, 217, 245, 0.06)
+    );
+}
+
+
+.nas-queue-list button[aria-pressed="true"]::before {
+  content: "";
+
+  position: absolute;
+
+  inset-inline-start: 0;
+
+  top: 10px;
+  bottom: 10px;
+
+  width: 3px;
+
+  border-radius: 4px;
+
+  background: #38d9f5;
+
+  box-shadow:
+    0 0 10px #38d9f530;
+}
+
+
+/* ======================================================
+   FOOTBALL SCOREBOARD
+   ====================================================== */
+
+.nas-scoreboard {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto
+    minmax(0, 1fr);
+
+  align-items: center;
+
+  gap: 18px;
+
+  width: 100%;
+  min-width: 0;
+
+  margin-bottom: 12px;
+
+  padding: 25px 18px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 15px;
+
+  text-align: center;
+
+  background:
+    radial-gradient(
+      ellipse at 0 50%,
+      #1764c025,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 100% 50%,
+      #008b7925,
+      transparent 55%
+    ),
+    var(--canvas);
+}
+
+
+.nas-scoreboard strong {
+  color: var(--accent);
+
+  font-size: clamp(14px, 1.5vw, 23px);
+
+  font-weight: 750;
+
+  overflow-wrap: anywhere;
+}
+
+
+.nas-scoreboard strong:last-child {
+  color: #37e6b0;
+}
+
+
+.nas-scoreboard b {
+  color: var(--text);
+
+  font-size: clamp(28px, 3.2vw, 43px);
+
+  font-weight: 800;
+
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+}
+
+
+/* ======================================================
+   AI GENERATED MOMENT IMAGE
+   ====================================================== */
+
+.nas-moment-image {
+  display: block;
+
+  width: 100%;
+
+  max-height: 420px;
+
+  object-fit: contain;
+
+  background: var(--canvas);
+
+  border: 1px solid var(--border);
+
+  border-radius: 15px;
+
+  animation:
+    nas-image-enter 650ms ease both;
+
+  transition:
+    filter 250ms ease,
+    border-color 250ms ease;
+}
+
+
+.nas-moment-image:hover {
+  filter: brightness(1.06);
+
+  border-color:
+    rgba(56, 217, 245, 0.45);
+}
+
+
+/* ======================================================
+   SOCIAL CONTENT VARIANTS
+   ====================================================== */
+
+.nas-variant-grid {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr);
+
+  gap: 14px;
+
+  margin-top: 15px;
+}
+
+
+.nas-page .nas-variant {
+  min-width: 0;
+
+  padding: 18px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 14px;
+
+  overflow-wrap: anywhere;
+
+  background: var(--canvas);
+
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease;
+}
+
+
+.nas-page .nas-variant:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--accent) 25%,
+      var(--border)
+    );
+}
+
+
+.nas-variant textarea {
+  min-height: 145px;
+
+  border-radius: 10px;
+
+  resize: vertical;
+}
+
+
+.nas-tabs {
+  width: 100%;
+
+  padding: 5px;
+}
+
+
+.nas-page .nas-tabs [role="tab"] {
+  flex: 1;
+
+  min-width: 0;
+  min-height: 38px;
+}
+
+
+.nas-page .nexus-review-tab-content {
+  animation:
+    nas-enter 300ms ease both;
+}
+
+
+/* ======================================================
+   DECISION RECEIPT
+   ====================================================== */
+
+.nas-receipt {
+  --nas-decision: #f6c65c;
+
+  position: relative;
+
+  min-width: 0;
+
+  padding: 22px;
+
+  overflow: hidden;
+
+  border: 1px solid var(--border);
+
+  border-inline-start:
+    3px solid var(--nas-decision);
+
+  border-radius: 16px;
+
+  background:
+    color-mix(
+      in srgb,
+      var(--nas-decision) 5%,
+      var(--panel)
+    );
+
+  animation:
+    nas-enter 450ms ease both;
+}
+
+
+.nas-receipt[data-decision="approved"] {
+  --nas-decision: #37e6b0;
+}
+
+
+.nas-receipt[data-decision="rejected"] {
+  --nas-decision: #ef8888;
+}
+
+
+.nas-receipt-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: 14px;
+}
+
+
+.nas-receipt-header > div:nth-child(2) {
+  flex: 1 1 160px;
+}
+
+
+.nas-receipt-icon {
+  display: grid;
+  place-items: center;
+
+  width: 48px;
+  height: 48px;
+
+  flex: 0 0 48px;
+
+  border: 1px solid var(--nas-decision);
+
+  border-radius: 15px;
+
+  color: var(--nas-decision);
+
+  background:
+    color-mix(
+      in srgb,
+      var(--nas-decision) 10%,
+      transparent
+    );
+
+  animation:
+    nas-receipt-pop 500ms ease both;
+}
+
+
+.nas-receipt-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+
+.nas-receipt .nas-eyebrow {
+  margin-bottom: 5px;
+
+  font-size: 9px;
+}
+
+
+.nas-receipt h3 {
+  color: var(--text);
+
+  font-size: 19px;
+  font-weight: 750;
+}
+
+
+.nas-receipt p {
+  color: var(--text-2);
+
+  font-size: 12px;
+}
+
+
+.nas-receipt-note {
+  margin-top: 15px;
+
+  line-height: 1.8;
+}
+
+
+/* ======================================================
+   EXECUTION EVIDENCE
+   ====================================================== */
+
+.nas-trace {
+  margin-top: 16px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 13px;
+
+  background: var(--canvas);
+}
+
+
+.nas-trace > summary {
+  padding: 15px;
+
+  color: var(--accent);
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+
+.nas-trace-step {
+  display: grid;
+
+  grid-template-columns:
+    30px minmax(0, 1fr);
+
+  align-items: start;
+
+  gap: 12px;
+
+  padding: 15px;
+
+  border-top: 1px solid var(--border);
+}
+
+
+.nas-trace-node {
+  display: grid;
+  place-items: center;
+
+  width: 30px;
+  height: 30px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 50%;
+
+  color: var(--text-2);
+
+  font-size: 11px;
+}
+
+
+.nas-trace-step[data-status="done"]
+.nas-trace-node {
+  color: #37e6b0;
+  border-color: #37e6b0;
+}
+
+
+.nas-trace-step[data-status="blocked"]
+.nas-trace-node {
+  color: #f6c65c;
+  border-color: #f6c65c;
+}
+
+
+.nas-trace-step[data-status="failed"]
+.nas-trace-node {
+  color: #ef8888;
+  border-color: #ef8888;
+}
+
+
+.nas-trace-step[data-status="running"]
+.nas-trace-node {
+  color: #38d9f5;
+  border-color: #38d9f5;
+}
+
+
+.nas-trace-step strong {
+  color: var(--text);
+
+  font-size: 12px;
+}
+
+
+.nas-trace-step p {
+  margin-top: 5px;
+}
+
+
+.nas-trace-step details {
+  margin-top: 8px;
+
+  color: var(--accent);
+
+  font-size: 11px;
+}
+
+
+.nas-trace-step summary {
+  cursor: pointer;
+}
+
+
+.nas-trace-step pre {
+  max-height: 240px;
+
+  margin-top: 8px;
+
+  padding: 12px;
+
+  overflow: auto;
+
+  background: var(--panel);
+
+  border-radius: 8px;
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* ======================================================
+   APPROVAL ACTION BAR
+   ====================================================== */
+
+.nas-actions {
+  position: relative;
+
+  padding: 18px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 15px;
+
+  background: var(--canvas);
+}
+
+
+.nas-actions button {
+  min-height: 43px;
+
+  border-radius: 10px;
+
+  transition:
+    filter 220ms ease,
+    box-shadow 220ms ease;
+}
+
+
+.nas-actions button:not(:disabled):hover {
+  filter: brightness(1.13);
+
+  box-shadow:
+    0 5px 14px rgba(0, 0, 0, 0.12);
+}
+
+
+/* ======================================================
+   PREMIUM EMPTY STATE
+   ====================================================== */
+
+.nas-page > div.border-dashed,
+.nas-page > div.rounded-xl.border-dashed,
+.nas-page > div:has(> div > svg).border-dashed,
+.nas-page .nexus-review-empty {
+  position: relative;
+
+  min-height: 260px;
+
+  padding: 38px 22px;
+
+  overflow: hidden;
+
+  border-radius: 20px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 10%,
+      rgba(56, 217, 245, 0.055),
+      transparent 65%
+    ),
+    var(--panel);
+
+  animation:
+    nas-enter 550ms ease both;
+}
+
+
+.nas-page .border-dashed {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--accent) 23%,
+      var(--border)
+    );
+}
+
+
+.nas-page > .border-dashed svg {
+  animation:
+    nas-icon-float 4s ease-in-out infinite;
+
+  filter:
+    drop-shadow(0 0 8px #38d9f530);
+}
+
+
+/* ======================================================
+   KEYBOARD ACCESSIBILITY
+   ====================================================== */
+
+.nas-page :is(
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary
+):focus-visible {
+  outline: 2px solid var(--accent);
+
+  outline-offset: 3px;
+}
+
+
+/* ======================================================
+   KEYFRAMES
+   ====================================================== */
+
+@keyframes nas-enter {
+  from {
+    opacity: 0;
+
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+
+    transform: translateY(0);
+  }
+}
+
+
+@keyframes nas-image-enter {
+  from {
+    opacity: 0;
+
+    scale: 0.985;
+  }
+
+  to {
+    opacity: 1;
+
+    scale: 1;
+  }
+}
+
+
+@keyframes nas-hero-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+
+@keyframes nas-shield-float {
+  0%,
+  100% {
+    transform: translateY(-50%);
+  }
+
+  50% {
+    transform:
+      translateY(calc(-50% - 7px));
+  }
+}
+
+
+@keyframes nas-icon-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+
+@keyframes nas-receipt-pop {
+  from {
+    opacity: 0;
+
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+
+    transform: scale(1);
+  }
+}
+
+
+/* ======================================================
+   LARGE WORKSPACE
+   ====================================================== */
+
+@container (min-width: 800px) {
+
+  .nas-layout {
+    grid-template-columns:
+      minmax(235px, 285px)
+      minmax(0, 1fr);
+  }
+
+  .nas-queue {
+    position: sticky;
+
+    top: 105px;
+  }
+
+  .nas-queue-list {
+    max-height:
+      max(180px, calc(100dvh - 310px));
+  }
+
+}
+
+
+@container (min-width: 1050px) {
+
+  .nas-variant-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+
+/* ======================================================
+   TABLET
+   ====================================================== */
+
+@container (max-width: 1000px) {
+
+  .nas-page .nas-heading {
+    padding: 27px;
+  }
+
+  .nas-page .nas-heading::before {
+    width: 100px;
+    height: 100px;
+
+    background-size: 50px;
+  }
+
+  .nas-metric {
+    padding: 18px 15px;
+  }
+
+  .nas-metric::before {
+    width: 34px;
+    height: 34px;
+
+    top: 14px;
+    inset-inline-end: 12px;
+
+    background-size: 17px;
+  }
+
+  .nas-metric > span {
+    padding-inline-end: 35px;
+
+    font-size: 11px;
+  }
+
+}
+
+
+/* ======================================================
+   MOBILE
+   ====================================================== */
+
+@container (max-width: 650px) {
+
+  .nas-metrics {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+  }
+
+  .nas-metric {
+    min-height: 105px;
+
+    padding: 15px 12px;
+  }
+
+  .nas-metric > strong {
+    font-size: 27px;
+  }
+
+  .nas-metric > span {
+    font-size: 10px;
+  }
+
+  .nas-page .nas-heading {
+    min-height: 200px;
+
+    padding: 22px 18px;
+
+    border-radius: 16px;
+  }
+
+  .nas-page .nas-heading::before {
+    display: none;
+  }
+
+  .nas-page .nas-heading > * {
+    max-width: 100%;
+  }
+
+  .nas-page .nas-heading h1 {
+    font-size: 33px !important;
+  }
+
+  .nas-page .nas-heading p {
+    font-size: 11px !important;
+  }
+
+  .nas-receipt {
+    padding: 14px;
+  }
+
+  .nas-actions > div {
+    width: 100%;
+  }
+
+  .nas-actions button {
+    flex: 1 1 auto;
+  }
+
+  .nas-scoreboard {
+    padding: 16px 10px;
+
+    gap: 9px;
+  }
+
+  .nas-scoreboard strong {
+    font-size: 12px;
+  }
+
+  .nas-scoreboard b {
+    font-size: 29px;
+  }
+
+  .nas-page > .border-dashed {
+    min-height: 220px;
+  }
+
+}
+
+
+/* ======================================================
+   REDUCED MOTION
+   ====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nas-page *,
+  .nas-page *::before,
+  .nas-page *::after {
+    animation: none !important;
+
+    transition: none !important;
+  }
+
+  .nas-metric:hover,
+  .nas-metric:hover::before,
+  .nas-queue-list button:hover {
+    transform: none;
+  }
+
+}

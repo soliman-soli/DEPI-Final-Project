@@ -1,0 +1,1131 @@
+
+/* ==========================================
+   NEXUS MATCHDAY STUDIO
+   PREMIUM FOOTBALL WORKSPACE
+   ========================================== */
+
+.nms-studio {
+  --nms-cyan: #38d9f5;
+  --nms-green: #76f5cf;
+  --nms-radius: 16px;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 18px;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  padding-bottom: 30px;
+}
+
+
+/* ==========================================
+   COMPACT HERO
+   ========================================== */
+
+.nms-studio .nms-hero {
+  position: relative;
+
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-width: 0;
+
+  min-height: 220px;
+
+  overflow: hidden;
+
+  border: 1px solid rgba(56, 217, 245, 0.2);
+
+  border-radius: 22px;
+
+  background: #061522;
+
+  box-shadow:
+    0 16px 42px rgba(0, 0, 0, 0.18);
+
+  transition:
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+
+/* ==========================================
+   BACKGROUND IMAGE
+
+   Positive layer indexing to prevent
+   the image from disappearing behind
+   the hero background.
+   ========================================== */
+
+.nms-studio .nms-hero .nms-hero-image {
+  position: absolute !important;
+
+  inset: -7% !important;
+
+  display: block !important;
+
+  width: 114% !important;
+  height: 114% !important;
+
+  z-index: 0 !important;
+
+  background-image:
+    url("/images/stadium-background.webp") !important;
+
+  background-size: cover !important;
+
+  background-position:
+    center 60% !important;
+
+  background-repeat:
+    no-repeat !important;
+
+  opacity: 0.9 !important;
+
+  transform:
+    translate3d(
+      var(--nms-mouse-x, 0px),
+      var(--nms-mouse-y, 0px),
+      0
+    )
+    scale(var(--nms-image-scale, 1));
+
+  transition: transform 350ms ease-out;
+
+  pointer-events: none;
+
+  will-change: transform;
+}
+
+
+/* ==========================================
+   HERO GRADIENT
+   ========================================== */
+
+.nms-studio .nms-hero-overlay {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 1;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(3, 12, 22, 0.97) 0%,
+      rgba(3, 15, 26, 0.87) 30%,
+      rgba(3, 17, 25, 0.45) 65%,
+      rgba(4, 27, 31, 0.28) 100%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(2, 12, 21, 0.5),
+      transparent
+    );
+
+  pointer-events: none;
+}
+
+
+.nms-studio[dir="rtl"] .nms-hero-overlay {
+  transform: scaleX(-1);
+}
+
+
+/* ==========================================
+   INTERACTIVE SPOTLIGHT
+   ========================================== */
+
+.nms-studio .nms-hero::after {
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 2;
+
+  background:
+    radial-gradient(
+      circle 250px at
+      var(--nms-light-x, 72%)
+      var(--nms-light-y, 50%),
+
+      rgba(90, 225, 255, 0.17),
+
+      transparent 85%
+    );
+
+  opacity:
+    var(--nms-light-opacity, 0.4);
+
+  pointer-events: none;
+
+  transition: opacity 300ms ease;
+}
+
+
+.nms-studio .nms-hero:hover {
+  border-color:
+    rgba(56, 217, 245, 0.4);
+
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.23),
+    0 0 26px rgba(56, 217, 245, 0.05);
+}
+
+
+/* ==========================================
+   HERO CONTENT
+   ========================================== */
+
+.nms-hero-content {
+  position: relative;
+
+  z-index: 5;
+
+  width: 59%;
+
+  min-width: 0;
+
+  padding: 27px 32px;
+}
+
+
+.nms-eyebrow {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: var(--nms-cyan);
+
+  font-size: 10px;
+  font-weight: 700;
+
+  letter-spacing: 0.11em;
+}
+
+
+.nms-studio .nms-hero h1 {
+  display: block;
+
+  margin: 15px 0 12px;
+
+  color: #f4faff;
+
+  font-size: clamp(30px, 3.2vw, 49px);
+
+  font-weight: 800;
+
+  line-height: 1.14;
+
+  letter-spacing: -0.045em;
+}
+
+
+.nms-studio .nms-hero h1 span {
+  display: inline;
+
+  color: var(--nms-cyan);
+
+  background:
+    linear-gradient(
+      110deg,
+      #a5e7ff,
+      #38d9f5,
+      #76f5cf
+    );
+
+  background-size: 200% 100%;
+
+  background-clip: text;
+
+  -webkit-background-clip: text;
+
+  -webkit-text-fill-color: transparent;
+
+  animation:
+    nms-gradient 8s ease infinite;
+}
+
+
+.nms-hero-content p {
+  max-width: 530px;
+
+  margin: 0;
+
+  color: #bad0dc;
+
+  font-size: 12px;
+
+  line-height: 1.85;
+}
+
+
+.nms-hero-label {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 16px;
+
+  padding: 7px 11px;
+
+  border: 1px solid
+    rgba(118, 245, 207, 0.21);
+
+  border-radius: 8px;
+
+  background:
+    rgba(13, 71, 62, 0.25);
+
+  color: #a3e8d7;
+
+  font-size: 10px;
+
+  backdrop-filter: blur(8px);
+}
+
+
+/* ==========================================
+   CINEMATIC LIGHT SWEEP
+   ========================================== */
+
+.nms-hero-scan {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 3;
+
+  overflow: hidden;
+
+  pointer-events: none;
+}
+
+
+.nms-hero-scan::after {
+  content: "";
+
+  position: absolute;
+
+  top: -20%;
+  left: -70%;
+
+  height: 150%;
+  width: 25%;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(56, 217, 245, 0.07),
+      transparent
+    );
+
+  transform: rotate(20deg);
+
+  animation: nms-scan 12s infinite;
+}
+
+
+/* ==========================================
+   DECORATIVE TACTICAL FOOTBALL PITCH
+   ========================================== */
+
+.nms-pitch-decoration {
+  position: absolute;
+
+  inset-inline-end: 3%;
+
+  top: 50%;
+
+  z-index: 4;
+
+  width: 37%;
+
+  transform: translateY(-50%);
+
+  pointer-events: none;
+
+  perspective: 900px;
+}
+
+
+.nms-pitch-halo {
+  position: absolute;
+
+  inset: -30%;
+
+  background:
+    radial-gradient(
+      ellipse,
+      rgba(56, 217, 245, 0.15),
+      transparent 65%
+    );
+
+  animation:
+    nms-pitch-glow 5s ease-in-out infinite;
+}
+
+
+.nms-pitch-svg {
+  position: relative;
+
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+  overflow: visible;
+
+  filter:
+    drop-shadow(
+      0 12px 18px rgba(0, 0, 0, 0.35)
+    );
+
+  rotate: -3deg;
+}
+
+
+.nms-pitch-connection {
+  animation:
+    nms-network-flow 15s linear infinite;
+}
+
+
+.nms-pitch-node {
+  animation:
+    nms-node-pulse 3s ease-in-out infinite;
+}
+
+
+.nms-pitch-caption {
+  position: relative;
+
+  display: flex;
+
+  justify-content: center;
+  align-items: center;
+
+  gap: 7px;
+
+  margin-top: 8px;
+
+  color: rgba(154, 232, 235, 0.75);
+
+  font-size: 8px;
+
+  font-weight: 600;
+
+  letter-spacing: 0.17em;
+}
+
+
+/* ==========================================
+   COMPACT TAB NAVIGATION
+   ========================================== */
+
+.nms-tabs {
+  position: relative;
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 6px;
+
+  min-width: 0;
+
+  padding: 6px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 15px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.1);
+}
+
+
+.nms-tab {
+  position: relative;
+
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+
+  gap: 11px;
+
+  min-width: 0;
+  min-height: 67px;
+
+  padding: 11px 14px;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  text-decoration: none;
+
+  transition:
+    background 200ms ease,
+    border-color 200ms ease;
+}
+
+
+.nms-tab:hover {
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 5%,
+      transparent
+    );
+}
+
+
+.nms-tab[data-active="true"] {
+  border-color:
+    rgba(56, 217, 245, 0.24);
+}
+
+
+.nms-tab-indicator {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: -1;
+
+  border-radius: inherit;
+
+  background:
+    linear-gradient(
+      125deg,
+      rgba(23, 100, 192, 0.18),
+      rgba(56, 217, 245, 0.08)
+    );
+
+  border-bottom:
+    2px solid var(--nms-cyan);
+}
+
+
+.nms-tab-icon {
+  display: grid;
+  place-items: center;
+
+  width: 36px;
+  height: 36px;
+
+  flex: 0 0 36px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 10px;
+
+  background: var(--elevated);
+
+  color: var(--text-2);
+
+  transition:
+    transform 200ms ease,
+    color 200ms ease;
+}
+
+
+.nms-tab:hover .nms-tab-icon {
+  transform: scale(1.07);
+}
+
+
+.nms-tab[data-active="true"] .nms-tab-icon {
+  color: var(--nms-cyan);
+
+  background:
+    rgba(56, 217, 245, 0.08);
+
+  border-color:
+    rgba(56, 217, 245, 0.2);
+}
+
+
+.nms-tab-copy {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  min-width: 0;
+
+  gap: 3px;
+}
+
+
+.nms-tab-copy strong {
+  color: var(--text);
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+  line-height: 1.5;
+}
+
+
+.nms-tab-copy small {
+  color: var(--text-2);
+
+  font-size: 10px;
+
+  line-height: 1.5;
+}
+
+
+.nms-tab-arrow {
+  flex-shrink: 0;
+
+  color: var(--text-3);
+
+  transition: transform 200ms ease;
+}
+
+
+.nms-tab[data-active="true"] .nms-tab-arrow {
+  color: var(--nms-cyan);
+}
+
+
+.nms-tab:hover .nms-tab-arrow {
+  transform: translateX(3px);
+}
+
+
+/* ==========================================
+   WORKSPACE SURFACE
+
+   Solid surface improves readability
+   over the global stadium background.
+   ========================================== */
+
+.nms-workspace {
+  min-width: 0;
+
+  padding: 20px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 20px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 15px 40px rgba(0, 0, 0, 0.12);
+}
+
+
+.nms-workspace-toolbar {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  padding-bottom: 14px;
+
+  margin-bottom: 20px;
+
+  border-bottom:
+    1px solid var(--border);
+}
+
+
+.nms-breadcrumb {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  color: var(--text-3);
+
+  font-size: 10px;
+}
+
+
+.nms-breadcrumb strong {
+  color: var(--text-2);
+
+  font-weight: 600;
+}
+
+
+.nms-review-link {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  color: var(--accent);
+
+  font-size: 11px;
+
+  font-weight: 650;
+}
+
+
+.nms-review-link svg {
+  transition:
+    transform 200ms ease;
+}
+
+
+.nms-review-link:hover svg {
+  transform: translate(2px, -2px);
+}
+
+
+/* ==========================================
+   ORIGINAL FUNCTIONAL PANELS
+   ========================================== */
+
+.nms-panel {
+  display: block;
+
+  width: 100%;
+
+  min-width: 0;
+
+  padding: 0;
+
+  border: 0;
+
+  background: transparent;
+}
+
+
+.nms-panel[hidden] {
+  display: none !important;
+}
+
+
+.nms-panel:not([hidden]) {
+  animation:
+    nms-panel-enter 300ms ease-out;
+}
+
+
+/* Improve spacing without replacing
+   original forms or event handlers. */
+
+.nms-panel > div.space-y-6 {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 18px;
+}
+
+
+.nms-panel > div.space-y-6 > * {
+  margin-block: 0 !important;
+}
+
+
+.nms-panel input,
+.nms-panel select {
+  min-width: 0;
+  min-height: 39px;
+
+  border-radius: 9px;
+}
+
+
+.nms-panel button {
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+
+/* Existing card components */
+
+.nms-panel [data-slot="card"] {
+  min-width: 0;
+
+  border-radius: 14px;
+}
+
+
+.nms-panel [data-slot="card-header"] {
+  gap: 7px;
+}
+
+
+.nms-panel [data-slot="card-content"] {
+  min-width: 0;
+}
+
+
+/* ==========================================
+   ACTUAL TACTICAL NETWORK
+
+   Existing StoryPanel execution trace.
+   Do not replace workflow state.
+   ========================================== */
+
+.nms-tactical-section {
+  position: relative;
+
+  width: 100%;
+
+  min-width: 0;
+
+  margin-block: 18px;
+
+  padding: 18px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 16px;
+
+  background: var(--canvas);
+
+  overflow: hidden;
+
+  animation:
+    nms-panel-enter 350ms ease-out;
+}
+
+
+.nms-tactical-heading {
+  margin-bottom: 15px;
+}
+
+
+.nms-tactical-heading > span {
+  color: var(--nms-cyan);
+
+  font-size: 10px;
+
+  font-weight: 700;
+
+  letter-spacing: 0.12em;
+}
+
+
+.nms-tactical-heading h2 {
+  margin-top: 7px;
+
+  color: var(--text);
+
+  font-size: 20px;
+
+  font-weight: 750;
+}
+
+
+.nms-tactical-heading p {
+  margin-top: 5px;
+
+  color: var(--text-2);
+
+  font-size: 12px;
+
+  line-height: 1.7;
+}
+
+
+/* ==========================================
+   LOADING & ACCESSIBILITY
+   ========================================== */
+
+.nms-loading {
+  display: flex;
+
+  justify-content: center;
+  align-items: center;
+
+  gap: 12px;
+
+  min-height: 240px;
+
+  color: var(--text-2);
+
+  font-size: 13px;
+}
+
+
+.nms-tab:focus-visible,
+.nms-review-link:focus-visible {
+  outline: 2px solid var(--nms-cyan);
+
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   KEYFRAMES
+   ========================================== */
+
+@keyframes nms-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+@keyframes nms-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+
+@keyframes nms-scan {
+  0% {
+    left: -70%;
+  }
+
+  30%, 100% {
+    left: 140%;
+  }
+}
+
+
+@keyframes nms-network-flow {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+
+@keyframes nms-node-pulse {
+  0%, 100% {
+    opacity: 0.65;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+
+@keyframes nms-pitch-glow {
+  0%, 100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+
+/* ==========================================
+   TABLET LAYOUT
+   ========================================== */
+
+@media (max-width: 1100px) {
+
+  .nms-hero-content {
+    padding: 25px;
+
+    width: 63%;
+  }
+
+  .nms-pitch-decoration {
+    width: 34%;
+  }
+
+  .nms-tab {
+    padding: 10px;
+
+    gap: 8px;
+  }
+
+  .nms-tab-arrow {
+    display: none;
+  }
+
+  .nms-tab-icon {
+    width: 32px;
+    height: 32px;
+
+    flex-basis: 32px;
+  }
+
+  .nms-tab-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+}
+
+
+/* ==========================================
+   MOBILE LAYOUT
+   ========================================== */
+
+@media (max-width: 700px) {
+
+  .nms-studio {
+    gap: 13px;
+  }
+
+  .nms-studio .nms-hero {
+    min-height: 220px;
+
+    border-radius: 15px;
+  }
+
+  .nms-hero-content {
+    width: 100%;
+
+    padding: 22px 18px;
+  }
+
+  .nms-pitch-decoration {
+    width: 70%;
+
+    inset-inline-end: -25%;
+
+    opacity: 0.2;
+  }
+
+  .nms-studio .nms-hero h1 {
+    font-size: 33px;
+  }
+
+  .nms-hero-content p {
+    font-size: 11px;
+  }
+
+  .nms-eyebrow {
+    font-size: 8px;
+  }
+
+  .nms-tabs {
+    padding: 4px;
+
+    gap: 4px;
+
+    border-radius: 12px;
+  }
+
+  .nms-tab {
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    min-height: 72px;
+
+    padding: 9px 4px;
+
+    text-align: center;
+  }
+
+  .nms-tab-copy strong {
+    font-size: 10px;
+  }
+
+  .nms-tab-copy small {
+    display: none;
+  }
+
+  .nms-tab-icon {
+    width: 29px;
+    height: 29px;
+
+    flex-basis: 29px;
+  }
+
+  .nms-workspace {
+    padding: 12px;
+
+    border-radius: 14px;
+  }
+
+  .nms-workspace-toolbar {
+    margin-bottom: 14px;
+
+    padding-bottom: 11px;
+  }
+
+  .nms-breadcrumb {
+    font-size: 9px;
+
+    gap: 5px;
+  }
+
+  .nms-review-link {
+    font-size: 10px;
+  }
+
+  .nms-tactical-section {
+    padding: 10px;
+  }
+
+  .nms-tactical-heading h2 {
+    font-size: 17px;
+  }
+
+}
+
+
+/* ==========================================
+   REDUCED MOTION
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nms-studio *,
+  .nms-studio *::before,
+  .nms-studio *::after {
+    animation: none !important;
+
+    transition: none !important;
+  }
+
+  .nms-studio .nms-hero .nms-hero-image {
+    transform: none !important;
+
+    will-change: auto;
+  }
+
+  .nms-tab:hover .nms-tab-icon,
+  .nms-tab:hover .nms-tab-arrow {
+    transform: none;
+  }
+
+}

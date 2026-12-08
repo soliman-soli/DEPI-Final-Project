@@ -1,0 +1,1381 @@
+
+/* ======================================================
+   NEXUS STUDIO
+   REPORTS & PERFORMANCE INTELLIGENCE
+   ====================================================== */
+
+.nrp-page {
+  --nrp-cyan: #38d9f5;
+  --nrp-green: #37e6b0;
+  --nrp-violet: #b8a3ff;
+  --nrp-muted: var(--text-2);
+
+  display: flex;
+  flex-direction: column;
+
+  container: reports / inline-size;
+
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+
+  gap: 20px;
+
+  padding-bottom: 35px;
+
+  box-sizing: border-box;
+}
+
+
+.nrp-page *,
+.nrp-page *::before,
+.nrp-page *::after {
+  box-sizing: border-box;
+}
+
+
+.nrp-page > * {
+  min-width: 0;
+
+  margin-block: 0 !important;
+}
+
+
+/* ======================================================
+   ANALYTICS HERO
+   ====================================================== */
+
+.nrp-hero {
+  position: relative;
+
+  isolation: isolate;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.2fr)
+    minmax(0, 1fr);
+
+  align-items: center;
+
+  gap: 25px;
+
+  width: 100%;
+
+  min-height: 245px;
+
+  padding: 30px 35px;
+
+  overflow: hidden;
+
+  border: 1px solid #38d9f536;
+  border-radius: 22px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 15px 42px #00000018;
+
+  animation:
+    nrp-enter .55s ease both;
+
+  transition:
+    border-color .3s ease,
+    box-shadow .3s ease;
+}
+
+
+.dark .nrp-hero {
+  background:
+    linear-gradient(
+      105deg,
+      #03101cfa,
+      #082b3bea 65%,
+      #073c40cb
+    ),
+    url("/images/stadium-background.png");
+
+  background-size: cover;
+  background-position: center 55%;
+}
+
+
+.nrp-hero:hover {
+  border-color: #38d9f570;
+
+  box-shadow:
+    0 20px 50px #00000028,
+    0 0 30px #38d9f50b;
+}
+
+
+.nrp-hero::after {
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: -1;
+
+  background:
+    radial-gradient(
+      circle 280px at
+      var(--nrp-light-x, 75%)
+      var(--nrp-light-y, 50%),
+
+      #38d9f51e,
+
+      transparent 100%
+    );
+
+  pointer-events: none;
+}
+
+
+.nrp-hero-grid {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: -1;
+
+  background-image:
+    linear-gradient(
+      #38d9f509 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      #38d9f509 1px,
+      transparent 1px
+    );
+
+  background-size: 35px 35px;
+
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      black
+    );
+
+  animation:
+    nrp-grid-move 18s linear infinite;
+
+  pointer-events: none;
+}
+
+
+/* ======================================================
+   HERO TYPOGRAPHY
+   ====================================================== */
+
+.nrp-hero-copy {
+  position: relative;
+
+  min-width: 0;
+}
+
+
+.nrp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 8px;
+
+  color: var(--accent);
+
+  font-size: 10px;
+  font-weight: 750;
+
+  letter-spacing: .13em;
+}
+
+
+.nrp-page .nrp-hero h1 {
+  margin: 15px 0 13px;
+
+  color: var(--text);
+
+  font-size: clamp(30px, 3.5vw, 51px) !important;
+
+  font-weight: 800 !important;
+
+  letter-spacing: -.045em;
+
+  line-height: 1.2;
+}
+
+
+.nrp-hero h1 > span {
+  color: var(--accent);
+}
+
+
+.dark .nrp-hero h1 > span {
+  background:
+    linear-gradient(
+      110deg,
+      #a5e7ff,
+      #38d9f5,
+      #76f5cf,
+      #a5e7ff
+    );
+
+  background-size: 250% 100%;
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  animation:
+    nrp-gradient 8s ease infinite;
+}
+
+
+.nrp-hero-copy > p {
+  max-width: 580px;
+
+  color: var(--nrp-muted);
+
+  font-size: 13px;
+
+  line-height: 1.85;
+}
+
+
+.nrp-hero-tags {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 9px;
+
+  margin-top: 20px;
+}
+
+
+.nrp-hero-tags > span {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  padding: 8px 11px;
+
+  border: 1px solid #38d9f530;
+
+  border-radius: 8px;
+
+  color: var(--accent);
+
+  background: #38d9f509;
+
+  font-size: 10px;
+  font-weight: 600;
+}
+
+
+.nrp-hero-tags > span:first-child {
+  color: #37e6b0;
+
+  border-color: #37e6b030;
+
+  background: #37e6b008;
+}
+
+
+/* ======================================================
+   ANIMATED ANALYTICS VISUAL
+   Decorative, not actual metrics.
+   ====================================================== */
+
+.nrp-analytics-visual {
+  position: relative;
+
+  min-width: 0;
+
+  padding: 20px;
+
+  border: 1px solid #38d9f52a;
+
+  border-radius: 17px;
+
+  background:
+    color-mix(
+      in srgb,
+      var(--canvas) 72%,
+      transparent
+    );
+
+  backdrop-filter: blur(14px);
+
+  box-shadow:
+    0 10px 40px #00000020;
+
+  animation:
+    nrp-visual-enter .7s .15s ease both;
+}
+
+
+.nrp-visual-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 10px;
+
+  margin-bottom: 20px;
+
+  color: var(--accent);
+
+  font-size: 9px;
+  font-weight: 700;
+
+  letter-spacing: .14em;
+}
+
+
+.nrp-visual-dot {
+  flex: 0 0 7px;
+
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: #76f5cf;
+
+  box-shadow:
+    0 0 12px #76f5cf;
+
+  animation:
+    nrp-pulse 3s ease infinite;
+}
+
+
+.nrp-chart {
+  position: relative;
+
+  height: 145px;
+
+  min-width: 0;
+}
+
+
+.nrp-chart-grid {
+  position: absolute;
+
+  inset: 0;
+
+  background-image:
+    linear-gradient(
+      #38d9f514 1px,
+      transparent 1px
+    );
+
+  background-size: 100% 25%;
+
+  pointer-events: none;
+}
+
+
+.nrp-bars {
+  position: absolute;
+
+  inset: 0;
+
+  display: flex;
+  align-items: flex-end;
+
+  gap: 12px;
+}
+
+
+.nrp-bar {
+  position: relative;
+
+  display: block;
+
+  flex: 1;
+
+  min-width: 0;
+
+  transform-origin: bottom;
+
+  border: 1px solid #38d9f52c;
+
+  border-radius: 5px 5px 0 0;
+
+  background:
+    linear-gradient(
+      0deg,
+      #1764c012,
+      #38d9f550
+    );
+
+  animation:
+    nrp-bar-grow .9s ease both;
+
+  transition:
+    filter .25s ease;
+}
+
+
+.nrp-bar:nth-child(even) {
+  background:
+    linear-gradient(
+      0deg,
+      #008b7912,
+      #37e6b050
+    );
+}
+
+
+.nrp-bar:hover {
+  filter: brightness(1.5);
+}
+
+
+.nrp-chart-line {
+  position: absolute;
+
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: visible;
+
+  pointer-events: none;
+
+  filter:
+    drop-shadow(0 0 5px #76f5cf40);
+}
+
+
+.nrp-chart-line path {
+  stroke-dasharray: 700;
+  stroke-dashoffset: 700;
+
+  animation:
+    nrp-draw-line 1.8s .3s ease forwards;
+}
+
+
+.nrp-chart-line circle {
+  opacity: 0;
+
+  animation:
+    nrp-point-enter .5s .6s ease forwards;
+}
+
+
+.nrp-visual-footer {
+  margin-top: 15px;
+
+  color: var(--nrp-muted);
+
+  font-size: 9px;
+
+  text-align: center;
+}
+
+
+/* ======================================================
+   REPORTING CAPABILITIES
+   ====================================================== */
+
+.nrp-capabilities {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 14px;
+
+  width: 100%;
+
+  min-width: 0;
+}
+
+
+.nrp-capability {
+  --nrp-tone: #38d9f5;
+
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  gap: 14px;
+
+  min-width: 0;
+  min-height: 110px;
+
+  padding: 20px;
+
+  border: 1px solid var(--border);
+
+  border-radius: 16px;
+
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(
+        in srgb,
+        var(--nrp-tone) 5%,
+        var(--panel)
+      ),
+      var(--panel)
+    );
+
+  animation:
+    nrp-enter .5s ease both;
+
+  transition:
+    transform .25s ease,
+    box-shadow .25s ease,
+    border-color .25s ease;
+}
+
+
+.nrp-capability[data-tone="green"] {
+  --nrp-tone: #37e6b0;
+}
+
+
+.nrp-capability[data-tone="violet"] {
+  --nrp-tone: #b8a3ff;
+}
+
+
+.nrp-capability::after {
+  content: "";
+
+  position: absolute;
+
+  bottom: 0;
+  inset-inline: 20px;
+
+  height: 2px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--nrp-tone),
+      transparent
+    );
+
+  opacity: .5;
+}
+
+
+.nrp-capability:hover {
+  transform: translateY(-4px);
+
+  border-color:
+    color-mix(
+      in srgb,
+      var(--nrp-tone) 45%,
+      var(--border)
+    );
+
+  box-shadow:
+    0 12px 30px #00000024;
+}
+
+
+.nrp-capability-icon {
+  display: grid;
+  place-items: center;
+
+  width: 52px;
+  height: 52px;
+
+  flex: 0 0 52px;
+
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--nrp-tone) 25%,
+      transparent
+    );
+
+  border-radius: 14px;
+
+  color: var(--nrp-tone);
+
+  background:
+    color-mix(
+      in srgb,
+      var(--nrp-tone) 9%,
+      transparent
+    );
+
+  transition:
+    transform .25s ease;
+}
+
+
+.nrp-capability:hover .nrp-capability-icon {
+  transform:
+    scale(1.08)
+    rotate(-5deg);
+}
+
+
+.nrp-capability > div:nth-child(2) {
+  flex: 1;
+
+  min-width: 0;
+}
+
+
+.nrp-capability strong {
+  color: var(--text);
+
+  font-size: 14px;
+  font-weight: 750;
+
+  line-height: 1.5;
+}
+
+
+.nrp-capability p {
+  margin-top: 6px;
+
+  color: var(--nrp-muted);
+
+  font-size: 11px;
+
+  line-height: 1.65;
+}
+
+
+.nrp-capability-index {
+  position: absolute;
+
+  top: 10px;
+  inset-inline-end: 12px;
+
+  color: var(--nrp-tone);
+
+  font-size: 9px;
+  font-weight: 750;
+
+  opacity: .75;
+}
+
+
+/* ======================================================
+   ORIGINAL REPORT WORKSPACE
+   ====================================================== */
+
+.nrp-page > .grid {
+  width: 100%;
+
+  min-width: 0;
+
+  gap: 18px;
+
+  align-items: start;
+}
+
+
+.nrp-page .nrp-card {
+  position: relative;
+
+  width: 100%;
+
+  min-width: 0;
+
+  border: 1px solid var(--border);
+
+  border-radius: 18px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 10px 28px #00000015;
+
+  animation:
+    nrp-enter .5s ease both;
+
+  transition:
+    border-color .25s ease,
+    box-shadow .25s ease,
+    transform .25s ease;
+}
+
+
+.dark .nrp-page .nrp-card {
+  background:
+    linear-gradient(
+      145deg,
+      #0a2030f5,
+      #061420fc
+    );
+
+  border-color: #204354;
+}
+
+
+.nrp-page .nrp-card:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--accent) 25%,
+      var(--border)
+    );
+
+  box-shadow:
+    0 15px 32px #0000001c;
+}
+
+
+.nrp-page .nrp-card-header {
+  padding: 21px;
+
+  border-bottom:
+    1px solid var(--border);
+}
+
+
+.nrp-page .nrp-card-header svg {
+  color: var(--accent);
+}
+
+
+.nrp-card-header h2,
+.nrp-card-header h3,
+.nrp-card-header [data-slot="card-title"] {
+  color: var(--text);
+
+  font-size: 16px;
+  font-weight: 750;
+
+  letter-spacing: -.025em;
+}
+
+
+.nrp-page .nrp-card-content {
+  min-width: 0;
+
+  padding: 21px;
+}
+
+
+.nrp-card-content p {
+  line-height: 1.8;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* ======================================================
+   REPORT TABLE
+   ====================================================== */
+
+.nrp-page table {
+  width: 100%;
+
+  border-collapse: separate;
+
+  border-spacing: 0;
+}
+
+
+.nrp-page thead {
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 4%,
+      var(--canvas)
+    );
+}
+
+
+.nrp-page th {
+  padding: 14px 12px;
+
+  color: var(--nrp-muted);
+
+  font-size: 11px;
+  font-weight: 650;
+
+  text-align: start;
+
+  border-bottom:
+    1px solid var(--border);
+}
+
+
+.nrp-page td {
+  padding: 16px 12px;
+
+  color: var(--text);
+
+  font-size: 12px;
+
+  vertical-align: middle;
+
+  overflow-wrap: anywhere;
+
+  border-bottom:
+    1px solid var(--border);
+}
+
+
+.nrp-page tbody tr {
+  transition:
+    background .2s ease;
+}
+
+
+.nrp-page tbody tr:hover {
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 5%,
+      var(--panel)
+    );
+}
+
+
+.nrp-page tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+
+/* ======================================================
+   REPORT CARDS & DETAILS
+   ====================================================== */
+
+.nrp-card-content > .rounded-lg,
+.nrp-card-content > .rounded-md {
+  min-width: 0;
+
+  border-radius: 12px;
+
+  transition:
+    border-color .25s ease,
+    background .25s ease;
+}
+
+
+.nrp-card-content > .rounded-lg:hover,
+.nrp-card-content > .rounded-md:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--accent) 30%,
+      var(--border)
+    );
+
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 3%,
+      var(--panel)
+    );
+}
+
+
+/* ======================================================
+   REPORT ACTIONS
+   ====================================================== */
+
+.nrp-page button,
+.nrp-dialog button {
+  transition:
+    filter .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+
+.nrp-page button:not(:disabled):hover,
+.nrp-dialog button:not(:disabled):hover {
+  filter: brightness(1.12);
+}
+
+
+.nrp-card button {
+  min-height: 35px;
+
+  border-radius: 9px;
+}
+
+
+.nrp-card button svg {
+  flex-shrink: 0;
+}
+
+
+/* ======================================================
+   REPORT PREVIEW DIALOG
+
+   Dialog may render through a React portal.
+   Keep these rules outside .nrp-page.
+   ====================================================== */
+
+.nrp-dialog {
+  width: min(1000px, 94vw) !important;
+
+  max-width: min(1000px, 94vw) !important;
+
+  max-height: 90dvh;
+
+  padding: 24px;
+
+  overflow-y: auto;
+
+  border: 1px solid var(--border);
+
+  border-radius: 20px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 25px 80px #00000050;
+}
+
+
+.dark .nrp-dialog {
+  background:
+    linear-gradient(
+      145deg,
+      #0b2231,
+      #061420
+    );
+
+  border-color: #245269;
+}
+
+
+.nrp-dialog iframe {
+  display: block;
+
+  width: 100%;
+
+  min-height: 60dvh;
+
+  border: 1px solid var(--border);
+
+  border-radius: 12px;
+
+  background: #ffffff;
+}
+
+
+.nrp-dialog pre,
+.nrp-card-content pre {
+  max-width: 100%;
+
+  max-height: 450px;
+
+  padding: 16px;
+
+  overflow: auto;
+
+  border: 1px solid var(--border);
+
+  border-radius: 12px;
+
+  background: var(--canvas);
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+}
+
+
+.nrp-dialog h2 {
+  font-size: 21px;
+
+  font-weight: 750;
+}
+
+
+.nrp-dialog p {
+  line-height: 1.8;
+}
+
+
+/* ======================================================
+   EMPTY STATE
+   ====================================================== */
+
+.nrp-page .border-dashed {
+  border-radius: 14px;
+}
+
+
+.nrp-page .nrp-card-content > .border-dashed,
+.nrp-page > .border-dashed {
+  min-height: 210px;
+
+  padding: 30px 18px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      #38d9f509,
+      transparent 80%
+    ),
+    var(--canvas);
+}
+
+
+/* ======================================================
+   ACCESSIBILITY
+   ====================================================== */
+
+.nrp-page :is(
+  button,
+  a,
+  select,
+  input,
+  summary
+):focus-visible,
+
+.nrp-dialog :is(
+  button,
+  a,
+  select,
+  input
+):focus-visible {
+  outline: 2px solid var(--accent);
+
+  outline-offset: 3px;
+}
+
+
+/* ======================================================
+   ANIMATIONS
+   ====================================================== */
+
+@keyframes nrp-enter {
+
+  from {
+    opacity: 0;
+
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+
+    transform: translateY(0);
+  }
+
+}
+
+
+@keyframes nrp-visual-enter {
+
+  from {
+    opacity: 0;
+
+    transform:
+      translateY(10px)
+      scale(.96);
+  }
+
+  to {
+    opacity: 1;
+
+    transform:
+      translateY(0)
+      scale(1);
+  }
+
+}
+
+
+@keyframes nrp-bar-grow {
+
+  from {
+    transform: scaleY(.04);
+
+    opacity: .3;
+  }
+
+  to {
+    transform: scaleY(1);
+
+    opacity: 1;
+  }
+
+}
+
+
+@keyframes nrp-draw-line {
+
+  to {
+    stroke-dashoffset: 0;
+  }
+
+}
+
+
+@keyframes nrp-point-enter {
+
+  to {
+    opacity: 1;
+  }
+
+}
+
+
+@keyframes nrp-gradient {
+
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+}
+
+
+@keyframes nrp-grid-move {
+
+  to {
+    background-position: 35px 35px;
+  }
+
+}
+
+
+@keyframes nrp-pulse {
+
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: .4;
+  }
+
+}
+
+
+/* ======================================================
+   TABLET
+   ====================================================== */
+
+@container reports (max-width: 1000px) {
+
+  .nrp-hero {
+    gap: 18px;
+
+    padding: 25px;
+  }
+
+  .nrp-page .nrp-hero h1 {
+    font-size: 35px !important;
+  }
+
+  .nrp-analytics-visual {
+    padding: 15px;
+  }
+
+  .nrp-chart {
+    height: 125px;
+  }
+
+  .nrp-capability {
+    gap: 10px;
+
+    padding: 15px;
+  }
+
+  .nrp-capability-icon {
+    width: 42px;
+    height: 42px;
+
+    flex-basis: 42px;
+  }
+
+  .nrp-capability-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .nrp-capability strong {
+    font-size: 12px;
+  }
+
+  .nrp-capability p {
+    font-size: 10px;
+  }
+
+}
+
+
+/* ======================================================
+   SMALL WORKSPACE
+   ====================================================== */
+
+@container reports (max-width: 700px) {
+
+  .nrp-hero {
+    grid-template-columns:
+      minmax(0, 1fr);
+
+    padding: 22px;
+  }
+
+  .nrp-analytics-visual {
+    width: 100%;
+  }
+
+  .nrp-chart {
+    height: 120px;
+  }
+
+  .nrp-capabilities {
+    grid-template-columns:
+      minmax(0, 1fr);
+
+    gap: 10px;
+  }
+
+  .nrp-capability {
+    min-height: 80px;
+  }
+
+  .nrp-page .nrp-card-header,
+  .nrp-page .nrp-card-content {
+    padding: 15px;
+  }
+
+  .nrp-card-content:has(table) {
+    overflow-x: auto;
+  }
+
+  .nrp-page table {
+    min-width: 520px;
+  }
+
+}
+
+
+/* ======================================================
+   MOBILE
+   ====================================================== */
+
+@container reports (max-width: 450px) {
+
+  .nrp-page {
+    gap: 14px;
+  }
+
+  .nrp-hero {
+    padding: 19px 16px;
+
+    border-radius: 16px;
+  }
+
+  .nrp-page .nrp-hero h1 {
+    font-size: 29px !important;
+  }
+
+  .nrp-hero-copy > p {
+    font-size: 11px;
+  }
+
+  .nrp-eyebrow {
+    font-size: 8px;
+  }
+
+  .nrp-chart {
+    height: 100px;
+  }
+
+  .nrp-bars {
+    gap: 8px;
+  }
+
+  .nrp-visual-heading {
+    font-size: 8px;
+  }
+
+  .nrp-capability strong {
+    font-size: 12px;
+  }
+
+}
+
+
+@media (max-width: 600px) {
+
+  .nrp-dialog {
+    padding: 15px;
+
+    border-radius: 14px;
+  }
+
+}
+
+
+/* ======================================================
+   LIGHT THEME
+   ====================================================== */
+
+.light .nrp-hero-tags > span:first-child {
+  color: #087b59;
+}
+
+
+.light .nrp-chart-line path {
+  stroke: #087b59;
+}
+
+
+.light .nrp-chart-line circle {
+  fill: #087b59;
+}
+
+
+/* ======================================================
+   REDUCED MOTION
+   ====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nrp-page *,
+  .nrp-page *::before,
+  .nrp-page *::after {
+
+    animation: none !important;
+
+    transition: none !important;
+
+  }
+
+  .nrp-chart-line path {
+    stroke-dashoffset: 0;
+  }
+
+  .nrp-chart-line circle {
+    opacity: 1;
+  }
+
+  .nrp-capability:hover,
+  .nrp-capability:hover .nrp-capability-icon {
+    transform: none;
+  }
+
+  .nrp-hero::after {
+    display: none;
+  }
+
+}

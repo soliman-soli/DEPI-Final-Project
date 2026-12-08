@@ -1,0 +1,1190 @@
+
+/* ======================================================
+   NEXUS STUDIO
+   SPONSOR KNOWLEDGE CENTER
+   ====================================================== */
+
+.npb-page {
+  --npb-cyan: #38d9f5;
+  --npb-green: #37e6b0;
+  --npb-violet: #b8a3ff;
+  --npb-muted: var(--text-2);
+
+  display: flex;
+  flex-direction: column;
+
+  container: playbook / inline-size;
+
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+
+  gap: 20px;
+
+  padding-bottom: 35px;
+
+  box-sizing: border-box;
+}
+
+.npb-page *,
+.npb-page *::before,
+.npb-page *::after {
+  box-sizing: border-box;
+}
+
+.npb-page > * {
+  min-width: 0;
+  margin-block: 0 !important;
+}
+
+
+/* ======================================================
+   KNOWLEDGE HERO
+   ====================================================== */
+
+.npb-hero {
+  position: relative;
+
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-height: 240px;
+
+  padding: 32px 38px;
+
+  overflow: hidden;
+
+  border: 1px solid #38d9f536;
+  border-radius: 22px;
+
+  background: var(--panel);
+
+  animation: npb-enter .55s ease both;
+
+  transition:
+    border-color .3s,
+    box-shadow .3s;
+}
+
+.dark .npb-hero {
+  background:
+    linear-gradient(
+      105deg,
+      #04111dfc,
+      #082535ed 60%,
+      #0a4145a6
+    ),
+    url("/images/stadium-background.png");
+
+  background-size: cover;
+  background-position: center 55%;
+}
+
+.npb-hero:hover {
+  border-color: #38d9f566;
+
+  box-shadow:
+    0 16px 45px #00000024,
+    0 0 35px #38d9f508;
+}
+
+.npb-hero::after {
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  z-index: -1;
+
+  background:
+    radial-gradient(
+      circle 280px at
+      var(--npb-x, 80%)
+      var(--npb-y, 50%),
+
+      #38d9f51b,
+
+      transparent 100%
+    );
+
+  pointer-events: none;
+}
+
+
+/* Animated technical grid */
+
+.npb-hero-grid {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: -2;
+
+  background-image:
+    linear-gradient(
+      #38d9f50c 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      #38d9f50c 1px,
+      transparent 1px
+    );
+
+  background-size: 36px 36px;
+
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      black
+    );
+
+  animation:
+    npb-grid-move 16s linear infinite;
+
+  pointer-events: none;
+}
+
+
+/* ======================================================
+   HERO COPY
+   ====================================================== */
+
+.npb-hero-copy {
+  position: relative;
+
+  z-index: 3;
+
+  width: 73%;
+  min-width: 0;
+}
+
+.npb-eyebrow {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 8px;
+
+  color: var(--accent);
+
+  font-size: 10px;
+  font-weight: 750;
+
+  letter-spacing: .13em;
+}
+
+.npb-page .npb-hero h1 {
+  margin: 15px 0 12px;
+
+  color: var(--text);
+
+  font-size: clamp(32px, 4vw, 53px) !important;
+  font-weight: 800 !important;
+
+  letter-spacing: -.045em;
+
+  line-height: 1.2;
+}
+
+.npb-hero h1 > span {
+  color: var(--accent);
+}
+
+.dark .npb-hero h1 > span {
+  background:
+    linear-gradient(
+      110deg,
+      #a5e7ff,
+      #38d9f5,
+      #76f5cf,
+      #a5e7ff
+    );
+
+  background-size: 240% 100%;
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  animation:
+    npb-gradient 8s ease infinite;
+}
+
+.npb-hero-copy > p {
+  max-width: 630px;
+
+  color: var(--npb-muted);
+
+  font-size: 13px;
+
+  line-height: 1.85;
+}
+
+.npb-hero-tags {
+  display: flex;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 9px;
+
+  margin-top: 20px;
+}
+
+.npb-hero-tags > span {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  padding: 8px 11px;
+
+  border: 1px solid #38d9f52c;
+
+  border-radius: 8px;
+
+  background: #38d9f509;
+
+  color: var(--accent);
+
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.npb-hero-tags > span:last-child {
+  color: #37e6b0;
+  border-color: #37e6b02c;
+  background: #37e6b009;
+}
+
+
+/* ======================================================
+   ANIMATED KNOWLEDGE NETWORK
+   ====================================================== */
+
+.npb-knowledge-visual {
+  position: absolute;
+
+  top: 50%;
+  inset-inline-end: 7%;
+
+  width: 180px;
+  height: 180px;
+
+  transform: translateY(-50%);
+
+  pointer-events: none;
+}
+
+.npb-visual-glow {
+  position: absolute;
+
+  inset: -35px;
+
+  background:
+    radial-gradient(
+      circle,
+      #38d9f51c,
+      transparent 70%
+    );
+
+  animation:
+    npb-breathe 5s ease-in-out infinite;
+}
+
+.npb-visual-ring {
+  position: absolute;
+
+  inset: 0;
+
+  border: 1px dashed #38d9f54d;
+
+  border-radius: 50%;
+
+  animation:
+    npb-spin 25s linear infinite;
+}
+
+.npb-visual-ring.ring-two {
+  inset: 20px;
+
+  border-style: solid;
+
+  border-color: #76f5cf22;
+
+  animation-direction: reverse;
+
+  animation-duration: 17s;
+}
+
+.npb-visual-ring::after {
+  content: "";
+
+  position: absolute;
+
+  top: 50%;
+  left: -3px;
+
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: #38d9f5;
+
+  box-shadow:
+    0 0 15px #38d9f5;
+}
+
+.npb-book-core {
+  position: absolute;
+
+  inset: 43px;
+
+  display: grid;
+  place-items: center;
+
+  border: 1px solid #76f5cf55;
+  border-radius: 23px;
+
+  background:
+    linear-gradient(
+      145deg,
+      #103d58,
+      #096759
+    );
+
+  color: #b6f9ee;
+
+  box-shadow:
+    0 0 35px #38d9f52b,
+    inset 0 0 20px #76f5cf10;
+
+  animation:
+    npb-float 5s ease-in-out infinite;
+}
+
+.npb-satellite {
+  position: absolute;
+
+  display: grid;
+  place-items: center;
+
+  width: 39px;
+  height: 39px;
+
+  border: 1px solid #38d9f54c;
+  border-radius: 11px;
+
+  background: #0a293c;
+
+  color: #38d9f5;
+
+  box-shadow:
+    0 0 15px #38d9f514;
+
+  animation:
+    npb-float 4s ease-in-out infinite;
+}
+
+.satellite-one {
+  top: -10px;
+  left: 70px;
+}
+
+.satellite-two {
+  top: 70px;
+  right: -10px;
+
+  color: #b8a3ff;
+
+  animation-delay: .6s;
+}
+
+.satellite-three {
+  bottom: -10px;
+  left: 70px;
+
+  color: #7ebaff;
+
+  animation-delay: 1.2s;
+}
+
+.satellite-four {
+  top: 70px;
+  left: -10px;
+
+  color: #37e6b0;
+
+  animation-delay: 1.8s;
+}
+
+
+/* ======================================================
+   RAG PIPELINE
+   ====================================================== */
+
+.npb-pipeline {
+  width: 100%;
+  min-width: 0;
+
+  padding: 22px;
+
+  border: 1px solid var(--border);
+  border-radius: 18px;
+
+  background: var(--panel);
+
+  animation:
+    npb-enter .5s .1s ease both;
+}
+
+.dark .npb-pipeline {
+  background:
+    linear-gradient(
+      145deg,
+      #0b2332f5,
+      #061420f5
+    );
+}
+
+.npb-pipeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin-bottom: 20px;
+}
+
+.npb-pipeline-header h2 {
+  margin-top: 6px;
+
+  color: var(--text);
+
+  font-size: 20px;
+  font-weight: 750;
+
+  letter-spacing: -.025em;
+}
+
+.npb-pipeline-label {
+  padding: 7px 10px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  color: var(--npb-muted);
+
+  font-size: 10px;
+}
+
+.npb-pipeline-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 24px;
+}
+
+.npb-pipeline-step {
+  --npb-step-color: #38d9f5;
+
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 11px;
+
+  min-width: 0;
+  min-height: 133px;
+
+  padding: 17px;
+
+  border: 1px solid var(--border);
+  border-radius: 13px;
+
+  background: var(--canvas);
+
+  animation:
+    npb-enter .5s ease both;
+
+  transition:
+    transform .25s,
+    border-color .25s,
+    box-shadow .25s;
+}
+
+.npb-pipeline-step[data-tone="violet"] {
+  --npb-step-color: #b8a3ff;
+}
+
+.npb-pipeline-step[data-tone="blue"] {
+  --npb-step-color: #7ebaff;
+}
+
+.npb-pipeline-step[data-tone="green"] {
+  --npb-step-color: #37e6b0;
+}
+
+.npb-pipeline-step:hover {
+  transform: translateY(-3px);
+
+  border-color:
+    color-mix(
+      in srgb,
+      var(--npb-step-color) 45%,
+      var(--border)
+    );
+
+  box-shadow:
+    0 10px 25px #00000020;
+}
+
+.npb-step-icon {
+  display: grid;
+  place-items: center;
+
+  width: 43px;
+  height: 43px;
+
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--npb-step-color) 25%,
+      transparent
+    );
+
+  border-radius: 12px;
+
+  color: var(--npb-step-color);
+
+  background:
+    color-mix(
+      in srgb,
+      var(--npb-step-color) 8%,
+      transparent
+    );
+
+  transition:
+    transform .25s ease;
+}
+
+.npb-pipeline-step:hover .npb-step-icon {
+  transform: scale(1.08) rotate(-5deg);
+}
+
+.npb-step-number {
+  position: absolute;
+
+  top: 15px;
+  inset-inline-end: 15px;
+
+  color: var(--npb-step-color);
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.npb-pipeline-step > strong {
+  color: var(--text);
+
+  font-size: 12px;
+  font-weight: 700;
+
+  line-height: 1.5;
+}
+
+.npb-pipeline-step > small {
+  color: var(--npb-muted);
+
+  font-size: 10px;
+
+  line-height: 1.6;
+}
+
+
+/* Decorative animated connections */
+
+.npb-pipeline-step:not(:last-child)::after {
+  content: "";
+
+  position: absolute;
+
+  inset-inline-end: -25px;
+
+  top: 50%;
+
+  width: 24px;
+  height: 2px;
+
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #38d9f550 0 5px,
+      transparent 5px 10px
+    );
+
+  background-size: 20px 100%;
+
+  animation:
+    npb-data-flow 1.5s linear infinite;
+
+  pointer-events: none;
+}
+
+
+/* ======================================================
+   ORIGINAL PLAYBOOK WORKSPACE
+   ====================================================== */
+
+.npb-page > .grid {
+  gap: 18px;
+
+  width: 100%;
+
+  align-items: start;
+}
+
+.npb-page .npb-card {
+  width: 100%;
+  min-width: 0;
+
+  border: 1px solid var(--border);
+
+  border-radius: 17px;
+
+  background: var(--panel);
+
+  box-shadow:
+    0 12px 30px #00000012;
+
+  animation:
+    npb-enter .45s ease both;
+
+  transition:
+    border-color .25s,
+    box-shadow .25s;
+}
+
+.dark .npb-page .npb-card {
+  background:
+    linear-gradient(
+      145deg,
+      #0a1e2df5,
+      #071521fc
+    );
+
+  border-color: #204354;
+}
+
+.npb-page .npb-card:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--accent) 25%,
+      var(--border)
+    );
+}
+
+
+/* Card headers */
+
+.npb-page .npb-card-header {
+  padding: 20px;
+
+  border-bottom:
+    1px solid var(--border);
+}
+
+.npb-card-header svg {
+  color: var(--accent);
+}
+
+.npb-card-header h2,
+.npb-card-header h3,
+.npb-card-header [data-slot="card-title"] {
+  font-size: 16px;
+
+  font-weight: 750;
+
+  letter-spacing: -.02em;
+}
+
+.npb-page .npb-card-content {
+  min-width: 0;
+
+  padding: 20px;
+}
+
+
+/* ======================================================
+   PDF UPLOAD
+   ====================================================== */
+
+.npb-page input[type="file"] {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 17px;
+
+  border: 1px dashed
+    color-mix(
+      in srgb,
+      var(--accent) 42%,
+      var(--border)
+    );
+
+  border-radius: 13px;
+
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 3%,
+      var(--canvas)
+    );
+
+  color: var(--npb-muted);
+
+  font-size: 11px;
+
+  cursor: pointer;
+
+  transition:
+    border-color .25s,
+    background .25s;
+}
+
+.npb-page input[type="file"]:hover {
+  border-color: var(--accent);
+
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 7%,
+      var(--canvas)
+    );
+}
+
+.npb-page input[type="file"]::file-selector-button {
+  margin-inline-end: 10px;
+
+  padding: 9px 13px;
+
+  border: 1px solid #38d9f52e;
+  border-radius: 8px;
+
+  background: #1764c0;
+
+  color: white;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+
+/* ======================================================
+   INPUTS AND SEMANTIC SEARCH
+   ====================================================== */
+
+.npb-page :is(
+  input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select,
+  [role="combobox"]
+) {
+  min-width: 0;
+  max-width: 100%;
+
+  min-height: 42px;
+
+  border-radius: 10px;
+
+  font-size: 12px;
+
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.npb-page textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.npb-page :is(input, textarea):focus {
+  border-color: var(--accent);
+
+  box-shadow:
+    0 0 0 3px #38d9f50c;
+}
+
+.npb-page label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.npb-page button {
+  transition:
+    filter .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease;
+}
+
+.npb-page button:not(:disabled):hover {
+  filter: brightness(1.09);
+}
+
+
+/* ======================================================
+   DOCUMENT AND RETRIEVAL CARDS
+   ====================================================== */
+
+.npb-card-content > .rounded-md,
+.npb-card-content > .rounded-lg {
+  min-width: 0;
+
+  border-radius: 12px;
+
+  transition:
+    border-color .25s,
+    background .25s;
+}
+
+.npb-card-content > .rounded-md:hover,
+.npb-card-content > .rounded-lg:hover {
+  border-color:
+    color-mix(
+      in srgb,
+      var(--accent) 25%,
+      var(--border)
+    );
+}
+
+.npb-page .npb-card-content p {
+  line-height: 1.8;
+
+  overflow-wrap: anywhere;
+}
+
+.npb-page .npb-card-content pre {
+  max-width: 100%;
+  max-height: 380px;
+
+  padding: 13px;
+
+  overflow: auto;
+
+  border-radius: 9px;
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+}
+
+.npb-page .npb-card-content table {
+  width: 100%;
+}
+
+.npb-page .npb-card-content th {
+  color: var(--npb-muted);
+
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.npb-page .npb-card-content td {
+  font-size: 12px;
+
+  overflow-wrap: anywhere;
+}
+
+.npb-page .npb-card-content tbody tr {
+  transition:
+    background .2s ease;
+}
+
+.npb-page .npb-card-content tbody tr:hover {
+  background:
+    color-mix(
+      in srgb,
+      var(--accent) 4%,
+      transparent
+    );
+}
+
+
+/* ======================================================
+   EVIDENCE AND EMPTY STATES
+   ====================================================== */
+
+.npb-page .border-dashed {
+  border-radius: 13px;
+}
+
+.npb-page .npb-card-content > .border-dashed {
+  padding: 28px 16px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      #38d9f509,
+      transparent 80%
+    ),
+    var(--canvas);
+}
+
+.npb-page details {
+  min-width: 0;
+}
+
+.npb-page summary {
+  color: var(--accent);
+
+  cursor: pointer;
+}
+
+
+/* ======================================================
+   KEYBOARD ACCESSIBILITY
+   ====================================================== */
+
+.npb-page :is(
+  button,
+  a,
+  select,
+  input,
+  textarea,
+  summary
+):focus-visible {
+  outline: 2px solid var(--accent);
+
+  outline-offset: 3px;
+}
+
+
+/* ======================================================
+   ANIMATIONS
+   ====================================================== */
+
+@keyframes npb-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes npb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes npb-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes npb-breathe {
+  0%, 100% {
+    opacity: .5;
+    scale: .95;
+  }
+
+  50% {
+    opacity: 1;
+    scale: 1.12;
+  }
+}
+
+@keyframes npb-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes npb-grid-move {
+  to {
+    background-position: 36px 36px;
+  }
+}
+
+@keyframes npb-data-flow {
+  to {
+    background-position: 20px 0;
+  }
+}
+
+
+/* ======================================================
+   TABLET
+   ====================================================== */
+
+@container playbook (max-width: 900px) {
+
+  .npb-hero {
+    padding: 26px;
+
+    min-height: 215px;
+  }
+
+  .npb-knowledge-visual {
+    scale: .8;
+
+    inset-inline-end: 4%;
+  }
+
+  .npb-pipeline-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 14px;
+  }
+
+  .npb-pipeline-step::after {
+    display: none;
+  }
+
+}
+
+
+/* ======================================================
+   MOBILE
+   ====================================================== */
+
+@container playbook (max-width: 580px) {
+
+  .npb-hero {
+    padding: 22px 18px;
+
+    min-height: 190px;
+
+    border-radius: 15px;
+  }
+
+  .npb-hero-copy {
+    width: 100%;
+  }
+
+  .npb-knowledge-visual {
+    display: none;
+  }
+
+  .npb-page .npb-hero h1 {
+    font-size: 32px !important;
+  }
+
+  .npb-hero-copy > p {
+    font-size: 11px;
+  }
+
+  .npb-eyebrow {
+    font-size: 8px;
+  }
+
+  .npb-pipeline {
+    padding: 14px;
+  }
+
+  .npb-pipeline-header h2 {
+    font-size: 17px;
+  }
+
+  .npb-pipeline-grid {
+    gap: 9px;
+  }
+
+  .npb-pipeline-step {
+    min-height: 115px;
+
+    padding: 12px;
+  }
+
+  .npb-step-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .npb-step-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .npb-pipeline-step > strong {
+    font-size: 11px;
+  }
+
+  .npb-pipeline-step > small {
+    font-size: 9px;
+  }
+
+  .npb-page .npb-card-header,
+  .npb-page .npb-card-content {
+    padding: 14px;
+  }
+
+}
+
+
+/* ======================================================
+   RTL SUPPORT
+   ====================================================== */
+
+.npb-page[dir="rtl"] h1,
+.npb-page[dir="rtl"] h2,
+.npb-page[dir="rtl"] h3 {
+  letter-spacing: 0;
+}
+
+
+/* ======================================================
+   REDUCED MOTION
+   ====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .npb-page *,
+  .npb-page *::before,
+  .npb-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .npb-pipeline-step:hover,
+  .npb-pipeline-step:hover .npb-step-icon {
+    transform: none;
+  }
+
+  .npb-hero::after {
+    display: none;
+  }
+
+}

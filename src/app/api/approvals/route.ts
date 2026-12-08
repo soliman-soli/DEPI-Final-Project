@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getVerifiedReviewer } from "@/lib/auth/server-reviewer";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import {
@@ -53,6 +54,34 @@ export async function POST(req: Request) {
   const t0 = Date.now();
   try {
     const body = await req.json();
+
+    if (isSupabaseServerConfigured()) {
+
+      const reviewer = await getVerifiedReviewer();
+
+      if (!reviewer) {
+        return NextResponse.json(
+          { error: "Authenticated reviewer required" },
+          { status: 401 }
+        );
+      }
+
+      if (
+        !body ||
+        typeof body !== "object" ||
+        Array.isArray(body)
+      ) {
+        return NextResponse.json(
+          { error: "Invalid approval request" },
+          { status: 400 }
+        );
+      }
+
+      body.reviewerId = reviewer.id;
+      body.reviewerName = reviewer.name;
+
+    }
+
     const parsed = ApprovalInputSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -175,58 +204,272 @@ export async function POST(req: Request) {
   }
 }
 
+// SAFE APPROVAL UNDO V2
+
 export async function DELETE(req: Request) {
   try {
+
+    const reviewer = isSupabaseServerConfigured()
+      ? await getVerifiedReviewer()
+      : null;
+
+    if (
+      isSupabaseServerConfigured() &&
+      !reviewer
+    ) {
+      return NextResponse.json(
+        { error: "Authenticated reviewer required" },
+        { status: 401 }
+      );
+    }
     const { searchParams } = new URL(req.url);
+
     const id = searchParams.get("id");
     const packageId = searchParams.get("packageId");
-    const previousStatus = (searchParams.get("previousStatus") ?? "in_review") as PackageStatus;
+
+    const previousStatus =
+      searchParams.get("previousStatus") ?? "in_review";
 
     if (!id || !packageId) {
       return NextResponse.json(
         { error: "Approval id and packageId are required" },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
-    const supabase = getSupabaseAdminClient();
-    if (supabase && isSupabaseServerConfigured()) {
-      await supabase.from("approvals").delete().eq("id", id);
-      await supabase
-        .from("content_packages")
-        .update({ status: previousStatus })
-        .eq("id", packageId);
-      await supabase.from("audit_log").insert({
-        actor: "Reviewer Undo",
-        action: "approval.reverted",
-        entity: "content_packages",
-        entity_id: packageId,
-        meta: { restored_status: previousStatus },
-      });
-      return NextResponse.json({ ok: true, mode: "supabase" });
+    // Never allow undo to set a final decision status.
+
+    if (
+      previousStatus !== "in_review" &&
+      previousStatus !== "changes_requested"
+    ) {
+      return NextResponse.json(
+        { error: "Invalid previous package status" },
+        { status: 400 }
+      );
     }
 
-    const store = getStudioStore();
-    store.approvals = store.approvals.filter((a) => a.id !== id);
-    const pkg = store.packages.find((p) => p.id === packageId);
-    if (pkg) {
-      pkg.status = previousStatus;
+    const restoredStatus = previousStatus as PackageStatus;
+
+    const supabase = getSupabaseAdminClient();
+
+    // ==========================================
+    // SUPABASE MODE
+    // ==========================================
+
+    if (supabase && isSupabaseServerConfigured()) {
+
+      const {
+        data: pkg,
+        error: packageError,
+      } = await supabase
+        .from("content_packages")
+        .select("id,status")
+        .eq("id", packageId)
+        .maybeSingle();
+
+      if (packageError) throw packageError;
+
+      if (!pkg) {
+        return NextResponse.json(
+          { error: "Package not found" },
+          { status: 404 }
+        );
+      }
+
+      if (pkg.status !== "approved") {
+        return NextResponse.json(
+          { error: "Package is no longer eligible for undo" },
+          { status: 409 }
+        );
+      }
+
+      const {
+        data: approval,
+        error: approvalError,
+      } = await supabase
+        .from("approvals")
+        .select("id,package_id,decision,reviewer_id")
+        .eq("id", id)
+        .eq("package_id", packageId)
+        .maybeSingle();
+
+      if (approvalError) throw approvalError;
+
+      if (!approval || approval.decision !== "approved") {
+        return NextResponse.json(
+          { error: "Matching approval not found" },
+          { status: 404 }
+        );
+      }
+
+      if (
+        !reviewer ||
+        approval.reviewer_id !== reviewer.id
+      ) {
+        return NextResponse.json(
+          { error: "Only the original reviewer can undo this approval" },
+          { status: 403 }
+        );
+      }
+
+      // Conditional update prevents reverting a package
+      // that has already changed to published.
+
+      const {
+        data: updated,
+        error: updateError,
+      } = await supabase
+        .from("content_packages")
+        .update({ status: restoredStatus })
+        .eq("id", packageId)
+        .eq("status", "approved")
+        .select("id")
+        .maybeSingle();
+
+      if (updateError) throw updateError;
+
+      if (!updated) {
+        return NextResponse.json(
+          { error: "Package status changed during undo" },
+          { status: 409 }
+        );
+      }
+
+      const {
+        data: deleted,
+        error: deleteError,
+      } = await supabase
+        .from("approvals")
+        .delete()
+        .eq("id", id)
+        .eq("package_id", packageId)
+        .eq("decision", "approved")
+        .select("id")
+        .maybeSingle();
+
+      if (deleteError || !deleted) {
+        console.error(
+          "Approval undo partially completed",
+          { packageId, approvalId: id, deleteError }
+        );
+
+        return NextResponse.json(
+          {
+            error: "Undo partially completed; reconciliation required",
+            partial: true,
+          },
+          { status: 500 }
+        );
+      }
+
+      const { error: auditError } = await supabase
+        .from("audit_log")
+        .insert({
+          actor: reviewer?.name ?? "Reviewer Undo",
+          action: "approval.reverted",
+          entity: "content_packages",
+          entity_id: packageId,
+          meta: {
+            approval_id: id,
+            restored_status: restoredStatus,
+          },
+        });
+
+      if (auditError) {
+        console.error("Undo audit write failed", auditError);
+
+        return NextResponse.json({
+          ok: true,
+          mode: "supabase",
+          warning: "Undo completed but audit logging failed",
+        });
+      }
+
+      return NextResponse.json({
+        ok: true,
+        mode: "supabase",
+      });
     }
+
+    // ==========================================
+    // DEMO STORE MODE
+    // ==========================================
+
+    const store = getStudioStore();
+
+    const pkg = store.packages.find(
+      (item) => item.id === packageId
+    );
+
+    if (!pkg) {
+      return NextResponse.json(
+        { error: "Package not found" },
+        { status: 404 }
+      );
+    }
+
+    if (pkg.status !== "approved") {
+      return NextResponse.json(
+        { error: "Package is no longer eligible for undo" },
+        { status: 409 }
+      );
+    }
+
+    const approval = store.approvals.find(
+      (item) =>
+        item.id === id &&
+        item.package_id === packageId &&
+        item.decision === "approved"
+    );
+
+    if (!approval) {
+      return NextResponse.json(
+        { error: "Matching approval not found" },
+        { status: 404 }
+      );
+    }
+
+    store.approvals = store.approvals.filter(
+      (item) =>
+        !(
+          item.id === id &&
+          item.package_id === packageId
+        )
+    );
+
+    pkg.status = restoredStatus;
+
     store.auditLogs.unshift({
       id: randomUUID(),
       actor: "Reviewer Undo",
       action: "approval.reverted",
       entity: "content_packages",
       entity_id: packageId,
-      meta: { restored_status: previousStatus },
+      meta: {
+        approval_id: id,
+        restored_status: restoredStatus,
+      },
       at: new Date().toISOString(),
     });
 
-    return NextResponse.json({ ok: true, mode: "demo" });
+    return NextResponse.json({
+      ok: true,
+      mode: "demo",
+    });
+
   } catch (err) {
+
+    console.error("Approval undo failed", err);
+
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to undo decision" },
-      { status: 500 },
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to undo decision",
+      },
+      { status: 500 }
     );
   }
 }

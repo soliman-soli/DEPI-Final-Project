@@ -325,7 +325,7 @@ function DashboardHero({
         >
 
           <Link
-            href="/story"
+            href="/matchday?tab=story"
             className="nxd-button nxd-button-primary"
           >
             <Sparkles size={18} />
@@ -344,7 +344,7 @@ function DashboardHero({
 
 
           <Link
-            href="/library"
+            href="/matchday?tab=library"
             className="nxd-button nxd-button-secondary"
           >
             <Library size={17} />
@@ -566,7 +566,7 @@ function LatestMatchCard({
         </div>
 
         <Link
-          href="/library"
+          href="/matchday?tab=library"
           className="nxd-button nxd-button-primary"
         >
           <Library size={16} />
@@ -1050,7 +1050,7 @@ export default function DashboardPage() {
 
             <MetricCard
               index={0}
-              href="/library"
+              href="/matchday?tab=library"
               icon={<Swords size={21} />}
               label={t.dashboard.kpis.matchesImported}
               value={data.kpis.matchesImported}
@@ -1059,7 +1059,7 @@ export default function DashboardPage() {
 
             <MetricCard
               index={1}
-              href="/story"
+              href="/matchday?tab=story"
               icon={<CalendarClock size={21} />}
               label={t.dashboard.kpis.momentsPlanned}
               value={data.kpis.momentsPlanned}
@@ -1086,7 +1086,7 @@ export default function DashboardPage() {
 
             <MetricCard
               index={4}
-              href="/guardrails"
+              href="/approvals"
               icon={<ShieldAlert size={21} />}
               label={t.dashboard.kpis.complianceCatches}
               value={data.kpis.complianceCatches}
@@ -1210,7 +1210,7 @@ export default function DashboardPage() {
                       message={t.common.empty}
                       action={
                         <Link
-                          href="/library"
+                          href="/matchday?tab=library"
                           className="nxd-button nxd-button-primary"
                         >
                           <Library size={15} />
@@ -1467,7 +1467,7 @@ export default function DashboardPage() {
               items={data.liveFeed}
               title={t.dashboard.liveFeed}
               footerLabel={t.dashboard.auditFooter}
-              viewAllHref="/audit"
+              viewAllHref=""
               viewAllLabel={t.dashboard.viewAll}
               emptyMessage={t.common.empty}
             />

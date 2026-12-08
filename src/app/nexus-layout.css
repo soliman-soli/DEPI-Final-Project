@@ -1,6 +1,8 @@
+
 /* ======================================================
    NEXUS STUDIO
    IMMERSIVE STADIUM LAYOUT
+   FULL WIDTH EDITION
    ====================================================== */
 
 
@@ -8,15 +10,19 @@
    WORKSPACE CONTAINER
    ====================================================== */
 
-.nexus-workspace {
-  display: flex;
+.nexus-workspace,
+.stadium-workspace.nexus-workspace {
+  position: relative;
+
+  display: flex !important;
   flex-direction: row;
+  align-items: flex-start;
 
   direction: ltr;
 
-  width: 100%;
-  max-width: 100%;
-  overflow-x: clip;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
 
   min-height: 100vh;
   min-height: 100dvh;
@@ -24,8 +30,15 @@
   gap: 20px;
   padding: 20px;
 
+  margin: 0;
+
+  box-sizing: border-box;
+
+  overflow-x: clip;
+
   isolation: isolate;
 }
+
 
 .dark .nexus-workspace {
   background-color: #020811;
@@ -59,6 +72,7 @@
   gap: 12px;
 }
 
+
 .nexus-brand-text {
   display: flex;
   flex-direction: column;
@@ -68,11 +82,13 @@
   line-height: 1.05;
 }
 
+
 .nexus-brand-text span:first-child {
   font-size: 17px;
   font-weight: 750;
   letter-spacing: 0.02em;
 }
+
 
 .nexus-brand-text span:last-child {
   font-size: 13px;
@@ -90,7 +106,8 @@
 
   top: 20px;
 
-  flex-shrink: 0;
+  flex-shrink: 0 !important;
+  flex-grow: 0 !important;
 
   height: calc(100vh - 40px);
   height: calc(100dvh - 40px);
@@ -104,13 +121,26 @@
 
   overflow: hidden;
 
+  box-sizing: border-box;
+
   transition: width 250ms ease;
 }
 
+
 .dark .nexus-workspace .nexus-desktop-sidebar {
-  background: linear-gradient(165deg, #061523 0%, #030C17 72%, #062429 100%);
-  border-color: #17445E;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+  background:
+    linear-gradient(
+      165deg,
+      #061523 0%,
+      #030c17 72%,
+      #062429 100%
+    );
+
+  border-color: #17445e;
+
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.25);
+
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -127,7 +157,9 @@
   flex-direction: column;
 
   height: 100%;
+  min-height: 0;
 }
+
 
 .nexus-sidebar-header {
   display: flex;
@@ -139,7 +171,10 @@
   min-height: 100px;
 
   padding: 20px 16px;
+
+  flex-shrink: 0;
 }
+
 
 .nexus-desktop-sidebar.w-\[80px\]
 .nexus-sidebar-header {
@@ -149,6 +184,7 @@
 
   gap: 8px;
 }
+
 
 .nexus-collapse-button {
   display: inline-flex;
@@ -171,6 +207,7 @@
     background 200ms ease,
     color 200ms ease;
 }
+
 
 .nexus-collapse-button:hover {
   background: var(--hover);
@@ -200,6 +237,7 @@
   scrollbar-width: thin;
 }
 
+
 .nexus-nav-heading {
   padding: 4px 10px 6px;
 
@@ -213,24 +251,39 @@
   letter-spacing: 0.08em;
 }
 
+
 .nexus-sidebar-nav .stadium-nav-link {
   min-height: 42px;
 
   border-radius: 9px;
 }
 
+
 .dark .nexus-sidebar-nav
 .stadium-nav-link[aria-current="page"] {
-  color: #F1F6FC;
-  background: linear-gradient(110deg, rgba(23, 100, 192, 0.32), rgba(0, 191, 243, 0.10) 65%, rgba(0, 139, 121, 0.17));
-  border: 1px solid rgba(0, 191, 243, 0.32);
-  box-shadow: inset 0 0 12px rgba(0, 191, 243, 0.06);
+  color: #f1f6fc;
+
+  background:
+    linear-gradient(
+      110deg,
+      rgba(23, 100, 192, 0.32),
+      rgba(0, 191, 243, 0.1) 65%,
+      rgba(0, 139, 121, 0.17)
+    );
+
+  border:
+    1px solid rgba(0, 191, 243, 0.32);
+
+  box-shadow:
+    inset 0 0 12px rgba(0, 191, 243, 0.06);
 }
+
 
 .light .stadium-nav-link[aria-current="page"] {
   background: var(--hover);
   color: var(--primary);
 }
+
 
 .nexus-active-indicator {
   position: absolute;
@@ -247,6 +300,7 @@
   background: var(--accent);
 }
 
+
 .nexus-nav-badge {
   display: inline-flex;
 
@@ -262,8 +316,8 @@
 
   border-radius: 50%;
 
-  background: #1764C0;
-  color: #F1F6FC;
+  background: #1764c0;
+  color: #f1f6fc;
 
   font-size: 11px;
   font-weight: 600;
@@ -280,10 +334,13 @@
   display: flex;
   flex-direction: column;
 
+  flex-shrink: 0;
+
   gap: 8px;
 
   padding: 14px 12px;
 }
+
 
 .nexus-workspace-status {
   display: flex;
@@ -301,10 +358,14 @@
   color: var(--text);
 }
 
+
 .dark .nexus-workspace-status {
   background: rgba(4, 16, 29, 0.85);
-  border-color: rgba(56, 217, 245, 0.17);
+
+  border-color:
+    rgba(56, 217, 245, 0.17);
 }
+
 
 .nexus-workspace-status svg {
   flex-shrink: 0;
@@ -312,44 +373,130 @@
 
 
 /* ======================================================
-   MAIN COLUMN
+   MAIN COLUMN — FULL WIDTH
+
+   Supports both the original Stadium Main Column
+   and the Nexus Shell Body.
    ====================================================== */
 
-.nexus-workspace .stadium-main-column {
-  display: flex;
-  flex-direction: column;
+.nexus-workspace .stadium-main-column,
+.nexus-workspace .nexus-shell-body,
+.stadium-workspace.nexus-workspace
+> .stadium-main-column,
+.stadium-workspace.nexus-workspace
+> .nexus-shell-body {
+  position: relative;
 
-  flex: 1;
+  display: flex !important;
+  flex-direction: column !important;
 
-  min-width: 0;
+  flex: 1 1 0% !important;
+
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+
+  margin: 0 !important;
+
+  align-items: stretch !important;
+  align-self: stretch !important;
 
   border-radius: 20px;
+
+  box-sizing: border-box !important;
 }
 
-.nexus-workspace .nexus-main {
-  width: 100%;
-  min-width: 0;
-  max-width: 1800px;
-  overflow-x: clip;
 
-  padding: 20px 8px 80px;
+/* Support a nested main column if both
+   layout classes exist on separate elements. */
 
-  margin-inline: auto;
+.nexus-workspace
+.nexus-shell-body
+.stadium-main-column,
+
+.nexus-workspace
+.stadium-main-column
+.nexus-shell-body {
+  width: 100% !important;
+
+  max-width: none !important;
+  min-width: 0 !important;
+
+  flex: 1 1 auto !important;
 }
 
 
 /* ======================================================
-   TOPBAR
+   MAIN CONTENT — REMOVE WIDTH LIMIT
    ====================================================== */
 
-.nexus-workspace .nexus-topbar {
+.nexus-workspace .nexus-main,
+.nexus-workspace .stadium-main-column .nexus-main,
+.nexus-workspace .nexus-shell-body .nexus-main {
+  position: relative;
+
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+
+  flex: 1 1 auto;
+
+  margin-inline: 0 !important;
+
+  padding: 24px 0 80px;
+
+  align-self: stretch !important;
+
+  box-sizing: border-box !important;
+
+  overflow-x: clip;
+}
+
+
+/* ======================================================
+   PAGE TRANSITION WRAPPERS
+   ====================================================== */
+
+.nexus-workspace
+.nexus-main
+> :is(div, section, main):has(.nms-studio),
+
+.nexus-workspace
+.nexus-main
+> :is(div, section, main):has(.nxd-dashboard) {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+
+  box-sizing: border-box !important;
+}
+
+
+/* ======================================================
+   TOPBAR — FULL WIDTH
+   ====================================================== */
+
+.nexus-workspace .nexus-topbar,
+.nexus-workspace .nexus-shell-body .nexus-topbar,
+.nexus-workspace .stadium-main-column .nexus-topbar {
   position: relative;
 
   z-index: 20;
 
   display: flex;
+
   align-items: center;
   justify-content: space-between;
+
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+
+  align-self: stretch !important;
 
   gap: 12px;
 
@@ -362,13 +509,26 @@
   border: 0;
 
   backdrop-filter: none;
+
+  box-sizing: border-box !important;
 }
 
+
 .dark .nexus-workspace .nexus-topbar {
-  background: linear-gradient(105deg, #04101D, #071C2C 80%, #082329);
-  border: 1px solid #17445E;
+  background:
+    linear-gradient(
+      105deg,
+      #04101d,
+      #071c2c 80%,
+      #082329
+    );
+
+  border: 1px solid #17445e;
+
   border-radius: 14px;
+
   padding-inline: 14px;
+
   backdrop-filter: blur(12px);
 }
 
@@ -385,6 +545,7 @@
   width: clamp(180px, 26vw, 380px);
 
   min-width: 0;
+
   height: 40px;
 
   padding: 0 12px;
@@ -393,6 +554,7 @@
   border-radius: 12px;
 
   background: var(--panel);
+
   color: var(--text-2);
 
   font-size: 12px;
@@ -404,15 +566,18 @@
     background 200ms ease;
 }
 
+
 .dark .nexus-search {
   background: rgba(7, 28, 44, 0.78);
 
   backdrop-filter: blur(12px);
 }
 
+
 .nexus-search:hover {
   border-color: var(--accent);
 }
+
 
 .nexus-search-shortcut {
   flex-shrink: 0;
@@ -420,6 +585,7 @@
   padding: 3px 6px;
 
   border: 1px solid var(--border);
+
   border-radius: 5px;
 
   background: var(--elevated);
@@ -449,12 +615,15 @@
 
   color: var(--text);
 
-  transition: background 200ms ease;
+  transition:
+    background 200ms ease;
 }
+
 
 .nexus-notification:hover {
   background: var(--hover);
 }
+
 
 .nexus-notification-dot {
   position: absolute;
@@ -467,7 +636,7 @@
 
   border-radius: 50%;
 
-  background: #37E6B0;
+  background: #37e6b0;
 }
 
 
@@ -486,8 +655,10 @@
   padding: 4px;
 }
 
+
 .nexus-avatar {
   display: flex;
+
   align-items: center;
   justify-content: center;
 
@@ -496,18 +667,19 @@
   width: 34px;
   height: 34px;
 
-  border: 1px solid rgba(56, 217, 245, 0.4);
+  border:
+    1px solid rgba(56, 217, 245, 0.4);
 
   border-radius: 50%;
 
   background:
     linear-gradient(
       135deg,
-      #1764C0,
-      #071C2C
+      #1764c0,
+      #071c2c
     );
 
-  color: #A5E7FF;
+  color: #a5e7ff;
 
   font-size: 14px;
   font-weight: 600;
@@ -542,12 +714,121 @@
 
 
 /* ======================================================
+   MATCHDAY STUDIO — FULL WIDTH
+   ====================================================== */
+
+.nexus-workspace .nms-studio {
+  display: flex;
+  flex-direction: column;
+
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+
+  align-self: stretch !important;
+
+  box-sizing: border-box !important;
+}
+
+
+.nexus-workspace .nms-studio > .nms-hero,
+.nexus-workspace .nms-studio > .nms-tabs,
+.nexus-workspace .nms-studio > .nms-workspace {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+
+  box-sizing: border-box !important;
+}
+
+
+.nexus-workspace .nms-studio .nms-panel,
+.nexus-workspace .nms-studio .nms-panel > div {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  box-sizing: border-box;
+}
+
+
+/* IMPORTANT:
+   Preserve hidden panels to keep the
+   unified Matchday navigation working. */
+
+.nexus-workspace .nms-panel[hidden] {
+  display: none !important;
+}
+
+
+/* ======================================================
+   MATCHDAY TAB GRID
+   ====================================================== */
+
+.nexus-workspace .nms-studio .nms-tabs {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+}
+
+
+.nexus-workspace .nms-studio .nms-tab {
+  min-width: 0;
+
+  box-sizing: border-box;
+}
+
+
+/* ======================================================
+   TACTICAL NETWORK
+   ====================================================== */
+
+.nexus-workspace .nms-tactical-section {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+
+  box-sizing: border-box;
+}
+
+
+/* ======================================================
+   DASHBOARD — FULL WIDTH
+   ====================================================== */
+
+.nexus-workspace .nxd-dashboard {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+
+  align-self: stretch !important;
+
+  box-sizing: border-box !important;
+}
+
+
+.nexus-workspace
+.nxd-dashboard
+> :is(section, div) {
+  min-width: 0;
+
+  box-sizing: border-box;
+}
+
+
+/* ======================================================
    MARKETING
    ====================================================== */
 
 .stadium-marketing {
   background-color: var(--canvas);
 }
+
 
 .dark .stadium-marketing {
   background:
@@ -561,51 +842,191 @@
 
 
 /* ======================================================
-   RESPONSIVE
+   DESKTOP LAYOUT
+   ====================================================== */
+
+@media (min-width: 1024px) {
+
+  .stadium-workspace.nexus-workspace {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .nexus-workspace > .stadium-main-column,
+  .nexus-workspace > .nexus-shell-body {
+    flex: 1 1 0% !important;
+
+    width: 0 !important;
+
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+
+}
+
+
+/* ======================================================
+   TABLET RESPONSIVE
    ====================================================== */
 
 @media (max-width: 1023px) {
-  .nexus-workspace {
+
+  .nexus-workspace,
+  .stadium-workspace.nexus-workspace {
     padding: 12px;
+
     gap: 0;
+
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
+
+  .nexus-workspace .stadium-main-column,
+  .nexus-workspace .nexus-shell-body {
+    flex: 1 1 100% !important;
+
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+
   .nexus-workspace .nexus-main {
+    width: 100% !important;
+
     padding: 16px 4px 50px;
   }
+
 
   .nexus-workspace .nexus-topbar {
     padding-inline: 4px;
   }
+
+
+  .nexus-workspace .nms-studio,
+  .nexus-workspace .nxd-dashboard {
+    width: 100% !important;
+
+    max-width: 100% !important;
+  }
+
 }
 
+
+/* ======================================================
+   MOBILE RESPONSIVE
+   ====================================================== */
+
 @media (max-width: 639px) {
-  .nexus-workspace {
+
+  .nexus-workspace,
+  .stadium-workspace.nexus-workspace {
     padding: 8px;
   }
+
 
   .nexus-workspace .nexus-topbar {
     gap: 4px;
   }
 
+
   .nexus-workspace .nexus-main {
+    padding-top: 12px;
     padding-inline: 2px;
+    padding-bottom: 70px;
   }
+
 
   .nexus-profile {
     gap: 5px;
   }
 
+
   .nexus-notification {
     width: 30px;
   }
+
+
+  .nexus-workspace .nms-studio,
+  .nexus-workspace .nxd-dashboard {
+    width: 100% !important;
+
+    max-width: 100% !important;
+
+    min-width: 0 !important;
+  }
+
+
+  .nexus-workspace .nms-studio .nms-tabs {
+    gap: 4px;
+  }
+
+
+  .nexus-workspace .nms-studio .nms-workspace {
+    padding: 12px;
+  }
+
 }
 
+
+/* ======================================================
+   REDUCED MOTION ACCESSIBILITY
+   ====================================================== */
+
 @media (prefers-reduced-motion: reduce) {
+
   .nexus-workspace *,
   .nexus-workspace *::before,
   .nexus-workspace *::after {
     animation-duration: 0.01ms !important;
+
     transition-duration: 0.01ms !important;
   }
+
+}
+
+
+/* ======================================================
+   FINAL WIDTH SAFETY
+
+   Prevent later layout stylesheets from restoring
+   the original centered maximum-width containers.
+   ====================================================== */
+
+.nexus-workspace.nexus-workspace
+:is(.stadium-main-column, .nexus-shell-body) {
+  min-width: 0 !important;
+
+  max-width: none !important;
+
+  margin-inline: 0 !important;
+}
+
+
+.nexus-workspace.nexus-workspace
+:is(.nexus-topbar, .nexus-main) {
+  width: 100% !important;
+
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+}
+
+
+.nexus-workspace.nexus-workspace
+:is(.nms-studio, .nxd-dashboard) {
+  width: 100% !important;
+
+  max-width: none !important;
+  min-width: 0 !important;
+
+  margin-inline: 0 !important;
+}
+
+
+.nexus-workspace.nexus-workspace
+.nms-panel[hidden] {
+  display: none !important;
 }

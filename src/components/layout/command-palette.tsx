@@ -18,10 +18,8 @@ import {
   Moon,
   Play,
   RotateCcw,
-  ScrollText,
   Search,
   Share2,
-  ShieldCheck,
   Sun,
   Swords,
 } from "lucide-react";
@@ -60,17 +58,15 @@ export function CommandPalette({
   const navActions = [
     { href: "/", label: t.nav.landing, icon: Home },
     { href: "/dashboard", label: t.nav.dashboard, icon: Activity },
-    { href: "/library", label: t.nav.library, icon: Library },
-    { href: "/matches", label: t.nav.matches, icon: Swords },
-    { href: "/story", label: t.nav.story, icon: Play },
+    { href: "/matchday?tab=library", label: t.nav.library, icon: Library },
+    { href: "/matchday?tab=matches", label: t.nav.matches, icon: Swords },
+    { href: "/matchday?tab=story", label: t.nav.story, icon: Play },
     { href: "/approvals", label: t.nav.approvals, icon: CheckSquare },
     { href: "/schedule", label: t.nav.schedule, icon: CalendarClock },
     { href: "/social", label: t.nav.social, icon: Share2 },
     { href: "/media-desk", label: t.nav.mediaDesk, icon: MessageSquare },
-    { href: "/guardrails", label: t.nav.guardrails, icon: ShieldCheck },
     { href: "/playbook", label: t.nav.playbook, icon: BookOpen },
     { href: "/reports", label: t.nav.reports, icon: FileBarChart2 },
-    { href: "/audit", label: t.nav.audit, icon: ScrollText },
     { href: "/architecture", label: t.nav.architecture, icon: GitBranch },
   ];
 

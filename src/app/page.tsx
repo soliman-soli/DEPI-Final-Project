@@ -1192,7 +1192,7 @@ export default function LandingPage() {
 
                   <p>{guardrail.desc}</p>
 
-                  <Link href="/guardrails">
+                  <Link href="/playbook">
 
                     Explore Guardrails
 
@@ -1415,7 +1415,7 @@ export default function LandingPage() {
             {t.nav.approvals}
           </Link>
 
-          <Link href="/guardrails">
+          <Link href="/playbook">
             {t.nav.guardrails}
           </Link>
 

@@ -56,14 +56,6 @@
    APPROVALS ONLY — REVIEW STUDIO / DECISION RECEIPT
    Keep the shared tactical network unchanged on other routes.
    ====================================================== */
-.dark .stadium-workspace.nexus-workspace:has(.nexus-approvals-page) {
-  background-color: #04101d;
-  background-image:
-    radial-gradient(ellipse at 90% 0%, #0c35434a, transparent 48%),
-    radial-gradient(ellipse at 10% 65%, #12365735, transparent 50%),
-    linear-gradient(150deg, #020811, #071c2c 60%, #04101d);
-  background-attachment: fixed;
-}
 .nexus-review.nexus-approvals-page {
   container-type: inline-size;
   width: 100%;
@@ -181,4 +173,3 @@
   .nexus-approvals-page .nexus-review-actions > div { width: 100%; }
   .nexus-approvals-page .nexus-review-actions > div > button { flex: 1 1 auto; }
 }
-

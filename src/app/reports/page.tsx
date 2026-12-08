@@ -1,5 +1,7 @@
 "use client";
 
+import "./reports-studio.css";
+
 import { useCallback, useEffect, useState } from "react";
 import { Download, Eye, FileBarChart2, Layers, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -112,7 +114,283 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="nrp-page space-y-6">
+
+      <section
+        className="nrp-hero"
+
+        onPointerMove={(event) => {
+
+          const hero = event.currentTarget;
+          const rect = hero.getBoundingClientRect();
+
+          hero.style.setProperty(
+            "--nrp-light-x",
+            `${event.clientX - rect.left}px`
+          );
+
+          hero.style.setProperty(
+            "--nrp-light-y",
+            `${event.clientY - rect.top}px`
+          );
+
+        }}
+
+        onPointerLeave={(event) => {
+
+          event.currentTarget.style.removeProperty(
+            "--nrp-light-x"
+          );
+
+          event.currentTarget.style.removeProperty(
+            "--nrp-light-y"
+          );
+
+        }}
+      >
+
+        <div
+          className="nrp-hero-grid"
+          aria-hidden="true"
+        />
+
+
+        <div className="nrp-hero-copy">
+
+          <div className="nrp-eyebrow">
+
+            <FileBarChart2 size={15} />
+
+            NEXUS PERFORMANCE INTELLIGENCE
+
+          </div>
+
+
+          <h1>
+
+            Reports <span>& Analytics</span>
+
+          </h1>
+
+
+          <p>
+
+            Explore sponsor deliverables, review
+            reporting evidence and access your
+            matchday reports.
+
+          </p>
+
+
+          <div className="nrp-hero-tags">
+
+            <span>
+
+              <ShieldCheck size={14} />
+
+              Sponsor Compliance
+
+            </span>
+
+
+            <span>
+
+              <FileBarChart2 size={14} />
+
+              Reporting Center
+
+            </span>
+
+          </div>
+
+        </div>
+
+
+        {/* Decorative visualization only.
+            Not derived from actual report data. */}
+
+        <div
+          className="nrp-analytics-visual"
+          aria-hidden="true"
+        >
+
+          <div className="nrp-visual-heading">
+
+            <span>
+
+              REPORTING INTELLIGENCE
+
+            </span>
+
+            <span className="nrp-visual-dot" />
+
+          </div>
+
+
+          <div className="nrp-chart">
+
+            <div className="nrp-chart-grid" />
+
+            <div className="nrp-bars">
+
+              {[
+
+                35, 52, 44, 68,
+                56, 79, 67, 92,
+
+              ].map((height, index) => (
+
+                <span
+                  key={index}
+                  className="nrp-bar"
+                  style={{
+                    height: `${height}%`,
+                    animationDelay: `${index * 90}ms`,
+                  }}
+                />
+
+              ))}
+
+            </div>
+
+
+            <svg
+              className="nrp-chart-line"
+              viewBox="0 0 400 140"
+              preserveAspectRatio="none"
+              fill="none"
+            >
+
+              <path
+
+                d="
+                  M0 115
+                  L55 90
+                  L110 100
+                  L165 65
+                  L220 78
+                  L275 40
+                  L330 53
+                  L400 12
+                "
+
+                stroke="#76f5cf"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+
+              />
+
+              {[
+                [0, 115],
+                [55, 90],
+                [110, 100],
+                [165, 65],
+                [220, 78],
+                [275, 40],
+                [330, 53],
+                [400, 12],
+              ].map(([x, y], index) => (
+
+                <circle
+                  key={index}
+                  cx={x}
+                  cy={y}
+                  r="3.5"
+                  fill="#76f5cf"
+                  style={{
+                    animationDelay: `${index * 120}ms`,
+                  }}
+                />
+
+              ))}
+
+            </svg>
+
+          </div>
+
+
+          <div className="nrp-visual-footer">
+
+            Decorative analytics visualization
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      {/* Reporting capabilities — not fake metrics. */}
+
+      <section className="nrp-capabilities">
+
+        {[
+          {
+            icon: Layers,
+            title: "Report Library",
+            description: "Access available studio reports",
+            tone: "cyan",
+          },
+
+          {
+            icon: ShieldCheck,
+            title: "Sponsor Evidence",
+            description: "Review compliance documentation",
+            tone: "green",
+          },
+
+          {
+            icon: FileBarChart2,
+            title: "Report Documents",
+            description: "Preview reporting deliverables",
+            tone: "violet",
+          },
+
+        ].map((item, index) => {
+
+          const Icon = item.icon;
+
+          return (
+
+            <div
+              key={item.title}
+              className="nrp-capability"
+              data-tone={item.tone}
+              style={{
+                animationDelay: `${index * 90}ms`,
+              }}
+            >
+
+              <div className="nrp-capability-icon">
+
+                <Icon size={24} />
+
+              </div>
+
+              <div>
+
+                <strong>{item.title}</strong>
+
+                <p>{item.description}</p>
+
+              </div>
+
+              <span className="nrp-capability-index">
+
+                0{index + 1}
+
+              </span>
+
+            </div>
+
+          );
+
+        })}
+
+      </section>
+
+
       <PageHeader title={t.reports.title} subtitle={t.reports.subtitle} />
 
       {errorMsg ? (
@@ -146,11 +424,11 @@ export default function ReportsPage() {
             />
           </div>
 
-          <Card>
-            <CardHeader>
+          <Card className="nrp-card">
+            <CardHeader className="nrp-card-header">
               <CardTitle>{t.reports.perSponsor}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="nrp-card-content">
               {summary.length === 0 ? (
                 <EmptyState icon={<ShieldCheck className="h-4 w-4" />} message={t.common.empty} />
               ) : (
@@ -193,11 +471,11 @@ export default function ReportsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
+          <Card className="nrp-card">
+            <CardHeader className="nrp-card-header">
               <CardTitle>{t.reports.pdfList}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="nrp-card-content">
               {reports.length === 0 ? (
                 <EmptyState icon={<FileBarChart2 className="h-4 w-4" />} message={t.common.empty} />
               ) : (
@@ -238,7 +516,7 @@ export default function ReportsPage() {
       )}
 
       <Dialog open={Boolean(previewItem)} onOpenChange={(open) => !open && setPreviewItem(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="nrp-dialog max-w-lg">
           <DialogHeader>
             <DialogTitle>{previewItem?.filename}</DialogTitle>
             <DialogDescription>{previewItem?.week_label}</DialogDescription>

@@ -52,8 +52,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
           }
         } catch {
-          // Fall through to demo storage
+          // Live authentication failed.
         }
+
+        if (active) {
+          setUser(null);
+          setLoading(false);
+        }
+
+        return;
       }
 
       const raw = window.localStorage.getItem(DEMO_USER_KEY);
@@ -74,6 +81,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInDemo = (name = "Nadia Mansour") => {
+
+    if (isSupabaseBrowserConfigured()) {
+      return;
+    }
     const demoUser: ReviewerUser = {
       id: "11111111-0000-4000-8000-000000000001",
       name,
@@ -103,6 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error || !data.user) {
       return { error: error?.message ?? "Authentication failed" };
     }
+    window.localStorage.removeItem(DEMO_USER_KEY);
+
     setUser({
       id: data.user.id,
       name:
