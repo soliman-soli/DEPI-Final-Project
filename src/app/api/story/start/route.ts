@@ -4,6 +4,10 @@ import { z } from "zod";
 import { requireAuthorizedUser } from "@/lib/auth/server-reviewer";
 import { callN8nWebhook, resolveN8nWebhookUrl } from "@/lib/n8n/client";
 import { checkOutboxRateLimit, stripHtml } from "@/lib/outbox/validation";
+import {
+  getSupabaseAdminClient,
+  isSupabaseServerConfigured,
+} from "@/lib/supabase/server";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
 
 const StoryStartSchema = z.object({
@@ -37,7 +41,7 @@ export async function POST(req: Request) {
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Rate limit exceeded" },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
     );
   }
 
@@ -52,7 +56,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid story configuration", details: parsed.error.flatten() },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -60,12 +64,38 @@ export async function POST(req: Request) {
   if (!url) {
     return NextResponse.json(
       { error: "N8N_INTAKE_WEBHOOK_URL is not configured on the server." },
-      { status: 503 },
+      { status: 503 }
     );
   }
 
   const jobId = randomUUID();
   const t0 = Date.now();
+  const supabase = getSupabaseAdminClient();
+  let matchId: string | null = null;
+  let runId: string | null = null;
+
+  if (supabase && isSupabaseServerConfigured()) {
+    const { data: matchRow } = await supabase
+      .from("matches")
+      .select("id")
+      .eq("external_id", parsed.data.external_id)
+      .maybeSingle();
+    matchId = (matchRow as { id?: string } | null)?.id ?? null;
+
+    const { data: runRow } = await supabase
+      .from("pipeline_runs")
+      .insert({
+        match_id: matchId,
+        external_id: parsed.data.external_id,
+        workflow: "story_generation",
+        status: "running",
+        current_step: "dispatching_story_planner",
+      })
+      .select("id")
+      .maybeSingle();
+    runId = (runRow as { id?: string } | null)?.id ?? null;
+  }
+
   const steps: ExecutionTraceStep[] = [
     {
       id: "validate-story-config",
@@ -73,7 +103,7 @@ export async function POST(req: Request) {
       layer: "Portal",
       status: "done",
       durationMs: 1,
-      evidence: parsed.data,
+      evidence: { ...parsed.data, match_id: matchId, run_id: runId },
     },
   ];
 
@@ -86,16 +116,47 @@ export async function POST(req: Request) {
     {
       event_type: "match_story",
       job_id: jobId,
+      run_id: runId,
+      match_id: matchId,
       ...parsed.data,
     },
-    8000,
+    10000
   );
 
   if (!liveRes.ok || !liveRes.data) {
+    const errText = liveRes.error || "Failed to start n8n Match Story workflow";
+    const isTimeout = errText.includes("408") || /abort|timeout/i.test(errText);
+    if (supabase && runId) {
+      await supabase
+        .from("pipeline_runs")
+        .update({
+          status: "failed",
+          current_step: isTimeout ? "n8n_timeout" : "story_dispatch_failed",
+          error: errText,
+          finished_at: new Date().toISOString(),
+        })
+        .eq("id", runId);
+    }
     return NextResponse.json(
-      { error: liveRes.error || "Failed to start n8n Match Story workflow" },
-      { status: 502 },
+      { error: errText, run_id: runId },
+      { status: isTimeout ? 504 : 502 }
     );
+  }
+
+  const plannedCount = liveRes.data.moments?.length ?? 0;
+  if (supabase && runId) {
+    await supabase
+      .from("pipeline_runs")
+      .update({
+        status: plannedCount > 0 ? "succeeded" : "running",
+        current_step:
+          plannedCount > 0
+            ? "packages_ready_for_review"
+            : "extracting_moments_and_drafting",
+        moments_created: plannedCount,
+        finished_at: plannedCount > 0 ? new Date().toISOString() : null,
+      })
+      .eq("id", runId);
   }
 
   const mergedSteps: ExecutionTraceStep[] =
@@ -110,8 +171,10 @@ export async function POST(req: Request) {
             status: "done",
             durationMs: Math.max(1, Date.now() - t0),
             evidence: {
+              run_id: runId,
+              match_id: matchId,
               external_id: parsed.data.external_id,
-              moments_planned: liveRes.data.moments?.length ?? 0,
+              moments_planned: plannedCount,
             },
           },
         ];
@@ -119,11 +182,13 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       ok: true,
+      run_id: runId,
+      match_id: matchId,
       job_id: liveRes.data.job_id ?? jobId,
       external_id: parsed.data.external_id,
       moments: liveRes.data.moments ?? [],
       steps: mergedSteps,
     },
-    { status: 202 },
+    { status: 202 }
   );
 }

@@ -138,10 +138,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       if (!isLive) {
         const items = listClientPackagesHydrated();
         setPendingCount(
-          items.filter(
-            (p) =>
-              p.pkg.status === "in_review" ||
-              p.pkg.status === "changes_requested"
+          items.filter((p) =>
+            ["pending_review", "in_review", "changes_requested", "needs_attention"].includes(
+              p.pkg.status
+            )
           ).length
         );
         setOutputMode(getClientOutputMode());
@@ -155,10 +155,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
       if (appRes.ok) {
         const json = (await appRes.json()) as { items?: HydratedPackage[] };
-        const count = (json.items ?? []).filter(
-          (p) =>
-            p.pkg.status === "in_review" ||
-            p.pkg.status === "changes_requested"
+        const count = (json.items ?? []).filter((p) =>
+          ["pending_review", "in_review", "changes_requested", "needs_attention"].includes(
+            p.pkg.status
+          )
         ).length;
         setPendingCount(count);
       }

@@ -134,10 +134,25 @@ export const AgentReplySchema = z.object({
   simulated: z.boolean().optional().default(true),
 });
 
+export const PipelineUpdateSchema = z.object({
+  type: z.literal("pipeline.update"),
+  run_id: cleanText(120).nullable().optional(),
+  match_id: cleanText(120).nullable().optional(),
+  external_id: cleanText(120).nullable().optional(),
+  package_id: cleanText(120).nullable().optional().default(null),
+  status: z.enum(["queued", "running", "succeeded", "failed", "needs_attention"]),
+  current_step: cleanRequiredText(160),
+  moments_created: z.number().int().min(0).max(100).optional(),
+  error: cleanText(2000).nullable().optional(),
+  needs_attention_reason: cleanText(1000).nullable().optional(),
+  simulated: z.boolean().optional().default(false),
+});
+
 export const OutboxEventInputSchema = z.discriminatedUnion("type", [
   SocialPostSchema,
   AlertOutboxSchema,
   AgentReplySchema,
+  PipelineUpdateSchema,
 ]);
 
 export type ValidatedOutboxInput = z.infer<typeof OutboxEventInputSchema>;

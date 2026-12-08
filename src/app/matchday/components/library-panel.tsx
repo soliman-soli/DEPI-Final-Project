@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Download, Library, Search, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CheckSquare, Download, Library, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
 import { getMatchScore, getMatchTeams } from "@/lib/football/dossier";
 import { emitStudioRefresh, useRealtimeFeed } from "@/hooks/use-realtime-feed";
 import { listClientMatchesWithPackages } from "@/lib/data/demo-persistence";
-import type { ContentPackageRecord, MatchRecord } from "@/lib/supabase/types";
+import type { ContentPackageRecord, MatchRecord, PipelineRunRecord } from "@/lib/supabase/types";
 import type { LibraryFixtureItem } from "@/app/api/library/list/route";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,7 @@ export default function MatchLibraryPage() {
   >([]);
   const [loadingFixtures, setLoadingFixtures] = useState(false);
   const [importingId, setImportingId] = useState<string | number | null>(null);
+  const [recentRuns, setRecentRuns] = useState<PipelineRunRecord[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sessionImports, setSessionImports] = useState<number>(0);
@@ -64,10 +65,18 @@ export default function MatchLibraryPage() {
         setImportedMatches(listClientMatchesWithPackages());
         return;
       }
-      const res = await fetch("/api/matches", { cache: "no-store" });
-      if (!res.ok) return;
-      const json = await res.json();
-      setImportedMatches(json.items ?? []);
+      const [mRes, rRes] = await Promise.all([
+        fetch("/api/matches", { cache: "no-store" }),
+        fetch("/api/pipeline-runs", { cache: "no-store" }),
+      ]);
+      if (mRes.ok) {
+        const json = await mRes.json();
+        setImportedMatches(json.items ?? []);
+      }
+      if (rRes.ok) {
+        const rJson = (await rRes.json()) as { runs?: PipelineRunRecord[] };
+        setRecentRuns(rJson.runs ?? []);
+      }
     } catch {
       // ignore non-fatal load
     }
@@ -134,6 +143,7 @@ export default function MatchLibraryPage() {
       });
       const json = (await res.json()) as {
         ok?: boolean;
+        alreadyImported?: boolean;
         external_id?: string;
         summary?: string | null;
         warnings?: string[];
@@ -162,9 +172,11 @@ export default function MatchLibraryPage() {
       );
 
       toast.success(
-        json.summary
-          ? `${fixture.home_team} vs ${fixture.away_team}: ${json.summary}`
-          : tr("Import queued with n8n Match Library", "تم إرسال طلب الاستيراد إلى n8n")
+        json.alreadyImported
+          ? tr("Match dossier refreshed (upserted cleanly)", "تم تحديث ملف المباراة بدون تكرار")
+          : json.summary
+            ? `${fixture.home_team} vs ${fixture.away_team}: ${json.summary}`
+            : tr("Import queued with n8n Match Library", "تم إرسال طلب الاستيراد إلى n8n")
       );
       emitStudioRefresh("match_imported");
       void loadImportedMatches();
@@ -396,12 +408,39 @@ export default function MatchLibraryPage() {
             <span>{tr("Imported match dossiers in Supabase", "المباريات المستوردة في النظام")}</span>
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {recentRuns.length > 0 && (
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--elevated)] p-3 text-xs">
+              <div className="mb-1.5 font-semibold text-[var(--text)]">
+                {tr("Recent pipeline runs", "آخر عمليات المعالجة")}
+              </div>
+              <div className="space-y-1">
+                {recentRuns.slice(0, 3).map((r) => (
+                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-mono text-[var(--text-2)]">
+                      {r.workflow} · {r.external_id ?? "—"} · {r.current_step.replace(/_/g, " ")}
+                    </span>
+                    <Badge
+                      variant={
+                        r.status === "failed"
+                          ? "danger"
+                          : r.status === "succeeded"
+                            ? "success"
+                            : "warning"
+                      }
+                    >
+                      {r.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {importedMatches.length === 0 ? (
             <EmptyState
               icon={<Library className="h-4 w-4" />}
               message={tr(
-                "No matches have been imported yet. Query fixtures above and import one to start.",
+                "No matches imported yet. Query fixtures above and import one to start.",
                 "لم يتم استيراد أي مباراة بعد."
               )}
             />
@@ -411,6 +450,11 @@ export default function MatchLibraryPage() {
                 const { home, away } = getMatchTeams(match.payload);
                 const score = getMatchScore(match.payload);
                 const pkgs = packages ?? (pkg ? [pkg] : []);
+                const reviewReady = pkgs.filter((p) =>
+                  ["pending_review", "in_review", "changes_requested", "needs_attention"].includes(
+                    p.status
+                  )
+                ).length;
                 return (
                   <div
                     key={match.id}
@@ -436,7 +480,18 @@ export default function MatchLibraryPage() {
                         {match.payload.sponsor} · {pkgs.length} {tr("moments", "لحظات")}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {reviewReady > 0 && (
+                        <Link href={`/approvals?match=${encodeURIComponent(match.id)}`}>
+                          <Button size="sm" variant="secondary">
+                            <CheckSquare className="h-3.5 w-3.5 text-[var(--success-text)]" />
+                            <span>
+                              {reviewReady}{" "}
+                              {tr("moments ready for review", "لحظات جاهزة للمراجعة")}
+                            </span>
+                          </Button>
+                        </Link>
+                      )}
                       <Link href={`/matchday?tab=story&external_id=${encodeURIComponent(match.external_id)}`}>
                         <Button size="sm">
                           <Sparkles className="h-3.5 w-3.5" />
