@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 
 /* ==========================================
@@ -44,6 +45,28 @@
   --surface: var(--panel);
   --muted: var(--text-2);
   --highlight: var(--accent);
+
+  /* Typography */
+
+  --nexus-font-ui:
+    var(--font-plex-sans, Arial),
+    var(--font-nexus-arabic, Arial),
+    system-ui,
+    -apple-system,
+    sans-serif;
+
+  --nexus-font-arabic:
+    var(--font-nexus-arabic, Arial),
+    var(--font-plex-sans, Arial),
+    system-ui,
+    sans-serif;
+
+  --nexus-font-code:
+    var(--font-plex-mono, monospace),
+    ui-monospace,
+    monospace;
+
+  --nexus-font-current: var(--nexus-font-ui);
 }
 
 /* ==========================================
@@ -120,23 +143,11 @@
   --color-success: var(--success);
   --color-info: var(--info);
 
-  --font-sans:
-    var(--font-plex-sans),
-    var(--font-arabic),
-    system-ui,
-    -apple-system,
-    sans-serif;
+  --font-sans: var(--nexus-font-current);
 
-  --font-arabic:
-    var(--font-arabic),
-    var(--font-plex-sans),
-    system-ui,
-    sans-serif;
+  --font-arabic: var(--nexus-font-arabic);
 
-  --font-mono:
-    var(--font-plex-mono),
-    ui-monospace,
-    monospace;
+  --font-mono: var(--nexus-font-code);
 }
 
 /* ==========================================
@@ -154,6 +165,13 @@ html {
   color: var(--text);
 
   scroll-behavior: smooth;
+
+  font-family: var(--nexus-font-ui);
+}
+
+html[dir="rtl"],
+html[lang="ar"] {
+  --nexus-font-current: var(--nexus-font-arabic);
 }
 
 body {
@@ -164,16 +182,30 @@ body {
   background-color: var(--canvas);
   color: var(--text);
 
-  font-family: var(--font-sans);
+  font-family: var(--nexus-font-current);
   font-size: 14px;
   font-weight: 400;
+
+  line-height: 1.65;
+
+  letter-spacing: -0.015em;
 
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-html[dir="rtl"] body {
-  font-family: var(--font-arabic);
+html[dir="rtl"] body,
+html[lang="ar"] body {
+  font-family: var(--nexus-font-arabic);
+  letter-spacing: 0;
+  line-height: 1.85;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 /* ==========================================
