@@ -339,7 +339,7 @@ export async function recordApprovalDecision(input: {
       {
         p_package_id: input.packageId,
         p_decision: input.decision,
-        p_reviewer_id: input.reviewerId,
+        p_reviewer_id: input.reviewerId || null,
         p_reviewer_name: input.reviewerName,
         p_reviewer_role: role,
         p_comment: input.comment,

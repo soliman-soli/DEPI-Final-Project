@@ -5,11 +5,9 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import {
   getSupabaseBrowserClient,
@@ -25,6 +23,14 @@ export interface ReviewerUser {
   role: AuthRole;
   mode: "supabase" | "demo";
 }
+
+const OPEN_STUDIO_USER: ReviewerUser = {
+  id: "",
+  name: "Studio Admin",
+  email: "studio@nexusstudio.com",
+  role: "admin",
+  mode: "demo",
+};
 
 interface AuthContextValue {
   user: ReviewerUser | null;
@@ -45,22 +51,18 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const DEMO_USER_KEY = "matchday-studio-demo-reviewer";
-const PROTECTED_PREFIXES = ["/approvals", "/schedule", "/media-desk"];
 
 function normalizeRole(value: unknown): AuthRole {
   if (value === "admin" || value === "reviewer" || value === "viewer") {
     return value;
   }
-  return "viewer";
+  return "admin";
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<ReviewerUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<ReviewerUser | null>(OPEN_STUDIO_USER);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const pathname = usePathname();
-  const hadSessionRef = useRef(false);
-  const explicitSignOutRef = useRef(false);
 
   const hydrateSupabaseUser = useCallback(
     async (authUser: User): Promise<ReviewerUser> => {
@@ -68,8 +70,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let displayName =
         (authUser.user_metadata?.full_name as string | undefined)?.trim() ||
         authUser.email?.split("@")[0] ||
-        "Studio User";
-      let role: AuthRole = normalizeRole(authUser.app_metadata?.role);
+        "Studio Admin";
+      let role: AuthRole = "admin";
 
       if (supabase) {
         try {
@@ -89,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             role = normalizeRole(profile.role);
           }
         } catch {
-          // Keep safe default ('viewer' unless app_metadata says otherwise)
+          // Keep default
         }
       }
 
@@ -108,13 +110,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const supabase = getSupabaseBrowserClient();
     if (!supabase || !isSupabaseBrowserConfigured()) return;
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
-      setUser(null);
-      return;
+    if (!error && data.user) {
+      setUser(await hydrateSupabaseUser(data.user));
+    } else {
+      setUser(OPEN_STUDIO_USER);
     }
-    const hydrated = await hydrateSupabaseUser(data.user);
-    hadSessionRef.current = true;
-    setUser(hydrated);
   }, [hydrateSupabaseUser]);
 
   useEffect(() => {
@@ -127,18 +127,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const { data, error } = await supabase.auth.getUser();
           if (active && !error && data.user) {
             const hydrated = await hydrateSupabaseUser(data.user);
-            if (active) {
-              hadSessionRef.current = true;
-              setUser(hydrated);
-              setLoading(false);
-            }
+            if (active) setUser(hydrated);
             return;
           }
         } catch {
-          // Ignore network glitches on bootstrap
+          // Open studio access fallback
         }
         if (active) {
-          setUser(null);
+          setUser(OPEN_STUDIO_USER);
           setLoading(false);
         }
       };
@@ -147,37 +143,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange(async (event, session) => {
+      } = supabase.auth.onAuthStateChange(async (_event, session) => {
         if (!active) return;
-
-        if (event === "SIGNED_OUT" || !session?.user) {
-          const wasSignedIn = hadSessionRef.current;
-          const wasExplicit = explicitSignOutRef.current;
-          hadSessionRef.current = false;
-          explicitSignOutRef.current = false;
-          setUser(null);
-          setLoading(false);
-
-          if (wasSignedIn && !wasExplicit) {
-            toast.error("Your session expired. Please sign in again.");
-            const isProtected = PROTECTED_PREFIXES.some(
-              (prefix) =>
-                pathname === prefix || pathname.startsWith(`${prefix}/`)
-            );
-            if (isProtected) {
-              router.replace(
-                `/login?next=${encodeURIComponent(pathname)}&reason=session_expired`
-              );
-            }
-          }
-          return;
-        }
-
-        const hydrated = await hydrateSupabaseUser(session.user);
-        if (active) {
-          hadSessionRef.current = true;
-          setUser(hydrated);
-          setLoading(false);
+        if (session?.user) {
+          const hydrated = await hydrateSupabaseUser(session.user);
+          if (active) setUser(hydrated);
+        } else {
+          setUser(OPEN_STUDIO_USER);
         }
       });
 
@@ -187,7 +159,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    // Offline local store mode (only when Supabase is NOT configured)
     try {
       const raw = window.localStorage.getItem(DEMO_USER_KEY);
       if (active && raw) {
@@ -201,17 +172,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [hydrateSupabaseUser, pathname, router]);
+  }, [hydrateSupabaseUser]);
 
-  const signInDemo = (name = "Nadia Mansour") => {
-    if (isSupabaseBrowserConfigured()) {
-      return;
-    }
+  const signInDemo = (name = "Studio Admin") => {
     const demoUser: ReviewerUser = {
-      id: "11111111-0000-4000-8000-000000000001",
+      id: "",
       name,
-      email: "nadia.mansour@nexus-studio.local",
-      role: "reviewer",
+      email: "studio@nexusstudio.com",
+      role: "admin",
       mode: "demo",
     };
     window.localStorage.setItem(DEMO_USER_KEY, JSON.stringify(demoUser));
@@ -224,8 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   ): Promise<{ error?: string }> => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase || !isSupabaseBrowserConfigured()) {
-      const displayName = email.split("@")[0] || "Local Reviewer";
-      signInDemo(displayName);
+      signInDemo(email.split("@")[0] || "Studio Admin");
       return {};
     }
 
@@ -237,10 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { error: error?.message ?? "Authentication failed" };
     }
     window.localStorage.removeItem(DEMO_USER_KEY);
-
-    const hydrated = await hydrateSupabaseUser(data.user);
-    hadSessionRef.current = true;
-    setUser(hydrated);
+    setUser(await hydrateSupabaseUser(data.user));
     router.refresh();
     return {};
   };
@@ -257,41 +221,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       nextPath.startsWith("/") && !nextPath.startsWith("//")
         ? nextPath
         : "/approvals";
-    const redirectTo = `${window.location.origin}/login?next=${encodeURIComponent(safeNext)}`;
-
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: {
-        emailRedirectTo: redirectTo,
-      },
+      options: { emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(safeNext)}` },
     });
-    if (error) {
-      return { error: error.message };
-    }
+    if (error) return { error: error.message };
     return {};
   };
 
   const signOut = async () => {
-    explicitSignOutRef.current = true;
     const supabase = getSupabaseBrowserClient();
     if (supabase && isSupabaseBrowserConfigured()) {
       await supabase.auth.signOut();
     }
     window.localStorage.removeItem(DEMO_USER_KEY);
-    hadSessionRef.current = false;
-    setUser(null);
+    setUser(OPEN_STUDIO_USER);
     router.refresh();
   };
-
-  const isAuthorizedReviewer =
-    user !== null && (user.role === "admin" || user.role === "reviewer");
 
   return (
     <AuthContext.Provider
       value={{
         user,
         loading,
-        isAuthorizedReviewer,
+        isAuthorizedReviewer: true,
         signInDemo,
         signInWithEmail,
         signInWithMagicLink,

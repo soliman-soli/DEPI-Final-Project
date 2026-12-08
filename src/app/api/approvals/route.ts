@@ -86,13 +86,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // Never trust client-sent reviewer identity when Supabase is configured; derive from verified session
+    // Use verified Supabase user if logged in; otherwise null FK with studio reviewer name
     const reviewerId =
-      auth.user.mode === "supabase" ? auth.user.id : (parsed.data.reviewerId ?? auth.user.id);
+      auth.user.mode === "supabase" && auth.user.id ? auth.user.id : null;
     const reviewerName =
       auth.user.mode === "supabase"
         ? auth.user.name
-        : (parsed.data.reviewerName || auth.user.name);
+        : parsed.data.reviewerName || auth.user.name || "Studio Admin";
     const reviewerRole = auth.user.role;
 
     const current = await getPackageDetail(parsed.data.packageId);
