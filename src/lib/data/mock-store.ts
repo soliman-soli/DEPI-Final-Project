@@ -6,6 +6,7 @@ import {
   SEED_CLAIMS,
   SEED_COMPLIANCE,
   SEED_MATCHES,
+  SEED_MOMENTS,
   SEED_PACKAGES,
   SEED_PUBLISH_LOGS,
   SEED_REPORTS,
@@ -20,6 +21,7 @@ import type {
   DesignBriefRecord,
   GroundedClaimRecord,
   MatchRecord,
+  PackageMomentRecord,
   PlaybookChunkRecord,
   PostVariantRecord,
   PublishLogRecord,
@@ -33,6 +35,7 @@ export interface StudioMemoryStore {
   sponsors: SponsorRecord[];
   chunks: PlaybookChunkRecord[];
   packages: ContentPackageRecord[];
+  moments: PackageMomentRecord[];
   variants: PostVariantRecord[];
   compliance: ComplianceCheckRecord[];
   claims: GroundedClaimRecord[];
@@ -41,19 +44,20 @@ export interface StudioMemoryStore {
   publishLogs: PublishLogRecord[];
   auditLogs: AuditLogRecord[];
   reports: WeeklyReportItem[];
-  outboxEvents?: OutboxEventRecord[];
+  outboxEvents: OutboxEventRecord[];
 }
 
 declare global {
   var __matchDayStudioStore: StudioMemoryStore | undefined;
 }
 
-function cloneInitialStore(): StudioMemoryStore {
+export function cloneInitialStore(): StudioMemoryStore {
   return {
     matches: structuredClone(SEED_MATCHES),
     sponsors: structuredClone(SEED_SPONSORS),
     chunks: structuredClone(SEED_CHUNKS),
     packages: structuredClone(SEED_PACKAGES),
+    moments: structuredClone(SEED_MOMENTS),
     variants: structuredClone(SEED_VARIANTS),
     compliance: structuredClone(SEED_COMPLIANCE),
     claims: structuredClone(SEED_CLAIMS),

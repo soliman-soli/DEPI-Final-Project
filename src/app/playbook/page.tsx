@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { BookOpen, Database, FileText, FileUp, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
-import "../nexus-compliance.css";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
@@ -38,7 +37,7 @@ import type { ExecutionTraceStep } from "@/lib/trace/types";
 function createSamplePlaybookFile(): File {
   const bodyText =
     "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
-  return new File([bodyText], "vortex-hyperpulse-playbook-2026.pdf", {
+  return new File([bodyText], "matchday-sponsor-playbook.pdf", {
     type: "application/pdf",
   });
 }
@@ -251,14 +250,11 @@ export default function PlaybookPage() {
   };
 
   return (
-    <div className="nexus-compliance nexus-playbook space-y-6">
-      <div className="nexus-compliance-hero">
-      <div className="nexus-compliance-kicker"><BookOpen size={15} /> NEXUS / KNOWLEDGE BASE</div>
+    <div className="space-y-6">
       <PageHeader
         title={t.playbook.title}
         subtitle={t.playbook.subtitle}
       />
-      </div>
 
       {errorMsg ? (
         <ErrorState
@@ -289,7 +285,7 @@ export default function PlaybookPage() {
 
       {/* 2. Upload PDF + Search Indexed Rules */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="nexus-compliance-card">
+        <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle>{t.playbook.uploadTitle}</CardTitle>
@@ -327,8 +323,10 @@ export default function PlaybookPage() {
                 </select>
               </div>
 
-              <label className="nexus-playbook-upload flex cursor-pointer flex-col items-center justify-center gap-3 text-center">
-                <span className="nexus-compliance-icon"><FileUp size={25} /></span>
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--elevated)] px-4 py-6 text-center transition-colors hover:bg-[var(--hover)]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--panel)] text-[var(--accent)]">
+                  <FileUp size={20} />
+                </span>
                 <span className="text-[13px] text-[var(--text-2)]">
                   {selectedFile
                     ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
@@ -344,9 +342,8 @@ export default function PlaybookPage() {
               </label>
 
               {ingesting ? (
-                <div role="status" className="nexus-ingest-status">
-                  <div className="nexus-ingest-track"><span /></div>
-                  <p>{tr("Processing PDF — awaiting response", "جاري معالجة الملف — في انتظار النتيجة")}</p>
+                <div role="status" className="rounded-md border border-[var(--border)] bg-[var(--elevated)] px-3 py-2 text-xs text-[var(--text-2)]">
+                  {tr("Processing PDF — awaiting response", "جاري معالجة الملف — في انتظار النتيجة")}
                 </div>
               ) : null}
 
@@ -371,7 +368,7 @@ export default function PlaybookPage() {
           </CardContent>
         </Card>
 
-        <Card className="nexus-compliance-card">
+        <Card>
           <CardHeader>
             <CardTitle>{t.playbook.searchTitle}</CardTitle>
           </CardHeader>
@@ -398,7 +395,7 @@ export default function PlaybookPage() {
                 {chunks.map((chunk) => (
                   <div
                     key={chunk.id}
-                    className="nexus-playbook-chunk space-y-2"
+                    className="space-y-2 rounded-md border border-[var(--border)] bg-[var(--elevated)] p-3"
                   >
                     <div className="flex items-center justify-between font-mono text-[11px] text-[var(--text-3)]">
                       <span>Page {chunk.source_page}</span>
@@ -421,7 +418,7 @@ export default function PlaybookPage() {
 
       {/* 3. Sponsors Rules Directory + Add Sponsor */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="nexus-compliance-card overflow-hidden lg:col-span-2">
+        <Card className="overflow-hidden lg:col-span-2">
           <CardHeader>
             <CardTitle>{t.playbook.sponsorsTitle}</CardTitle>
           </CardHeader>
@@ -483,7 +480,7 @@ export default function PlaybookPage() {
           </Table>
         </Card>
 
-        <Card className="nexus-compliance-card">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Plus className="h-4 w-4 text-[var(--accent)]" />

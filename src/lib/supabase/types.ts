@@ -10,28 +10,74 @@ export type Platform = "x" | "instagram" | "linkedin";
 export type VariantLanguage = "en" | "ar-eg";
 export type ApprovalDecision = "approved" | "changes_requested" | "rejected";
 
+export interface FootballTeamEntry {
+  id?: number | string;
+  name: string;
+  tag?: string;
+  score?: number;
+  logo?: string;
+}
+
+export interface FootballMatchEvent {
+  id?: string | number;
+  minute: number;
+  extra?: number | null;
+  type: string;
+  detail: string;
+  team: string;
+  player: string;
+  assist?: string | null;
+}
+
+export interface FootballMatchStatistics {
+  possession?: { home: string | number; away: string | number };
+  shots?: { home: number; away: number };
+  shots_on_target?: { home: number; away: number };
+  xg?: { home: string | number; away: string | number };
+  [key: string]: { home: string | number; away: string | number } | undefined;
+}
+
+export interface FootballTopPlayer {
+  name: string;
+  team?: string;
+  position?: string;
+  rating?: string | number;
+  goals?: number;
+  assists?: number;
+}
+
 export interface MatchPayload {
   league: string;
-  format: string;
-  teams: {
-    home: { name: string; tag: string; score: number };
-    away: { name: string; tag: string; score: number };
+  country?: string;
+  season?: number | string;
+  round?: string;
+  format?: string;
+  date?: string;
+  venue?: string;
+  referee?: string;
+  teams: FootballTeamEntry[] | { home: FootballTeamEntry; away: FootballTeamEntry };
+  score?: {
+    ft?: { home: number; away: number };
+    ht?: { home: number; away: number };
   };
   winner: string;
-  mvp: {
+  mvp?: {
     player: string;
-    role: string;
-    kda: string;
-    damage_share: string;
+    role?: string;
+    team?: string;
+    rating?: string | number;
+    goals?: number;
+    assists?: number;
   };
-  key_stats: {
-    game3_duration?: string;
-    game2_duration?: string;
-    gold_diff_at_25: string;
-    barons_secured: number;
-  };
+  key_stats?: Record<string, string | number | undefined>;
+  events?: FootballMatchEvent[];
+  statistics?: FootballMatchStatistics;
+  top_players?: FootballTopPlayer[];
   sponsor: string;
   verified_source: string;
+  match_status?: string;
+  is_historical?: boolean;
+  fixture_id?: number | string;
 }
 
 export interface MatchRecord {
@@ -39,6 +85,22 @@ export interface MatchRecord {
   external_id: string;
   payload: MatchPayload;
   status: string;
+  created_at: string;
+}
+
+export interface PackageMomentRecord {
+  id: string;
+  package_id: string;
+  match_id: string;
+  kind: string;
+  minute: number | null;
+  title: string | null;
+  importance: number | null;
+  facts: Array<{ label?: string; claim?: string; source_path?: string } | string>;
+  image_url: string | null;
+  image_prompt: string | null;
+  scheduled_for: string | null;
+  moment: Record<string, unknown>;
   created_at: string;
 }
 
@@ -137,6 +199,7 @@ export interface AuditLogRecord {
 export interface HydratedPackage {
   pkg: ContentPackageRecord;
   match: MatchRecord;
+  moment: PackageMomentRecord | null;
   variants: PostVariantRecord[];
   compliance: ComplianceCheckRecord | null;
   claims: GroundedClaimRecord[];

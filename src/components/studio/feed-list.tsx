@@ -43,34 +43,41 @@ function resolveWorkflowSource(ev: AuditLogRecord): {
   }
   if (action.includes("guardrail")) {
     return {
-      tag: "WF3C · Guardrail",
+      tag: "Guardrail Lab",
       dotColor: "bg-[var(--warning)]",
       textColor: "text-[var(--warning-text)]",
     };
   }
-  if (action.includes("publish")) {
+  if (action === "social.post" || action.includes("publish")) {
     return {
-      tag: "WF3A · Publisher",
+      tag: "Publisher",
       dotColor: "bg-[var(--success)]",
       textColor: "text-[var(--success-text)]",
     };
   }
+  if (action === "agent.reply" || action === "alert") {
+    return {
+      tag: action === "agent.reply" ? "Media Desk" : "Outbox Alert",
+      dotColor: "bg-[var(--info)]",
+      textColor: "text-[var(--info-text)]",
+    };
+  }
   if (action.includes("playbook") || actor.includes("playbook")) {
     return {
-      tag: "WF5 · Playbook",
+      tag: "Playbook RAG",
       dotColor: "bg-[var(--info)]",
       textColor: "text-[var(--info-text)]",
     };
   }
   if (action.includes("approval") || action.includes("variant")) {
     return {
-      tag: "WF2 · Sign-off",
+      tag: "Portal Sign-off",
       dotColor: "bg-[var(--accent)]",
       textColor: "text-[var(--accent)]",
     };
   }
   return {
-    tag: "WF1 · Pipeline",
+    tag: "Match Story",
     dotColor: "bg-[var(--info)]",
     textColor: "text-[var(--info-text)]",
   };
@@ -85,7 +92,7 @@ export function FeedList({
   items,
   title,
   headerTag = "n8n + DB",
-  footerLabel = "Audit ledger append-only",
+  footerLabel = "Audit log & outbox",
   viewAllHref = "/audit",
   viewAllLabel = "View all",
   emptyMessage = "No activity recorded yet.",
@@ -120,22 +127,15 @@ export function FeedList({
                   className="space-y-1 px-4 py-3 transition-colors hover:bg-[var(--hover)]"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 font-mono font-medium",
-                        source.textColor,
-                      )}
-                    >
-                      <span
-                        className={cn("h-1.5 w-1.5 rounded-full", source.dotColor)}
-                      />
+                    <span className={cn("inline-flex items-center gap-1.5 font-medium", source.textColor)}>
+                      <span className={cn("h-1.5 w-1.5 rounded-full", source.dotColor)} />
                       <span>{source.tag}</span>
                     </span>
                     <span className="font-mono tabular-nums text-[var(--text-3)]">
                       {formatRelativeTime(ev.at)}
                     </span>
                   </div>
-                  <p className="truncate text-[12px] text-[var(--text-2)]">
+                  <p className="truncate text-[12.5px] leading-snug text-[var(--text-2)]">
                     {formatFeedDescription(ev)}
                   </p>
                 </li>
@@ -145,13 +145,13 @@ export function FeedList({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[11px]">
-        <span className="font-mono text-[var(--text-3)]">{footerLabel}</span>
+      <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--canvas)] px-4 py-2.5 text-[11px] text-[var(--text-3)]">
+        <span>{footerLabel}</span>
         <Link
           href={viewAllHref}
           className="font-medium text-[var(--accent)] hover:underline"
         >
-          {viewAllLabel}
+          {viewAllLabel} →
         </Link>
       </div>
     </Card>

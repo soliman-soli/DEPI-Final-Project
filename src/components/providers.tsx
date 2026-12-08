@@ -23,9 +23,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
               position="bottom-right"
               richColors
               toastOptions={{
-                className: "nxf-toast",
                 style: {
-                  borderRadius: "14px",
+                  borderRadius: "8px",
                   border: "1px solid var(--border)",
                   background: "var(--panel)",
                   color: "var(--text)",

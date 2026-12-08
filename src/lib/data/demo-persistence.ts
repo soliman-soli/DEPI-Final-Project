@@ -1,26 +1,7 @@
 "use client";
 
-import {
-  SEED_APPROVALS,
-  SEED_AUDIT_LOGS,
-  SEED_BRIEFS,
-  SEED_CHUNKS,
-  SEED_CLAIMS,
-  SEED_COMPLIANCE,
-  SEED_MATCHES,
-  SEED_PACKAGES,
-  SEED_PUBLISH_LOGS,
-  SEED_REPORTS,
-  SEED_SPONSORS,
-  SEED_VARIANTS,
-} from "@/lib/data/seed-data";
-import type { StudioMemoryStore } from "@/lib/data/mock-store";
-import {
-  buildSlackMessageEvent,
-  buildSlackUpdateEvent,
-  buildSocialPostEvents,
-  inferOutputMode,
-} from "@/lib/outbox/helpers";
+import { cloneInitialStore, type StudioMemoryStore } from "@/lib/data/mock-store";
+import { inferOutputMode } from "@/lib/outbox/helpers";
 import type { OutboxEventRecord, OutputMode } from "@/lib/outbox/types";
 import type {
   ApprovalDecision,
@@ -34,50 +15,31 @@ import type {
   SponsorRecord,
 } from "@/lib/supabase/types";
 
-const DEMO_DB_KEY = "matchday-studio:demo-db:v1";
-const ONBOARDING_KEY = "matchday-studio:onboarding:v1";
+const DEMO_DB_KEY = "matchday-studio:demo-db:v2";
+const ONBOARDING_KEY = "matchday-studio:onboarding:v2";
 
 export interface OnboardingState {
   dismissed: boolean;
-  demoMatch: boolean;
+  importedMatch: boolean;
+  storyGenerated: boolean;
   approved: boolean;
-  auditVisited: boolean;
-}
-
-function makeSeedStore(): StudioMemoryStore {
-  return {
-    matches: structuredClone(SEED_MATCHES),
-    sponsors: structuredClone(SEED_SPONSORS),
-    chunks: structuredClone(SEED_CHUNKS),
-    packages: structuredClone(SEED_PACKAGES),
-    variants: structuredClone(SEED_VARIANTS),
-    compliance: structuredClone(SEED_COMPLIANCE),
-    claims: structuredClone(SEED_CLAIMS),
-    briefs: structuredClone(SEED_BRIEFS),
-    approvals: structuredClone(SEED_APPROVALS),
-    publishLogs: structuredClone(SEED_PUBLISH_LOGS),
-    auditLogs: structuredClone(SEED_AUDIT_LOGS),
-    reports: structuredClone(SEED_REPORTS),
-    outboxEvents: [],
-  };
 }
 
 export function getClientDemoStore(): StudioMemoryStore {
-  if (typeof window === "undefined") return makeSeedStore();
+  if (typeof window === "undefined") return cloneInitialStore();
   const raw = window.localStorage.getItem(DEMO_DB_KEY);
   if (!raw) {
-    const initial = makeSeedStore();
+    const initial = cloneInitialStore();
     window.localStorage.setItem(DEMO_DB_KEY, JSON.stringify(initial));
     return initial;
   }
   try {
     const parsed = JSON.parse(raw) as StudioMemoryStore;
-    if (!Array.isArray(parsed.outboxEvents)) {
-      parsed.outboxEvents = [];
-    }
+    if (!Array.isArray(parsed.moments)) parsed.moments = [];
+    if (!Array.isArray(parsed.outboxEvents)) parsed.outboxEvents = [];
     return parsed;
   } catch {
-    const initial = makeSeedStore();
+    const initial = cloneInitialStore();
     window.localStorage.setItem(DEMO_DB_KEY, JSON.stringify(initial));
     return initial;
   }
@@ -89,7 +51,7 @@ export function saveClientDemoStore(store: StudioMemoryStore): void {
 }
 
 export function resetClientDemoStore(): StudioMemoryStore {
-  const initial = makeSeedStore();
+  const initial = cloneInitialStore();
   saveClientDemoStore(initial);
   if (typeof window !== "undefined") {
     window.localStorage.removeItem(ONBOARDING_KEY);
@@ -99,22 +61,20 @@ export function resetClientDemoStore(): StudioMemoryStore {
 
 export function getOnboardingState(): OnboardingState {
   if (typeof window === "undefined") {
-    return { dismissed: false, demoMatch: false, approved: false, auditVisited: false };
+    return { dismissed: false, importedMatch: false, storyGenerated: false, approved: false };
   }
   const raw = window.localStorage.getItem(ONBOARDING_KEY);
   if (!raw) {
-    return { dismissed: false, demoMatch: false, approved: false, auditVisited: false };
+    return { dismissed: false, importedMatch: false, storyGenerated: false, approved: false };
   }
   try {
     return JSON.parse(raw) as OnboardingState;
   } catch {
-    return { dismissed: false, demoMatch: false, approved: false, auditVisited: false };
+    return { dismissed: false, importedMatch: false, storyGenerated: false, approved: false };
   }
 }
 
-export function updateOnboardingState(
-  patch: Partial<OnboardingState>
-): OnboardingState {
+export function updateOnboardingState(patch: Partial<OnboardingState>): OnboardingState {
   const next = { ...getOnboardingState(), ...patch };
   if (typeof window !== "undefined") {
     window.localStorage.setItem(ONBOARDING_KEY, JSON.stringify(next));
@@ -124,7 +84,7 @@ export function updateOnboardingState(
 
 export function hydrateClientPackage(
   store: StudioMemoryStore,
-  pkgId: string
+  pkgId: string,
 ): HydratedPackage | null {
   const pkg = store.packages.find((p) => p.id === pkgId);
   if (!pkg) return null;
@@ -133,6 +93,7 @@ export function hydrateClientPackage(
   return {
     pkg,
     match,
+    moment: store.moments.find((m) => m.package_id === pkg.id) ?? null,
     variants: store.variants.filter((v) => v.package_id === pkg.id),
     compliance: store.compliance.find((c) => c.package_id === pkg.id) ?? null,
     claims: store.claims.filter((c) => c.package_id === pkg.id),
@@ -154,70 +115,34 @@ export function listClientPackagesHydrated(): HydratedPackage[] {
 
 export function listClientMatchesWithPackages(): Array<{
   match: MatchRecord;
-  pkg: ContentPackageRecord | null;
+  packages: ContentPackageRecord[];
 }> {
   const store = getClientDemoStore();
   return [...store.matches]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((match) => ({
       match,
-      pkg: store.packages.find((p) => p.match_id === match.id) ?? null,
+      packages: store.packages.filter((p) => p.match_id === match.id),
     }));
 }
 
 export function getClientMatchDetail(matchId: string): {
   match: MatchRecord | null;
-  hydratedPackage: HydratedPackage | null;
+  pkg: ContentPackageRecord | null;
+  packages: HydratedPackage[];
 } {
   const store = getClientDemoStore();
   const match = store.matches.find((m) => m.id === matchId) ?? null;
-  if (!match) return { match: null, hydratedPackage: null };
-  const pkg = store.packages.find((p) => p.match_id === match.id) ?? null;
+  if (!match) return { match: null, pkg: null, packages: [] };
+  const pkgs = store.packages.filter((p) => p.match_id === match.id);
+  const hydrated = pkgs
+    .map((p) => hydrateClientPackage(store, p.id))
+    .filter((x): x is HydratedPackage => x !== null);
   return {
     match,
-    hydratedPackage: pkg ? hydrateClientPackage(store, pkg.id) : null,
+    pkg: pkgs[0] ?? null,
+    packages: hydrated,
   };
-}
-
-export function recordClientDemoMatch(hydrated: HydratedPackage): void {
-  const store = getClientDemoStore();
-  if (!store.matches.some((m) => m.id === hydrated.match.id)) {
-    store.matches.unshift(hydrated.match);
-  }
-  if (!store.packages.some((p) => p.id === hydrated.pkg.id)) {
-    store.packages.unshift(hydrated.pkg);
-    store.variants.push(...hydrated.variants);
-    if (hydrated.compliance) store.compliance.push(hydrated.compliance);
-    store.claims.push(...hydrated.claims);
-    store.briefs.push(...hydrated.briefs);
-  }
-  const nowIso = new Date().toISOString();
-  store.auditLogs.unshift(
-    {
-      id: `audit-${Date.now()}-2`,
-      actor: "Studio Pipeline",
-      action: "package.ready_for_review",
-      entity: "content_packages",
-      entity_id: hydrated.pkg.id,
-      meta: { rewrite_rounds: hydrated.pkg.rewrite_rounds, tone_score: 0.95 },
-      at: nowIso,
-    },
-    {
-      id: `audit-${Date.now()}-1`,
-      actor: "Studio Pipeline",
-      action: "match.ingested",
-      entity: "matches",
-      entity_id: hydrated.match.id,
-      meta: { external_id: hydrated.match.external_id },
-      at: nowIso,
-    }
-  );
-  const events = store.outboxEvents ?? [];
-  if (!events.some((e) => e.type === "slack.message" && e.package_id === hydrated.pkg.id)) {
-    events.push(buildSlackMessageEvent(hydrated, { channel: "#media-desk", simulated: true }));
-    store.outboxEvents = events;
-  }
-  saveClientDemoStore(store);
 }
 
 export function recordClientDemoApproval(input: {
@@ -247,19 +172,6 @@ export function recordClientDemoApproval(input: {
     meta: { comment: input.comment, channel: "Match-Day Studio Portal" },
     at: new Date().toISOString(),
   });
-  const events = store.outboxEvents ?? [];
-  events.push(
-    buildSlackUpdateEvent({
-      packageId: input.packageId,
-      decision: input.decision,
-      reviewerName: input.reviewerName,
-      comment: input.comment,
-      channel: "#media-desk",
-      via: "portal",
-      simulated: true,
-    }),
-  );
-  store.outboxEvents = events;
   saveClientDemoStore(store);
 }
 
@@ -273,15 +185,6 @@ export function undoClientDemoApproval(input: {
   const pkg = store.packages.find((p) => p.id === input.packageId);
   if (pkg) {
     pkg.status = input.previousStatus;
-  }
-  const events = store.outboxEvents ?? [];
-  const lastUpdateIdx = [...events]
-    .reverse()
-    .findIndex((e) => e.type === "slack.update" && e.package_id === input.packageId);
-  if (lastUpdateIdx >= 0) {
-    const actualIdx = events.length - 1 - lastUpdateIdx;
-    events.splice(actualIdx, 1);
-    store.outboxEvents = events;
   }
   store.auditLogs.unshift({
     id: `audit-undo-${Date.now()}`,
@@ -329,20 +232,8 @@ export function updateClientDemoVariantBody(input: {
 export function upsertClientDemoSponsor(sponsor: SponsorRecord): void {
   const store = getClientDemoStore();
   const idx = store.sponsors.findIndex((s) => s.id === sponsor.id);
-  if (idx >= 0) {
-    store.sponsors[idx] = sponsor;
-  } else {
-    store.sponsors.push(sponsor);
-  }
-  store.auditLogs.unshift({
-    id: `audit-sp-${Date.now()}`,
-    actor: "Studio Manager",
-    action: "sponsor.upserted",
-    entity: "sponsors",
-    entity_id: sponsor.id,
-    meta: { name: sponsor.name },
-    at: new Date().toISOString(),
-  });
+  if (idx >= 0) store.sponsors[idx] = sponsor;
+  else store.sponsors.push(sponsor);
   saveClientDemoStore(store);
 }
 
@@ -352,10 +243,7 @@ export function deleteClientDemoSponsor(id: string): void {
   saveClientDemoStore(store);
 }
 
-export function addClientDemoChunks(
-  chunks: PlaybookChunkRecord[],
-  filename: string
-): void {
+export function addClientDemoChunks(chunks: PlaybookChunkRecord[], filename: string): void {
   const store = getClientDemoStore();
   store.chunks.unshift(...chunks);
   store.auditLogs.unshift({
@@ -372,17 +260,14 @@ export function addClientDemoChunks(
 
 export function searchClientDemoChunks(
   query: string,
-  matchCount = 6
+  matchCount = 6,
 ): { totalChunks: number; items: PlaybookChunkRecord[] } {
   const store = getClientDemoStore();
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) {
     return {
       totalChunks: store.chunks.length,
-      items: store.chunks.slice(0, matchCount).map((c) => ({
-        ...c,
-        similarity: 0.9,
-      })),
+      items: store.chunks.slice(0, matchCount).map((c) => ({ ...c, similarity: 0.9 })),
     };
   }
   const terms = trimmed.split(/\s+/).filter(Boolean);
@@ -393,10 +278,7 @@ export function searchClientDemoChunks(
       for (const term of terms) {
         if (lower.includes(term)) hits += 1;
       }
-      const similarity = Math.min(
-        0.98,
-        0.42 + (hits / Math.max(terms.length, 1)) * 0.54
-      );
+      const similarity = Math.min(0.98, 0.42 + (hits / Math.max(terms.length, 1)) * 0.54);
       return { ...chunk, similarity: Number(similarity.toFixed(2)), _hits: hits };
     })
     .sort((a, b) => b._hits - a._hits || (b.similarity ?? 0) - (a.similarity ?? 0))
@@ -411,7 +293,7 @@ export function searchClientDemoChunks(
 export function recordClientDemoGuardrailAudit(
   action: string,
   entity: string,
-  meta: Record<string, unknown>
+  meta: Record<string, unknown>,
 ): void {
   const store = getClientDemoStore();
   store.auditLogs.unshift({
@@ -426,15 +308,39 @@ export function recordClientDemoGuardrailAudit(
   saveClientDemoStore(store);
 }
 
+export function listClientOutboxEvents(filter?: {
+  type?: string;
+  thread_id?: string;
+}): OutboxEventRecord[] {
+  const store = getClientDemoStore();
+  let items = [...(store.outboxEvents ?? [])].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at),
+  );
+  if (filter?.type) items = items.filter((e) => e.type === filter.type);
+  if (filter?.thread_id) items = items.filter((e) => e.thread_id === filter.thread_id);
+  return items;
+}
+
+export function getClientOutputMode(): OutputMode {
+  return inferOutputMode(listClientOutboxEvents());
+}
+
 export function computeClientDashboard() {
   const store = getClientDemoStore();
   const pkgs = store.packages;
+  const momentsPlanned = store.moments.length;
+  const inReviewCount = pkgs.filter(
+    (p) => p.status === "in_review" || p.status === "changes_requested",
+  ).length;
   const approvedCount = pkgs.filter(
-    (p) => p.status === "approved" || p.status === "published"
+    (p) => p.status === "approved" || p.status === "published",
   ).length;
-  const rejectedCount = pkgs.filter(
-    (p) => p.status === "rejected" || p.status === "changes_requested"
-  ).length;
+  const socialPosts = (store.outboxEvents ?? []).filter((e) => e.type === "social.post");
+  const publishedOrSimulatedPosts = Math.max(
+    store.publishLogs.length,
+    socialPosts.length,
+    pkgs.filter((p) => p.status === "published").length * 3,
+  );
   const complianceCatches = pkgs.filter((p) => {
     const comp = store.compliance.find((c) => c.package_id === p.id);
     return (comp && !comp.passed) || p.rewrite_rounds > 0;
@@ -446,32 +352,23 @@ export function computeClientDashboard() {
   return {
     source: "demo" as const,
     kpis: {
-      matchesProcessed: store.matches.length,
-      avgApprovalMinutes: 6.4,
-      approvedCount,
-      rejectedCount,
+      matchesImported: store.matches.length,
+      momentsPlanned,
+      packagesInReview: inReviewCount,
+      publishedOrSimulatedPosts,
       complianceCatches,
       rewriteRate,
+      approvedCount,
     },
-    postsPerWeek: [
-      { week: "W46", approved: 8, flagged: 2 },
-      { week: "W47", approved: 11, flagged: 1 },
-      { week: "W48", approved: 11, flagged: 2 },
-      {
-        week: "W49",
-        approved: Math.max(12, approvedCount * 4),
-        flagged: Math.max(1, rejectedCount),
-      },
-    ],
-    rejectionsByReason: [
-      { reason: "Missing Disclaimer", count: 4 },
-      { reason: "Char Limit", count: 3 },
-      { reason: "Banned Brand", count: 2 },
-      { reason: "AR-EG Tone", count: 2 },
-    ],
-    liveFeed: [...store.auditLogs]
-      .sort((a, b) => b.at.localeCompare(a.at))
-      .slice(0, 10),
+    prepareDemo: {
+      hasImportedMatch: store.matches.length > 0,
+      hasStoryGenerated: store.moments.length > 0 || store.packages.length > 0,
+      hasPlaybookIndexed: store.chunks.length > 0,
+      hasSponsorsSeeded: store.sponsors.length > 0,
+    },
+    postsPerWeek: [],
+    rejectionsByReason: [],
+    liveFeed: [...store.auditLogs].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12),
   };
 }
 
@@ -488,101 +385,8 @@ export function listClientAuditLogs(filters?: {
     const q = filters.actor.toLowerCase();
     items = items.filter(
       (i) =>
-        i.actor.toLowerCase().includes(q) || i.action.toLowerCase().includes(q)
+        i.actor.toLowerCase().includes(q) || i.action.toLowerCase().includes(q),
     );
   }
   return items;
-}
-
-export function listClientOutboxEvents(filter?: {
-  channel?: string;
-  type?: string;
-  since?: string;
-}): OutboxEventRecord[] {
-  const store = getClientDemoStore();
-  let items = [...(store.outboxEvents ?? [])].sort((a, b) =>
-    a.created_at.localeCompare(b.created_at),
-  );
-  if (filter?.channel) {
-    items = items.filter((e) => e.channel === filter.channel);
-  }
-  if (filter?.type) {
-    items = items.filter((e) => e.type === filter.type);
-  }
-  if (filter?.since) {
-    items = items.filter((e) => e.created_at > filter.since!);
-  }
-  return items;
-}
-
-export function appendClientOutboxEvent(event: OutboxEventRecord): OutboxEventRecord {
-  const store = getClientDemoStore();
-  const events = store.outboxEvents ?? [];
-  if (!events.some((e) => e.id === event.id)) {
-    events.push(event);
-    store.outboxEvents = events;
-    saveClientDemoStore(store);
-  }
-  return event;
-}
-
-export function getClientOutputMode(): OutputMode {
-  return inferOutputMode(listClientOutboxEvents());
-}
-
-export function publishApprovedClientDemoPackages(): OutboxEventRecord[] {
-  const store = getClientDemoStore();
-  const events = store.outboxEvents ?? [];
-  const created: OutboxEventRecord[] = [];
-  const nowIso = new Date().toISOString();
-
-  for (const pkg of store.packages) {
-    if (pkg.status !== "approved") continue;
-    const namedApproval = store.approvals.find(
-      (a) =>
-        a.package_id === pkg.id &&
-        a.decision === "approved" &&
-        a.reviewer_name.trim().length > 0,
-    );
-    if (!namedApproval) continue;
-
-    const hydrated = hydrateClientPackage(store, pkg.id);
-    if (!hydrated) continue;
-
-    pkg.status = "published";
-    const postEvents = buildSocialPostEvents(
-      hydrated,
-      namedApproval.reviewer_name,
-      true,
-    );
-
-    for (const evt of postEvents) {
-      events.push(evt);
-      created.push(evt);
-      store.publishLogs.push({
-        id: `pub-${pkg.id.slice(0, 6)}-${evt.payload.platform}-${Date.now()}`,
-        package_id: pkg.id,
-        platform: evt.payload.platform,
-        published_at: nowIso,
-        approved_by: namedApproval.reviewer_name,
-      });
-    }
-
-    store.auditLogs.unshift({
-      id: `audit-pub-${pkg.id.slice(0, 8)}-${Date.now()}`,
-      actor: "Publisher (Simulated)",
-      action: "package.published_outbox",
-      entity: "publish_log",
-      entity_id: pkg.id,
-      meta: {
-        approved_by: namedApproval.reviewer_name,
-        platforms: postEvents.map((e) => e.payload.platform),
-      },
-      at: nowIso,
-    });
-  }
-
-  store.outboxEvents = events;
-  saveClientDemoStore(store);
-  return created;
 }

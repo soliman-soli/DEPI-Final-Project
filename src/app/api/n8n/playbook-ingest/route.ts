@@ -76,8 +76,7 @@ export async function POST(req: Request) {
     const liveRes = await callN8nWebhook<{
       chunks_added?: number;
       steps?: ExecutionTraceStep[];
-    }>(process.env.N8N_INTAKE_WEBHOOK_URL, {
-      event_type: "playbook_ingest",
+    }>(process.env.N8N_PLAYBOOK_INGEST_URL, {
       storage_path: storagePath,
       filename: file.name,
       sponsor_id: sponsorId,

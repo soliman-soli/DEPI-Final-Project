@@ -20,10 +20,6 @@ import {
   type CallChipStatus,
 } from "@/components/react-bits/call-chip";
 
-import {
-  TacticalNetwork,
-} from "@/components/studio/tactical-network/tactical-network";
-
 import type {
   ExecutionTraceStep,
   TraceStatus,
@@ -197,18 +193,7 @@ export function ExecutionTrace({
         className
       )}
     >
-
-      {/* TACTICAL FOOTBALL NETWORK */}
-
-      <TacticalNetwork
-        steps={steps}
-        mode={mode}
-      />
-
-
-      {/* ORIGINAL EXECUTION TRACE */}
-
-      <div className="stadium-glass-card overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--panel)]">
+      <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--panel)]">
 
         <ThoughtLine
           title={title}

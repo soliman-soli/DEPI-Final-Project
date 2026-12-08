@@ -130,7 +130,7 @@ export function AssistantButton() {
   const suggestions = [t.assistant.q1, t.assistant.q2, t.assistant.q3];
 
   return (
-    <div className="nxf-assistant fixed bottom-5 end-5 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-5 end-5 z-40 flex flex-col items-end gap-2">
       <AnimatePresence>
         {open ? (
           <motion.div
@@ -139,7 +139,7 @@ export function AssistantButton() {
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
             transition={{ duration: 0.14 }}
             dir={dir}
-            className="nxf-assistant-panel"
+            className="w-[330px] max-w-[calc(100vw-2.5rem)] rounded-lg border border-[var(--border)] bg-[var(--panel)] p-4"
           >
             <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div>
@@ -148,7 +148,9 @@ export function AssistantButton() {
                 </div>
                 <div className="text-[12px] text-[var(--text-3)]">
                   {t.assistant.subtitle}
-                  <div className="nxf-assistant-label">Record lookup · Rule-based</div>
+                  <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--accent)]">
+                    Record lookup · Rule-based
+                  </div>
                 </div>
               </div>
               <Button
@@ -176,7 +178,7 @@ export function AssistantButton() {
             </div>
 
             {lastQuery ? (
-              <div role="status" className="nxf-assistant-answer mt-3 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-[12px] leading-relaxed text-[var(--text)]">
+              <div role="status" className="mt-3 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-[12px] leading-relaxed text-[var(--text)]">
                 <div className="mb-1 font-medium text-[var(--accent)]">
                   {lastQuery}
                 </div>
@@ -219,7 +221,7 @@ export function AssistantButton() {
         aria-label={t.assistant.title}
         title={t.assistant.title}
         aria-expanded={open}
-        className="nxf-assistant-launch"
+        className="h-10 w-10 rounded-full border border-[var(--border-strong)] bg-[var(--panel)]"
       >
         <MessageSquare className="h-4 w-4 text-[var(--accent)]" />
       </Button>

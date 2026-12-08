@@ -37,6 +37,11 @@ export function useRealtimeFeed(onUpdate: () => void) {
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "package_moments" },
+        () => onUpdate()
+      )
+      .on(
+        "postgres_changes",
         { event: "*", schema: "public", table: "approvals" },
         () => onUpdate()
       )

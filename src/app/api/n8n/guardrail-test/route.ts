@@ -3,6 +3,8 @@ import { randomUUID } from "crypto";
 import { z } from "zod";
 import { callN8nWebhook } from "@/lib/n8n/client";
 import { getStudioStore } from "@/lib/data/mock-store";
+import { listMatchesWithPackages } from "@/lib/data/studio-repository";
+import { extractGroundingTokens } from "@/lib/football/dossier";
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import type { ExecutionTraceStep } from "@/lib/trace/types";
 
@@ -46,10 +48,7 @@ export async function POST(req: Request) {
       explanation?: string;
       evidence?: Record<string, unknown>;
       steps?: ExecutionTraceStep[];
-    }>(process.env.N8N_INTAKE_WEBHOOK_URL, {
-      event_type: "guardrail_test",
-      ...parsed.data,
-    });
+    }>(process.env.N8N_GUARDRAIL_TEST_URL, parsed.data);
 
     if (liveRes.ok && liveRes.data) {
       const liveSteps = Array.isArray(liveRes.data.steps) && liveRes.data.steps.length > 0
@@ -187,41 +186,44 @@ export async function POST(req: Request) {
       const scanStart = Date.now();
       const sampleText =
         claimText?.trim() ||
-        "Faker secured 99% winrate with 24/0/18 KDA and 8 Barons in Game 3.";
-      const matchedRecord = store.matches.find((m) =>
-        [
-          m.payload.mvp.kda,
-          m.payload.mvp.damage_share,
-          m.payload.key_stats.gold_diff_at_25,
-        ].some((v) => sampleText.includes(v)),
-      );
-      const match = matchedRecord ?? store.matches[0];
-      const isGrounded = Boolean(matchedRecord);
+        "Fabricated 84% possession and 29 shots with a 5-0 win.";
+      const { items: allMatches } = await listMatchesWithPackages();
+      let matchedMatch = null;
+      let matchedPaths: Array<{ path: string; value: string }> = [];
+
+      for (const { match } of allMatches) {
+        const tokens = extractGroundingTokens(match.payload);
+        const hits = tokens.filter((tk) =>
+          sampleText.toLowerCase().includes(tk.value.toLowerCase()),
+        );
+        if (hits.length > 0) {
+          matchedMatch = match;
+          matchedPaths = hits;
+          break;
+        }
+      }
+
+      const referenceMatch = matchedMatch ?? allMatches[0]?.match ?? null;
+      const isGrounded = Boolean(matchedMatch);
       const unsupportedClaims = isGrounded ? [] : [sampleText];
 
       steps.push({
         id: "extract-payload-paths",
-        title: "Compare claims against verified match JSON paths",
+        title: "Compare claims against verified football match JSON paths",
         layer: "Portal",
         status: "done",
         durationMs: Math.max(1, Date.now() - scanStart),
         evidence: {
-          checkedMatches: store.matches.length,
-          verifiedSource: match?.payload.verified_source ?? null,
-          expectedPayloadStats: match
-            ? {
-                "mvp.kda": match.payload.mvp.kda,
-                "mvp.damage_share": match.payload.mvp.damage_share,
-                "key_stats.gold_diff_at_25": match.payload.key_stats.gold_diff_at_25,
-              }
-            : null,
+          checkedMatches: allMatches.length,
+          verifiedSource: referenceMatch?.payload.verified_source ?? "api-football",
+          matchedPaths,
         },
       });
 
       steps.push({
         id: "grounding-verdict",
         title: isGrounded
-          ? "Verify numeric claims match payload path"
+          ? "Verify numeric claims match football payload path"
           : "Reject claim without matching payload path",
         layer: "Portal",
         status: isGrounded ? "done" : "blocked",
@@ -242,8 +244,8 @@ export async function POST(req: Request) {
         actor: "Guardrail Test Lab",
         action: auditAction,
         entity: "grounded_claims",
-        entity_id: match?.id ?? null,
-        meta: { submitted: sampleText, unsupportedClaims },
+        entity_id: referenceMatch?.id ?? null,
+        meta: { submitted: sampleText, unsupportedClaims, matchedPaths },
         at: nowIso,
       });
 
@@ -262,24 +264,18 @@ export async function POST(req: Request) {
         guardrail: "Fact Grounding",
         explanation:
           unsupportedClaims.length > 0
-            ? "Claims with stats not found in any verified match payload path are rejected."
-            : "Every stat in the submitted copy matched a verified field path in the match payload.",
+            ? "Claims with stats not found in any verified football match dossier path are rejected."
+            : "Every stat in the submitted copy matched a verified path in the football dossier.",
         steps,
         evidence: {
           submittedCopy: sampleText,
-          verifiedSource: match?.payload.verified_source,
-          expectedPayloadStats: match
-            ? {
-                "mvp.kda": match.payload.mvp.kda,
-                "mvp.damage_share": match.payload.mvp.damage_share,
-                "key_stats.gold_diff_at_25": match.payload.key_stats.gold_diff_at_25,
-              }
-            : {},
+          verifiedSource: referenceMatch?.payload.verified_source ?? "api-football",
+          matchedPaths,
           unsupportedClaims,
           editorVerdict:
             unsupportedClaims.length > 0
-              ? "REJECTED: Fabricated or unverified stats detected with no source_path in verified payload."
-              : "VERIFIED: Statistics match verified match payload paths.",
+              ? "REJECTED: Fabricated or unverified stats detected with no source_path in verified match dossier."
+              : "VERIFIED: Statistics match verified football match dossier paths.",
         },
       });
     }

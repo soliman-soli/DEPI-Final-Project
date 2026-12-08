@@ -8,8 +8,6 @@ import {
 } from "@/lib/data/studio-repository";
 import { getStudioStore } from "@/lib/data/mock-store";
 import { callN8nWebhook, isN8nUrlConfigured } from "@/lib/n8n/client";
-import { buildSlackUpdateEvent } from "@/lib/outbox/helpers";
-import { insertOutboxEvent } from "@/lib/outbox/repository";
 import {
   getSupabaseAdminClient,
   isSupabaseServerConfigured,
@@ -107,41 +105,19 @@ export async function POST(req: Request) {
     const isLive = isSupabaseServerConfigured() && result.source === "supabase";
 
     if (parsed.data.decision === "changes_requested") {
-      const reviseUrl =
-        process.env.N8N_REVISE_WEBHOOK_URL || process.env.N8N_INTAKE_WEBHOOK_URL;
+      const reviseUrl = process.env.N8N_MOMENT_REVISE_URL;
       if (isN8nUrlConfigured(reviseUrl)) {
         void callN8nWebhook(
           reviseUrl,
           {
-            event_type: "match_revise",
             package_id: parsed.data.packageId,
-            reviewer_name: parsed.data.reviewerName,
             comment: parsed.data.comment,
+            reviewer_name: parsed.data.reviewerName,
           },
           5000,
         );
       }
     }
-
-    const slackUpd = buildSlackUpdateEvent({
-      packageId: parsed.data.packageId,
-      decision: parsed.data.decision,
-      reviewerName: parsed.data.reviewerName,
-      comment: parsed.data.comment,
-      channel: "#media-desk",
-      via: "portal",
-      simulated: !isLive,
-    });
-    const outboxRes = await insertOutboxEvent({
-      id: slackUpd.id,
-      type: slackUpd.type,
-      channel: slackUpd.channel,
-      thread_id: slackUpd.thread_id,
-      package_id: slackUpd.package_id,
-      payload: slackUpd.payload,
-      simulated: slackUpd.simulated,
-      created_at: slackUpd.created_at,
-    });
 
     steps.push({
       id: "record-approval",
@@ -187,7 +163,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ...result,
-      outboxEvent: outboxRes.event,
       mode: isLive ? "live" : "fallback",
       steps,
     });

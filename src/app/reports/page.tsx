@@ -1,14 +1,12 @@
 "use client";
 
-import "../nexus-insights.css";
-import { motion, useReducedMotion } from "framer-motion";
-
 import { useCallback, useEffect, useState } from "react";
 import { Download, Eye, FileBarChart2, Layers, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/studio/empty-state";
 import { ErrorState } from "@/components/studio/error-state";
+import { KpiCard } from "@/components/studio/kpi-card";
 import { PageHeader } from "@/components/studio/page-header";
 import { StatusPill } from "@/components/status-badge";
 import type { WeeklyReportItem } from "@/lib/supabase/types";
@@ -63,8 +62,7 @@ function buildMinimalPdf(lines: string[]): Blob {
 
 export default function ReportsPage() {
   const { t, lang } = useI18n();
-  const reducedMotion = useReducedMotion();
-  const tr = (en: string, ar: string) => lang === "ar" ? ar : en;
+  const tr = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const [reports, setReports] = useState<WeeklyReportItem[]>([]);
   const [summary, setSummary] = useState<SponsorSummary[]>([]);
   const [previewItem, setPreviewItem] = useState<WeeklyReportItem | null>(null);
@@ -114,8 +112,8 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="nexus-insights">
-      <section className="nexus-insights-header"><span>NEXUS / SPONSOR INTELLIGENCE</span><PageHeader title={t.reports.title} subtitle={t.reports.subtitle} /></section>
+    <div className="space-y-6">
+      <PageHeader title={t.reports.title} subtitle={t.reports.subtitle} />
 
       {errorMsg ? (
         <ErrorState
@@ -125,48 +123,129 @@ export default function ReportsPage() {
         />
       ) : loading ? (
         <div className="space-y-4">
-          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-28 w-full" />
           <Skeleton className="h-44 w-full" />
         </div>
       ) : (
         <>
-          <div className="nexus-insights-metrics">
-            {[{ label: tr("Weekly reports", "التقارير الأسبوعية"), value: reports.length, Icon: FileBarChart2 }, { label: tr("Reported posts", "المنشورات في التقارير"), value: reports.reduce((sum, r) => sum + r.total_posts, 0), Icon: Layers }, { label: tr("Sponsors covered", "الرعاة"), value: new Set(reports.flatMap(r => r.sponsors_covered)).size, Icon: ShieldCheck }].map(({label,value,Icon}, i) => <motion.div key={label} className="nexus-insights-metric" initial={reducedMotion ? false : {opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay: reducedMotion ? 0 : i * .08}}><Icon size={24}/><strong>{value}</strong><span>{label}</span></motion.div>)}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <KpiCard
+              label={tr("Weekly reports", "التقارير الأسبوعية")}
+              value={reports.length}
+              icon={<FileBarChart2 className="h-4 w-4" />}
+            />
+            <KpiCard
+              label={tr("Reported posts", "المنشورات في التقارير")}
+              value={reports.reduce((sum, r) => sum + r.total_posts, 0)}
+              icon={<Layers className="h-4 w-4" />}
+            />
+            <KpiCard
+              label={tr("Sponsors covered", "الرعاة")}
+              value={new Set(reports.flatMap((r) => r.sponsors_covered)).size}
+              icon={<ShieldCheck className="h-4 w-4" />}
+            />
           </div>
-          <section className="nexus-insights-panel">
-            <h2>{t.reports.perSponsor}</h2>
-            {summary.length === 0 ? <p>{t.common.empty}</p> : <div className="nexus-insights-sponsors">{summary.map((row,i) => {
-              const rate = Math.min(100, Math.max(0, row.complianceRate));
-              return <motion.article key={row.sponsor} className="nexus-insights-sponsor" initial={reducedMotion ? false : {opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:reducedMotion ? 0 : Math.min(i,6)*.06}}>
-                <svg viewBox="0 0 120 120" className="nexus-insights-ring" aria-hidden="true"><circle cx="60" cy="60" r="48" className="nexus-ring-track"/><motion.circle cx="60" cy="60" r="48" className="nexus-ring-value" style={{stroke: rate >= 90 ? "#37E6B0" : "#EAC574"}} transform="rotate(-90 60 60)" initial={reducedMotion ? false : {pathLength:0}} animate={{pathLength:rate/100}} transition={{duration:reducedMotion ? 0 : 1.1}}/><text x="60" y="64" textAnchor="middle" className="nexus-ring-text">{row.complianceRate}%</text></svg>
-                <div><h3>{row.sponsor}</h3><p>{row.publishedPosts} {t.reports.deliveredPosts}</p><small>{row.lastProof}</small><StatusPill status={row.complianceRate >= 90 ? "passed" : "changes_requested"} label={`${row.complianceRate}%`}/></div>
-                <div className="nexus-insights-progress"><motion.span initial={reducedMotion ? false : {width:0}} animate={{width:`${rate}%`}} transition={{duration:reducedMotion ? 0 : 1}}/></div>
-              </motion.article>;
-            })}</div>}
-          </section>
-          <section className="nexus-insights-panel">
-            <h2>{t.reports.pdfList}</h2>
-            {reports.length === 0 ? <EmptyState icon={<FileBarChart2 size={18}/>} message={t.common.empty}/> : <div className="nexus-insights-reports">{reports.map((rep,i) => <motion.article key={rep.id} className="nexus-insights-report" initial={reducedMotion ? false : {opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:reducedMotion ? 0 : Math.min(i,8)*.05}}>
-              <div className="nexus-insights-file"><FileBarChart2 size={26}/></div>
-              <div className="nexus-insights-report-body"><Badge variant="outline">{rep.week_label}</Badge><h3>{rep.filename}</h3><p>{rep.sponsors_covered.join(", ")}</p><small>{rep.total_posts} {t.reports.deliveredPosts} · {rep.size_kb} KB</small></div>
-              <div className="nexus-insights-actions"><Button variant="ghost" size="sm" onClick={()=>setPreviewItem(rep)}><Eye size={16}/>{t.common.preview}</Button><Button variant="secondary" size="sm" onClick={()=>downloadProof(rep)}><Download size={16}/>{t.common.download}</Button></div>
-            </motion.article>)}</div>}
-          </section>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.reports.perSponsor}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {summary.length === 0 ? (
+                <EmptyState icon={<ShieldCheck className="h-4 w-4" />} message={t.common.empty} />
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {summary.map((row) => {
+                    const rate = Math.min(100, Math.max(0, row.complianceRate));
+                    return (
+                      <article
+                        key={row.sponsor}
+                        className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--elevated)] p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-[var(--text)]">
+                              {row.sponsor}
+                            </h3>
+                            <p className="text-xs text-[var(--text-2)]">
+                              {row.publishedPosts} {t.reports.deliveredPosts}
+                            </p>
+                          </div>
+                          <StatusPill
+                            status={rate >= 90 ? "passed" : "changes_requested"}
+                            label={`${row.complianceRate}%`}
+                          />
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
+                          <div
+                            className="h-full rounded-full bg-[var(--primary)]"
+                            style={{ width: `${rate}%` }}
+                          />
+                        </div>
+                        <div className="font-mono text-[11px] text-[var(--text-3)]">
+                          {row.lastProof}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.reports.pdfList}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {reports.length === 0 ? (
+                <EmptyState icon={<FileBarChart2 className="h-4 w-4" />} message={t.common.empty} />
+              ) : (
+                <div className="divide-y divide-[var(--border)]">
+                  {reports.map((rep) => (
+                    <article
+                      key={rep.id}
+                      className="flex flex-wrap items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline">{rep.week_label}</Badge>
+                          <h3 className="truncate text-sm font-semibold text-[var(--text)]">
+                            {rep.filename}
+                          </h3>
+                        </div>
+                        <p className="text-xs text-[var(--text-2)]">
+                          {rep.sponsors_covered.join(", ")} · {rep.total_posts} {t.reports.deliveredPosts} · {rep.size_kb} KB
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="sm" onClick={() => setPreviewItem(rep)}>
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>{t.common.preview}</span>
+                        </Button>
+                        <Button variant="secondary" size="sm" onClick={() => downloadProof(rep)}>
+                          <Download className="h-3.5 w-3.5" />
+                          <span>{t.common.download}</span>
+                        </Button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
 
-      <Dialog
-        open={Boolean(previewItem)}
-        onOpenChange={(open) => !open && setPreviewItem(null)}
-      >
-        <DialogContent className="nexus-insights-preview">
+      <Dialog open={Boolean(previewItem)} onOpenChange={(open) => !open && setPreviewItem(null)}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{previewItem?.filename}</DialogTitle>
             <DialogDescription>{previewItem?.week_label}</DialogDescription>
           </DialogHeader>
           {previewItem ? (
             <div className="mt-4 space-y-3 text-[13px]">
-              <div className="rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[var(--text-2)] whitespace-pre-wrap break-words max-h-[50vh] overflow-auto">
+              <div className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[var(--text-2)]">
                 {previewItem.summary_markdown}
               </div>
               <div className="flex flex-wrap gap-1.5">

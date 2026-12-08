@@ -1,39 +1,12 @@
 import type { Metadata } from "next";
-
 import {
   IBM_Plex_Mono,
   IBM_Plex_Sans,
   IBM_Plex_Sans_Arabic,
 } from "next/font/google";
-
 import "./globals.css";
-import "./stadium-theme.css";
-import "./nexus-layout.css";
-import "./nexus-dashboard.css";
-import "./nexus-effects.css";
-import "./nexus-interactive.css";
-import "./nexus-tactical.css";
-import "./nexus-launch.css";
-import "./nexus-cleanup.css";
-import "./nexus-dashboard-final.css";
-import "./nexus-ocean-theme.css";
-import "./nexus-navigation.css";
-import "./nexus-background.css";
-import "./nexus-topbar.css";
-import "./nexus-matches.css";
-import "./nexus-final-polish.css";
-
 import { Providers } from "@/components/providers";
 import { PortalShell } from "@/components/layout/portal-shell";
-
-import {
-  StadiumEffects,
-} from "@/components/effects/stadium-effects";
-
-import {
-  MatchdayLaunchEffects,
-} from "@/components/effects/matchday-launch-effects";
-
 
 const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
@@ -56,21 +29,17 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-
 export const metadata: Metadata = {
-  title: "Nexus Studio | Matchday Command Center",
-
+  title: "Match-Day Studio Portal | Football Content & Sponsor Compliance",
   description:
-    "AI-powered esports matchday content studio with bilingual content generation, sponsor compliance, verified match statistics, and mandatory human approval.",
+    "Portal control plane for real past football matches: Match Library import, multi-moment Story planning, bilingual EN/AR-EG drafts, Sponsor Playbook compliance, grounded facts, and mandatory human approval.",
 };
-
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
   return (
     <html
       lang="en"
@@ -78,23 +47,11 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${plexSans.variable} ${plexArabic.variable} ${plexMono.variable}`}
     >
-
       <body className="min-h-screen bg-[var(--canvas)] text-[var(--text)] antialiased">
-
         <Providers>
-
-          <PortalShell>
-            {children}
-          </PortalShell>
-
-          <StadiumEffects />
-
-          <MatchdayLaunchEffects />
-
+          <PortalShell>{children}</PortalShell>
         </Providers>
-
       </body>
-
     </html>
   );
 }

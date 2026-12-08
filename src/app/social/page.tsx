@@ -1,41 +1,27 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  ExternalLink,
-  Play,
-  RefreshCw,
-  Share2,
-  ShieldCheck,
-} from "lucide-react";
+import { CheckCircle2, Clock, Share2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
-import { emitStudioRefresh, useRealtimeFeed } from "@/hooks/use-realtime-feed";
+import { isAllowedImageUrl } from "@/lib/outbox/validation";
+import { getMatchScore, getMatchTeams } from "@/lib/football/dossier";
+import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
 import {
   listClientOutboxEvents,
-  publishApprovedClientDemoPackages,
+  listClientPackagesHydrated,
 } from "@/lib/data/demo-persistence";
-import { Card } from "@/components/ui/card";
+import type { HydratedPackage, Platform } from "@/lib/supabase/types";
+import type { OutboxEventRecord, SocialPostPayload } from "@/lib/outbox/types";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PageHeader } from "@/components/studio/page-header";
 import { EmptyState } from "@/components/studio/empty-state";
 import { ErrorState } from "@/components/studio/error-state";
-import { SegmentedControl } from "@/components/react-bits/segmented-control";
-import type { Platform } from "@/lib/supabase/types";
-import type { OutboxEventRecord, SocialPostPayload } from "@/lib/outbox/types";
-
-type PlatformTab = "all" | Platform;
-
-const PLATFORM_LIMITS: Record<Platform, number> = {
-  x: 280,
-  instagram: 2200,
-  linkedin: 3000,
-};
+import { PageHeader } from "@/components/studio/page-header";
 
 const PLATFORM_LABELS: Record<Platform, string> = {
   x: "X",
@@ -43,341 +29,309 @@ const PLATFORM_LABELS: Record<Platform, string> = {
   linkedin: "LinkedIn",
 };
 
-function initialsFrom(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "MS";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
-
-function handleFromSponsor(sponsor: string): string {
-  const slug = sponsor.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  return `@${slug || "matchdaystudio"}`;
-}
-
-function isSafeDisplayImage(url: string | null | undefined): url is string {
-  if (!url) return false;
-  const trimmed = url.trim();
-  if (trimmed.startsWith("/images/") && !trimmed.includes("..")) return true;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
+interface NormalizedSocialCard {
+  key: string;
+  platform: Platform;
+  matchup: string;
+  scoreLine: string;
+  sponsor: string;
+  externalId: string;
+  packageId: string;
+  approvedBy: string;
+  body: string;
+  arBody: string | null;
+  imageUrl: string | null;
+  state: "simulated" | "live" | "scheduled";
+  timestamp: string;
+  postId?: string;
 }
 
 export default function SocialPreviewPage() {
   const { t } = useI18n();
-  const [platformTab, setPlatformTab] = useState<PlatformTab>("all");
-  const [events, setEvents] = useState<Array<OutboxEventRecord<SocialPostPayload>>>([]);
+
+  const [tab, setTab] = useState<"all" | Platform>("all");
+  const [events, setEvents] = useState<OutboxEventRecord<SocialPostPayload>[]>([]);
+  const [packages, setPackages] = useState<HydratedPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [publishing, setPublishing] = useState(false);
 
-  const loadPosts = useCallback(async () => {
+  const loadSocial = useCallback(async () => {
+    setErrorMsg(null);
     try {
       if (!isSupabaseBrowserConfigured()) {
-        const local = listClientOutboxEvents({ type: "social.post" }) as Array<
-          OutboxEventRecord<SocialPostPayload>
-        >;
-        setEvents([...local].reverse());
-        setErrorMsg(null);
+        const res = listClientOutboxEvents({ type: "social.post" });
+        setEvents(res as OutboxEventRecord<SocialPostPayload>[]);
+        setPackages(listClientPackagesHydrated());
         setLoading(false);
         return;
       }
 
-      const res = await fetch("/api/outbox?type=social.post", { cache: "no-store" });
-      if (!res.ok) throw new Error("Failed to load social preview posts");
-      const json = (await res.json()) as {
-        events?: Array<OutboxEventRecord<SocialPostPayload>>;
-      };
-      setEvents([...(json.events ?? [])].reverse());
-      setErrorMsg(null);
+      const [oRes, pRes] = await Promise.all([
+        fetch("/api/outbox?type=social.post", { cache: "no-store" }),
+        fetch("/api/packages", { cache: "no-store" }),
+      ]);
+      if (!oRes.ok) throw new Error("Failed to load social preview feed");
+      const oJson = await oRes.json();
+      setEvents(oJson.items ?? []);
+      if (pRes.ok) {
+        const pJson = await pRes.json();
+        setPackages(pJson.items ?? []);
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load social posts");
+      const msg = err instanceof Error ? err.message : "Failed to load social preview";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadPosts();
-  }, [loadPosts]);
+    void loadSocial();
+  }, [loadSocial]);
 
-  useRealtimeFeed(loadPosts);
+  useRealtimeFeed(loadSocial);
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      void loadPosts();
+      void loadSocial();
     }, 3000);
     return () => window.clearInterval(id);
-  }, [loadPosts]);
+  }, [loadSocial]);
 
-  const handleRunPublisherNow = async () => {
-    setPublishing(true);
-    try {
-      if (!isSupabaseBrowserConfigured()) {
-        const created = publishApprovedClientDemoPackages();
-        emitStudioRefresh("social_publish_now");
-        await loadPosts();
-        if (created.length === 0) {
-          toast.info(t.social.noPublishedNew);
-        } else {
-          toast.success(t.social.publishedToast);
-        }
-        return;
-      }
+  const cards = useMemo<NormalizedSocialCard[]>(() => {
+    const pkgById = new Map(packages.map((p) => [p.pkg.id, p]));
+    const postedKeys = new Set<string>();
+    const list: NormalizedSocialCard[] = [];
 
-      const res = await fetch("/api/n8n/publish-now", { method: "POST" });
-      const json = (await res.json()) as {
-        publishedCount?: number;
-        message?: string;
-        error?: string;
-      };
-      if (!res.ok) throw new Error(json.error || "Publisher failed");
-      emitStudioRefresh("social_publish_now");
-      await loadPosts();
-      if ((json.publishedCount ?? 0) === 0 && !json.message) {
-        toast.info(t.social.noPublishedNew);
-      } else {
-        toast.success(json.message || t.social.publishedToast);
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Publisher failed");
-    } finally {
-      setPublishing(false);
+    for (const ev of events) {
+      const p = ev.payload;
+      const related = pkgById.get(p.package_id);
+      const teams = related ? getMatchTeams(related.match.payload) : null;
+      const score = related ? getMatchScore(related.match.payload) : null;
+
+      postedKeys.add(`${p.package_id}:${p.platform}`);
+      list.push({
+        key: ev.id,
+        platform: p.platform,
+        matchup:
+          p.matchup ||
+          (teams ? `${teams.home.name} vs ${teams.away.name}` : p.external_id),
+        scoreLine:
+          p.score_line || (score ? `${score.home} - ${score.away}` : ""),
+        sponsor: p.sponsor || related?.match.payload.sponsor || "Studio",
+        externalId: p.external_id,
+        packageId: p.package_id,
+        approvedBy: p.approved_by,
+        body: p.text,
+        arBody: p.ar_text ?? null,
+        imageUrl: isAllowedImageUrl(p.image_url) ? p.image_url : null,
+        state: p.simulated ? "simulated" : "live",
+        timestamp: ev.created_at,
+        postId: p.post_id,
+      });
     }
-  };
 
-  const filteredPosts = useMemo(() => {
-    if (platformTab === "all") return events;
-    return events.filter((e) => e.payload.platform === platformTab);
-  }, [events, platformTab]);
+    // Also include approved-but-not-yet-posted scheduled moments
+    for (const hp of packages) {
+      if (hp.pkg.status !== "approved") continue;
+      const { home, away } = getMatchTeams(hp.match.payload);
+      const score = getMatchScore(hp.match.payload);
+      const latestApproval = hp.approvals.find((a) => a.decision === "approved");
+      const platforms: Platform[] = ["x", "instagram", "linkedin"];
+      for (const pf of platforms) {
+        if (postedKeys.has(`${hp.pkg.id}:${pf}`)) continue;
+        const enVar = hp.variants.find((v) => v.platform === pf && v.language === "en");
+        const arVar = hp.variants.find((v) => v.platform === pf && v.language === "ar-eg");
+        if (!enVar && !arVar) continue;
+        list.push({
+          key: `sched:${hp.pkg.id}:${pf}`,
+          platform: pf,
+          matchup: `${home.name} vs ${away.name}`,
+          scoreLine: `${score.home} - ${score.away}`,
+          sponsor: hp.match.payload.sponsor,
+          externalId: hp.match.external_id,
+          packageId: hp.pkg.id,
+          approvedBy: latestApproval?.reviewer_name ?? "Approved reviewer",
+          body: enVar?.body ?? arVar?.body ?? hp.moment?.title ?? hp.match.external_id,
+          arBody: enVar && arVar ? arVar.body : null,
+          imageUrl: isAllowedImageUrl(hp.moment?.image_url) ? hp.moment!.image_url! : null,
+          state: "scheduled",
+          timestamp: hp.moment?.scheduled_for ?? hp.pkg.created_at,
+        });
+      }
+    }
+
+    return list.filter((c) => tab === "all" || c.platform === tab);
+  }, [events, packages, tab]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t.social.title}
-        subtitle={`${t.social.subtitle} ${t.social.publisherScheduleNote}`}
+        subtitle={t.social.subtitle}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={publishing}
-              onClick={() => void handleRunPublisherNow()}
-            >
-              <RefreshCw className={cn("h-3.5 w-3.5", publishing ? "animate-spin" : "")} />
-              <span>{t.social.runPublisherNow}</span>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/run-demo">
-                <Play className="h-3.5 w-3.5" />
-                <span>{t.common.runDemoMatch}</span>
-              </Link>
-            </Button>
+          <div className="flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--panel)] px-3 py-1.5 text-xs text-[var(--text-2)]">
+            <Clock className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>{t.social.publisherCadenceNote}</span>
           </div>
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl
-          layoutId="social-platform-filter"
-          value={platformTab}
-          onChange={setPlatformTab}
-          options={[
-            { value: "all", label: t.common.all },
-            { value: "x", label: "X" },
-            { value: "instagram", label: "Instagram" },
-            { value: "linkedin", label: "LinkedIn" },
-          ]}
-        />
-        <span className="font-mono text-[12px] text-[var(--text-3)]">
-          {filteredPosts.length} posts
-        </span>
+      {/* Platform Filter Tabs */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-3">
+        {(["all", "x", "instagram", "linkedin"] as const).map((key) => {
+          const active = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                active
+                  ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-text)]"
+                  : "border-[var(--border)] bg-[var(--panel)] text-[var(--text-2)] hover:bg-[var(--hover)]"
+              }`}
+            >
+              {key === "all" ? t.common.all : PLATFORM_LABELS[key]}
+            </button>
+          );
+        })}
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {errorMsg ? (
+        <ErrorState message={errorMsg} onRetry={loadSocial} retryLabel={t.common.retry} />
+      ) : loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Skeleton className="h-64 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>
-      ) : errorMsg ? (
-        <ErrorState
-          message={errorMsg}
-          onRetry={() => void loadPosts()}
-          retryLabel={t.common.retry}
-        />
-      ) : filteredPosts.length === 0 ? (
+      ) : cards.length === 0 ? (
         <EmptyState
           icon={<Share2 className="h-4 w-4" />}
           message={t.social.empty}
           action={
-            <Button asChild size="sm">
-              <Link href="/run-demo">
-                <Play className="h-3.5 w-3.5" />
-                <span>{t.common.runDemoMatch}</span>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/library">
+                <Button variant="secondary">{t.nav.library}</Button>
               </Link>
-            </Button>
+              <Link href="/approvals">
+                <Button>{t.nav.approvals}</Button>
+              </Link>
+            </div>
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {filteredPosts.map((evt) => {
-            const p = evt.payload;
-            const limit = PLATFORM_LIMITS[p.platform];
-            const displayName = p.sponsor || "Match-Day Studio";
-            const handle = handleFromSponsor(displayName);
-            const charCount = p.text.length;
-            const arCharCount = p.ar_text?.length ?? 0;
-            const isSim = evt.simulated || p.simulated;
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {cards.map((card) => {
+            const initials = card.sponsor
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() ?? "")
+              .join("") || "MS";
 
             return (
-              <Card
-                key={evt.id}
-                className="flex flex-col justify-between gap-4 border border-[var(--border)] bg-[var(--panel)] p-5"
-              >
-                <div className="space-y-4">
-                  {/* Neutral Post Header */}
+              <Card key={card.key} className="overflow-hidden">
+                <CardContent className="space-y-4 p-5">
+                  {/* Neutral Social Mockup Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--elevated)] font-mono text-[12px] font-semibold text-[var(--text)]">
-                        {initialsFrom(displayName)}
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--elevated)] font-mono text-xs font-semibold text-[var(--accent)]">
+                        {initials}
                       </div>
-                      <div>
-                        <div className="text-[13px] font-semibold text-[var(--text)]">
-                          {displayName}
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-[var(--text)]">
+                          {card.sponsor} · Match-Day
                         </div>
-                        <div className="font-mono text-[11px] text-[var(--text-3)]">
-                          {handle} · {new Date(evt.created_at).toLocaleString()}
+                        <div className="truncate font-mono text-[11px] text-[var(--text-3)]">
+                          @{card.sponsor.toLowerCase().replace(/[^a-z0-9]/g, "")} ·{" "}
+                          {PLATFORM_LABELS[card.platform]}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-[4px] border border-[var(--border)] bg-[var(--canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-2)]">
-                        {PLATFORM_LABELS[p.platform]}
-                      </span>
-                      <span
-                        className={cn(
-                          "font-mono text-[11px] tabular-nums",
-                          charCount <= limit ? "text-[var(--text-3)]" : "text-[var(--danger-text)]",
-                        )}
-                      >
-                        {charCount}/{limit}
-                      </span>
-                    </div>
+                    {card.state === "scheduled" ? (
+                      <Badge variant="accent" dotColor="info">
+                        {t.social.scheduledForChip} {new Date(card.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </Badge>
+                    ) : card.state === "simulated" ? (
+                      <Badge variant="warning" dotColor="warning">
+                        {t.social.simulatedChip}
+                      </Badge>
+                    ) : (
+                      <Badge variant="success" dotColor="success">
+                        {t.social.liveChip} {PLATFORM_LABELS[card.platform]}
+                      </Badge>
+                    )}
                   </div>
 
-                  {/* EN Post Body */}
-                  <div className="space-y-2 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
+                  {/* Body */}
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--text)]">
+                    {card.body}
+                  </p>
+
+                  {card.arBody && (
                     <p
-                      dir="ltr"
-                      className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--text)]"
+                      dir="rtl"
+                      className="whitespace-pre-wrap rounded-md border border-[var(--border)] bg-[var(--elevated)] p-3 text-[13px] leading-relaxed text-[var(--text)]"
                     >
-                      {p.text}
+                      {card.arBody}
                     </p>
-                  </div>
+                  )}
 
-                  {/* Paired AR-EG Variant when present */}
-                  {p.ar_text ? (
-                    <div className="space-y-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--canvas)] p-3.5">
-                      <div className="flex items-center justify-between text-[11px] text-[var(--text-3)]">
-                        <span>{t.pkg.arabicCol}</span>
-                        <span
-                          className={cn(
-                            "font-mono tabular-nums",
-                            arCharCount <= limit ? "text-[var(--text-3)]" : "text-[var(--danger-text)]",
-                          )}
-                        >
-                          {arCharCount}/{limit}
-                        </span>
-                      </div>
-                      <p
-                        dir="rtl"
-                        className="whitespace-pre-wrap break-words text-right font-[var(--font-arabic)] text-[13px] leading-relaxed text-[var(--text)]"
-                      >
-                        {p.ar_text}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  {/* Safe Image or Flat Generated Score Card */}
-                  {isSafeDisplayImage(p.image_url) ? (
-                    <div className="overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--canvas)]">
+                  {/* Image or Neutral Flat Score Card */}
+                  {card.imageUrl ? (
+                    <div className="space-y-1.5">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={p.image_url}
-                        alt={`${p.external_id} graphic`}
-                        className="h-44 w-full object-cover"
+                        src={card.imageUrl}
+                        alt={`${card.matchup} illustration`}
+                        className="aspect-video w-full rounded-md border border-[var(--border)] object-cover"
                       />
+                      <div className="text-[11px] text-[var(--text-3)]">
+                        {t.approvals.aiLabel}
+                      </div>
                     </div>
-                  ) : p.matchup || p.score_line ? (
-                    <div className="flex items-center justify-between rounded-[6px] border border-[var(--border)] bg-[var(--elevated)] px-4 py-3">
-                      <div className="space-y-0.5">
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-3)]">
-                          {p.external_id}
+                  ) : (
+                    <div className="flex items-center justify-between rounded-md border border-[var(--border)] bg-[var(--elevated)] px-4 py-3">
+                      <div>
+                        <div className="text-xs font-semibold text-[var(--text)]">
+                          {card.matchup}
                         </div>
-                        <div className="text-[13px] font-semibold text-[var(--text)]">
-                          {p.matchup || p.external_id}
+                        <div className="font-mono text-[11px] text-[var(--text-3)]">
+                          {card.externalId}
                         </div>
                       </div>
-                      {p.score_line ? (
-                        <div className="rounded-[4px] border border-[var(--border-strong)] bg-[var(--canvas)] px-2.5 py-1 font-mono text-[12px] font-semibold tabular-nums text-[var(--text)]">
-                          {p.score_line}
+                      {card.scoreLine && (
+                        <div className="font-mono text-base font-semibold text-[var(--accent)]">
+                          {card.scoreLine}
                         </div>
-                      ) : null}
+                      )}
                     </div>
-                  ) : null}
-                </div>
+                  )}
 
-                {/* Governance & Provenance Footer */}
-                <div className="space-y-2.5 border-t border-[var(--border)] pt-3 text-[11.5px]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--text-2)]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
-                      <span>
-                        {t.social.approvedBy}: <strong className="text-[var(--text)]">{p.approved_by}</strong>
+                  {/* Footer Verification */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-2)]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-[var(--success-text)]">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>
+                          {t.social.approvedBy} {card.approvedBy}
+                        </span>
                       </span>
-                    </span>
+                      <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--elevated)] px-2 py-0.5 text-[10px] text-[var(--text-2)]">
+                        <ShieldCheck className="h-3 w-3 text-[var(--accent)]" />
+                        <span>{t.social.triggerVerified}</span>
+                      </span>
+                    </div>
                     <Link
-                      href={`/approvals?package=${encodeURIComponent(p.package_id)}`}
-                      className="font-medium text-[var(--accent)] hover:underline"
+                      href={`/packages/${card.packageId}`}
+                      className="text-xs font-medium text-[var(--accent)] hover:underline"
                     >
                       {t.social.viewApproval}
                     </Link>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--canvas)] px-2 py-0.5 font-medium text-[var(--text-2)]">
-                      {isSim ? (
-                        t.social.simulatedChip
-                      ) : (
-                        <>
-                          <span>
-                            {t.social.liveChip} {PLATFORM_LABELS[p.platform]} ({p.post_id})
-                          </span>
-                          {p.post_url ? (
-                            <a
-                              href={p.post_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center text-[var(--accent)] hover:underline"
-                            >
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : null}
-                        </>
-                      )}
-                    </span>
-
-                    <span className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border)] bg-[var(--canvas)] px-2 py-0.5 text-[11px] text-[var(--text-3)]">
-                      <ShieldCheck className="h-3 w-3 text-[var(--success)]" />
-                      <span>{t.social.triggerVerified}</span>
-                    </span>
-                  </div>
-                </div>
+                </CardContent>
               </Card>
             );
           })}

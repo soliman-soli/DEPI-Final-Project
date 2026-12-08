@@ -13,8 +13,8 @@ import type {
   DesignBriefRecord,
   GroundedClaimRecord,
   HydratedPackage,
-  MatchPayload,
   MatchRecord,
+  PackageMomentRecord,
   PackageStatus,
   PlaybookChunkRecord,
   PostVariantRecord,
@@ -22,6 +22,7 @@ import type {
   SponsorRecord,
   WeeklyReportItem,
 } from "@/lib/supabase/types";
+import { listOutboxEvents } from "@/lib/outbox/repository";
 
 function mapStatusFromDecision(decision: ApprovalDecision): PackageStatus {
   if (decision === "approved") return "approved";
@@ -39,6 +40,7 @@ function hydrateFromMemory(pkgId: string): HydratedPackage | null {
   return {
     pkg,
     match,
+    moment: store.moments.find((m) => m.package_id === pkg.id) ?? null,
     variants: store.variants.filter((v) => v.package_id === pkg.id),
     compliance: store.compliance.find((c) => c.package_id === pkg.id) ?? null,
     claims: store.claims.filter((c) => c.package_id === pkg.id),
@@ -100,6 +102,7 @@ export async function getMatchDetail(matchId: string): Promise<{
   source: "supabase" | "demo";
   match: MatchRecord | null;
   hydratedPackage: HydratedPackage | null;
+  packages: HydratedPackage[];
 }> {
   const supabase = getSupabaseAdminClient();
   if (supabase && isSupabaseServerConfigured()) {
@@ -110,19 +113,30 @@ export async function getMatchDetail(matchId: string): Promise<{
         .eq("id", matchId)
         .maybeSingle();
       if (!error && match) {
-        const { data: pkg } = await supabase
+        const { data: pkgs } = await supabase
           .from("content_packages")
           .select("*")
           .eq("match_id", matchId)
-          .maybeSingle();
-        if (!pkg) {
-          return { source: "supabase", match: match as MatchRecord, hydratedPackage: null };
+          .order("created_at", { ascending: true });
+        if (!pkgs || pkgs.length === 0) {
+          return {
+            source: "supabase",
+            match: match as MatchRecord,
+            hydratedPackage: null,
+            packages: [],
+          };
         }
-        const hydrated = await getPackageDetail((pkg as ContentPackageRecord).id);
+        const hydrated = await Promise.all(
+          (pkgs as ContentPackageRecord[]).map((p) => getPackageDetail(p.id)),
+        );
+        const list = hydrated
+          .map((h) => h.data)
+          .filter((x): x is HydratedPackage => x !== null);
         return {
           source: "supabase",
           match: match as MatchRecord,
-          hydratedPackage: hydrated.data,
+          hydratedPackage: list[0] ?? null,
+          packages: list,
         };
       }
     } catch {
@@ -133,13 +147,17 @@ export async function getMatchDetail(matchId: string): Promise<{
   const store = getStudioStore();
   const match = store.matches.find((m) => m.id === matchId) ?? null;
   if (!match) {
-    return { source: "demo", match: null, hydratedPackage: null };
+    return { source: "demo", match: null, hydratedPackage: null, packages: [] };
   }
-  const pkg = store.packages.find((p) => p.match_id === match.id) ?? null;
+  const pkgs = store.packages
+    .filter((p) => p.match_id === match.id)
+    .map((p) => hydrateFromMemory(p.id))
+    .filter((x): x is HydratedPackage => x !== null);
   return {
     source: "demo",
     match,
-    hydratedPackage: pkg ? hydrateFromMemory(pkg.id) : null,
+    hydratedPackage: pkgs[0] ?? null,
+    packages: pkgs,
   };
 }
 
@@ -159,6 +177,7 @@ export async function getPackageDetail(packageId: string): Promise<{
         const typedPkg = pkg as ContentPackageRecord;
         const [
           { data: match },
+          { data: moment },
           { data: variants },
           { data: compliance },
           { data: claims },
@@ -167,6 +186,11 @@ export async function getPackageDetail(packageId: string): Promise<{
           { data: publishLogs },
         ] = await Promise.all([
           supabase.from("matches").select("*").eq("id", typedPkg.match_id).single(),
+          supabase
+            .from("package_moments")
+            .select("*")
+            .eq("package_id", packageId)
+            .maybeSingle(),
           supabase.from("post_variants").select("*").eq("package_id", packageId),
           supabase
             .from("compliance_checks")
@@ -189,6 +213,7 @@ export async function getPackageDetail(packageId: string): Promise<{
             data: {
               pkg: typedPkg,
               match: match as MatchRecord,
+              moment: (moment as PackageMomentRecord) ?? null,
               variants: (variants ?? []) as PostVariantRecord[],
               compliance: (compliance as ComplianceCheckRecord) ?? null,
               claims: (claims ?? []) as GroundedClaimRecord[],
@@ -581,19 +606,45 @@ export async function listAuditLogs(filters?: {
   return { source: "demo", items };
 }
 
+export async function listPackageMoments(): Promise<{
+  source: "supabase" | "demo";
+  items: PackageMomentRecord[];
+}> {
+  const supabase = getSupabaseAdminClient();
+  if (supabase && isSupabaseServerConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from("package_moments")
+        .select("*")
+        .order("scheduled_for", { ascending: true });
+      if (!error && data) {
+        return { source: "supabase", items: data as PackageMomentRecord[] };
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return { source: "demo", items: getStudioStore().moments };
+}
+
 export async function getDashboardData() {
-  const [matchesRes, pkgsRes, auditRes] = await Promise.all([
-    listMatchesWithPackages(),
-    listAllPackagesHydrated(),
-    listAuditLogs(),
-  ]);
+  const [matchesRes, pkgsRes, momentsRes, auditRes, outboxRes, sponsorsRes, chunksRes] =
+    await Promise.all([
+      listMatchesWithPackages(),
+      listAllPackagesHydrated(),
+      listPackageMoments(),
+      listAuditLogs(),
+      listOutboxEvents(),
+      listSponsors(),
+      listPlaybookChunks(),
+    ]);
 
   const pkgs = pkgsRes.items;
   const approvedCount = pkgs.filter(
     (p) => p.pkg.status === "approved" || p.pkg.status === "published"
   ).length;
-  const rejectedOrChanges = pkgs.filter(
-    (p) => p.pkg.status === "rejected" || p.pkg.status === "changes_requested"
+  const inReviewCount = pkgs.filter(
+    (p) => p.pkg.status === "in_review" || p.pkg.status === "changes_requested"
   ).length;
   const rewritePackages = pkgs.filter((p) => p.pkg.rewrite_rounds > 0).length;
   const complianceCatches = pkgs.filter(
@@ -604,199 +655,67 @@ export async function getDashboardData() {
   const rewriteRate =
     pkgs.length > 0 ? Math.round((rewritePackages / pkgs.length) * 100) : 0;
 
+  const socialOutbox = outboxRes.events.filter((e) => e.type === "social.post");
+  const totalPublishLogs = pkgs.reduce((acc, p) => acc + p.publishLogs.length, 0);
+  const publishedOrSimulatedPosts = Math.max(totalPublishLogs, socialOutbox.length);
+
+  // Merge audit_log and outbox_events into live execution feed chronologically (newest first)
+  const outboxAsFeed: AuditLogRecord[] = outboxRes.events.map((e) => ({
+    id: `outbox-${e.id}`,
+    actor: e.simulated ? "Outbox (Simulated)" : "Outbox (Live)",
+    action: e.type,
+    entity: "outbox_events",
+    entity_id: e.package_id,
+    meta: {
+      simulated: e.simulated,
+      ...(e.payload as unknown as Record<string, unknown>),
+    },
+    at: e.created_at,
+  }));
+
+  const mergedFeed = [...auditRes.items, ...outboxAsFeed]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 12);
+
+  // Compute real compliance reason counts without inventing synthetic data
+  let bannedCount = 0;
+  let disclaimerCount = 0;
+  let flaggedNotesCount = 0;
+  for (const p of pkgs) {
+    if (!p.compliance) continue;
+    bannedCount += p.compliance.banned_found.length;
+    disclaimerCount += p.compliance.missing_disclaimers.length;
+    if (!p.compliance.passed && p.compliance.banned_found.length === 0 && p.compliance.missing_disclaimers.length === 0) {
+      flaggedNotesCount += 1;
+    }
+  }
+  const rejectionsByReason = [
+    { reason: "Missing Disclaimer", count: disclaimerCount },
+    { reason: "Banned Brand", count: bannedCount },
+    { reason: "Quality / Tone Rewrites", count: flaggedNotesCount + rewritePackages },
+  ].filter((r) => r.count > 0);
+
   return {
     source: matchesRes.source,
     kpis: {
-      matchesProcessed: matchesRes.items.length,
-      avgApprovalMinutes: 6.4,
-      approvedCount,
-      rejectedCount: rejectedOrChanges,
+      matchesImported: matchesRes.items.length,
+      momentsPlanned: momentsRes.items.length || pkgs.filter((p) => p.moment !== null).length,
+      packagesInReview: inReviewCount,
+      publishedOrSimulatedPosts,
       complianceCatches,
       rewriteRate,
+      approvedCount,
     },
-    postsPerWeek: [
-      { week: "W46", approved: 8, flagged: 2 },
-      { week: "W47", approved: 11, flagged: 1 },
-      { week: "W48", approved: 11, flagged: 2 },
-      { week: "W49", approved: Math.max(14, approvedCount * 4), flagged: Math.max(1, rejectedOrChanges) },
-    ],
-    rejectionsByReason: [
-      { reason: "Missing Disclaimer", count: 4 },
-      { reason: "Char Limit", count: 3 },
-      { reason: "Banned Brand", count: 2 },
-      { reason: "AR-EG Tone", count: 2 },
-    ],
-    liveFeed: auditRes.items.slice(0, 10),
+    prepareDemo: {
+      hasImportedMatch: matchesRes.items.length > 0,
+      hasStoryGenerated: momentsRes.items.length > 0 || pkgs.length > 0,
+      hasPlaybookIndexed: chunksRes.items.length > 0,
+      hasSponsorsSeeded: sponsorsRes.items.length > 0,
+    },
+    postsPerWeek: [],
+    rejectionsByReason,
+    liveFeed: mergedFeed,
   };
-}
-
-export async function createDemoMatchPackage(
-  payload: MatchPayload,
-  externalId: string
-): Promise<{
-  match: MatchRecord;
-  pkg: ContentPackageRecord;
-  hydratedPackage: HydratedPackage;
-}> {
-  const matchId = randomUUID();
-  const pkgId = randomUUID();
-  const nowIso = new Date().toISOString();
-
-  const match: MatchRecord = {
-    id: matchId,
-    external_id: externalId,
-    payload,
-    status: "processed",
-    created_at: nowIso,
-  };
-
-  const pkg: ContentPackageRecord = {
-    id: pkgId,
-    match_id: matchId,
-    status: "in_review",
-    rewrite_rounds: 1,
-    created_at: nowIso,
-  };
-
-  const home = payload.teams.home;
-  const away = payload.teams.away;
-  const mvp = payload.mvp;
-
-  const xEn = `${payload.winner} takes the ${payload.format} ${home.score}-${away.score} over ${
-    payload.winner === home.name ? away.name : home.name
-  }! ${mvp.player} named MVP (${mvp.kda}, ${mvp.damage_share} DMG). Powered by ${payload.sponsor} — Official Hydration Partner #FuelTheClutch @VortexEnergyGG`;
-  const xAr = `${payload.winner} يحسم السلسلة ${home.score}-${away.score} في ${payload.league}! تألق ${mvp.player} كأفضل لاعب (${mvp.kda} ونسبة ضرر ${mvp.damage_share}). بدعم ${payload.sponsor} #FuelTheClutch @VortexEnergyGG`;
-
-  const igEn = `Match-Day Recap (${payload.league}): ${home.name} ${home.score} - ${away.score} ${away.name}. ${mvp.player} leads with ${mvp.kda} KDA and ${payload.key_stats.gold_diff_at_25} gold diff at 25m (${payload.key_stats.barons_secured} Barons). Powered by ${payload.sponsor} #FuelTheClutch @VortexEnergyGG`;
-  const igAr = `ملخص مباراة ${payload.league}: ${home.name} ${home.score} - ${away.score} ${away.name}. أداء قوي من ${mvp.player} بـ ${mvp.kda} وفارق ذهب ${payload.key_stats.gold_diff_at_25}. بدعم ${payload.sponsor} #FuelTheClutch @VortexEnergyGG`;
-
-  const liEn = `${payload.league} Performance Brief: ${payload.winner} secured a ${home.score}-${away.score} ${payload.format} victory (${payload.key_stats.gold_diff_at_25} @25m). Verified by ${payload.verified_source}. Powered by ${payload.sponsor} #FuelTheClutch @VortexEnergyGG`;
-  const liAr = `تقرير أداء ${payload.league}: فوز ${payload.winner} بنتيجة ${home.score}-${away.score} وتفوق اقتصادي ${payload.key_stats.gold_diff_at_25} عند الدقيقة 25. بدعم ${payload.sponsor} #FuelTheClutch @VortexEnergyGG`;
-
-  const variants: PostVariantRecord[] = [
-    { id: randomUUID(), package_id: pkgId, platform: "x", language: "en", body: xEn, char_count: xEn.length },
-    { id: randomUUID(), package_id: pkgId, platform: "x", language: "ar-eg", body: xAr, char_count: xAr.length },
-    { id: randomUUID(), package_id: pkgId, platform: "instagram", language: "en", body: igEn, char_count: igEn.length },
-    { id: randomUUID(), package_id: pkgId, platform: "instagram", language: "ar-eg", body: igAr, char_count: igAr.length },
-    { id: randomUUID(), package_id: pkgId, platform: "linkedin", language: "en", body: liEn, char_count: liEn.length },
-    { id: randomUUID(), package_id: pkgId, platform: "linkedin", language: "ar-eg", body: liAr, char_count: liAr.length },
-  ];
-
-  const compliance: ComplianceCheckRecord = {
-    id: randomUUID(),
-    package_id: pkgId,
-    passed: true,
-    banned_found: [],
-    missing_disclaimers: [],
-    tone_score: 0.95,
-    notes: "Playbook RAG check passed. Rewrite round 1 trimmed X EN copy under 280 chars.",
-  };
-
-  const claims: GroundedClaimRecord[] = [
-    {
-      id: randomUUID(),
-      package_id: pkgId,
-      claim: `${payload.winner} won ${home.score}-${away.score}`,
-      source_path: "teams.home.score & teams.away.score",
-      verified: true,
-    },
-    {
-      id: randomUUID(),
-      package_id: pkgId,
-      claim: `${mvp.player} MVP (${mvp.kda}, ${mvp.damage_share})`,
-      source_path: "mvp.kda & mvp.damage_share",
-      verified: true,
-    },
-    {
-      id: randomUUID(),
-      package_id: pkgId,
-      claim: `${payload.key_stats.gold_diff_at_25} gold diff at 25m`,
-      source_path: "key_stats.gold_diff_at_25",
-      verified: true,
-    },
-  ];
-
-  const briefs: DesignBriefRecord[] = [
-    {
-      id: randomUUID(),
-      package_id: pkgId,
-      platform: "x",
-      width: 1600,
-      height: 900,
-      layout: {
-        grid: "Split Hero 60/40",
-        theme: "Navy-Amber Studio",
-        sponsor_lockup: "Bottom-End Safe Zone",
-      },
-      copy_hierarchy: {
-        eyebrow: `${payload.league.toUpperCase()} • ${payload.format}`,
-        headline: `${home.tag} ${home.score} — ${away.score} ${away.tag}`,
-        subline: `MVP: ${mvp.player.toUpperCase()} (${mvp.kda})`,
-        footer: `Powered by ${payload.sponsor}`,
-      },
-      asset_license: "Official Broadcast Telemetry + Studio Template #MDS-2026",
-      ai_assisted: true,
-    },
-  ];
-
-  const audits: AuditLogRecord[] = [
-    {
-      id: randomUUID(),
-      actor: "Studio Pipeline",
-      action: "match.ingested",
-      entity: "matches",
-      entity_id: matchId,
-      meta: { external_id: externalId },
-      at: nowIso,
-    },
-    {
-      id: randomUUID(),
-      actor: "Studio Pipeline",
-      action: "package.ready_for_review",
-      entity: "content_packages",
-      entity_id: pkgId,
-      meta: { rewrite_rounds: 1, tone_score: 0.95 },
-      at: nowIso,
-    },
-  ];
-
-  const hydratedPackage: HydratedPackage = {
-    pkg,
-    match,
-    variants,
-    compliance,
-    claims,
-    briefs,
-    approvals: [],
-    publishLogs: [],
-  };
-
-  const supabase = getSupabaseAdminClient();
-  if (supabase && isSupabaseServerConfigured()) {
-    try {
-      await supabase.from("matches").insert(match);
-      await supabase.from("content_packages").insert(pkg);
-      await supabase.from("post_variants").insert(variants);
-      await supabase.from("compliance_checks").insert(compliance);
-      await supabase.from("grounded_claims").insert(claims);
-      await supabase.from("design_briefs").insert(briefs);
-      await supabase.from("audit_log").insert(audits);
-      return { match, pkg, hydratedPackage };
-    } catch {
-      // Fallback
-    }
-  }
-
-  const store = getStudioStore();
-  store.matches.unshift(match);
-  store.packages.unshift(pkg);
-  store.variants.push(...variants);
-  store.compliance.push(compliance);
-  store.claims.push(...claims);
-  store.briefs.push(...briefs);
-  store.auditLogs.unshift(...audits);
-
-  return { match, pkg, hydratedPackage };
 }
 
 export async function listWeeklyReports(): Promise<{
@@ -852,9 +771,9 @@ export async function listWeeklyReports(): Promise<{
       sponsorPkgs.length > 0 ? Math.round((passed / sponsorPkgs.length) * 100) : 100;
     return {
       sponsor: s.name,
-      publishedPosts: Math.max(published * 3, s.name === "Vortex Energy" ? 9 : 5),
+      publishedPosts: published * 3,
       complianceRate: rate,
-      lastProof: reports[0]?.filename ?? "sponsor-deliverables-proof-2026-W49.pdf",
+      lastProof: reports[0]?.filename ?? "weekly-sponsor-proof.pdf",
     };
   });
 

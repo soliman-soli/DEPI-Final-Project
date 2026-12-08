@@ -10,7 +10,7 @@ const MAX_BODY_BYTES = 64 * 1024;
 
 export async function POST(req: Request) {
   const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "n8n";
-  const rate = checkOutboxRateLimit(`outbox:${clientIp}`);
+  const rate = checkOutboxRateLimit(`outbox:${clientIp}`, 60, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Rate limit exceeded" },
@@ -47,23 +47,16 @@ export async function POST(req: Request) {
   }
 
   const data = parsed.data;
-  const channel =
-    data.type === "social.post"
-      ? data.platform
-      : data.channel || "#media-desk";
-  const threadId =
-    data.type === "slack.thread_reply"
-      ? data.thread_id
-      : data.package_id;
+  const threadId = data.type === "agent.reply" ? data.thread_id : data.package_id ?? null;
   const packageId = data.package_id ?? null;
-  const simulated = "simulated" in data && typeof data.simulated === "boolean"
-    ? data.simulated
-    : true;
+  const simulated =
+    "simulated" in data && typeof data.simulated === "boolean"
+      ? data.simulated
+      : true;
 
   try {
     const res = await insertOutboxEvent({
       type: data.type,
-      channel,
       thread_id: threadId,
       package_id: packageId,
       payload: data,

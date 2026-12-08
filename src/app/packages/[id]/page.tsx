@@ -1,24 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { Package } from "lucide-react";
-import "@/app/nexus-review.css";
+import { ArrowLeft, CalendarClock, ImageIcon, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/context";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/client";
-import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
-import {
-  getClientDemoStore,
-  hydrateClientPackage,
-} from "@/lib/data/demo-persistence";
-import { cn } from "@/lib/utils";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+import { isAllowedImageUrl } from "@/lib/outbox/validation";
+import { getMatchScore, getMatchTeams } from "@/lib/football/dossier";
+import { listClientPackagesHydrated } from "@/lib/data/demo-persistence";
+import type { HydratedPackage } from "@/lib/supabase/types";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -27,23 +22,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { StatusPill } from "@/components/status-badge";
-import { EmptyState } from "@/components/studio/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/studio/error-state";
 import { PageHeader } from "@/components/studio/page-header";
-import type { HydratedPackage, Platform } from "@/lib/supabase/types";
+import { StatusBadge } from "@/components/status-badge";
 
-const PLATFORM_LIMITS: Record<Platform, number> = {
-  x: 280,
-  instagram: 2200,
-  linkedin: 3000,
-};
+export default function PackageDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = use(params);
+  const { t } = useI18n();
 
-export default function PackageDetailPage() {
-  const params = useParams<{ id: string }>();
-  const { t, lang } = useI18n();
-  const tr = (en: string, ar: string) => lang === "ar" ? ar : en;
-  const [data, setData] = useState<HydratedPackage | null>(null);
+  const [item, setItem] = useState<HydratedPackage | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -51,17 +43,17 @@ export default function PackageDetailPage() {
     setErrorMsg(null);
     try {
       if (!isSupabaseBrowserConfigured()) {
-        const local = hydrateClientPackage(getClientDemoStore(), params.id);
-        if (local) {
-          setData(local);
-          setLoading(false);
-          return;
-        }
+        const found = listClientPackagesHydrated().find((p) => p.pkg.id === id) ?? null;
+        if (!found) throw new Error("Package not found");
+        setItem(found);
+        setLoading(false);
+        return;
       }
-      const res = await fetch(`/api/packages/${params.id}`, { cache: "no-store" });
+
+      const res = await fetch(`/api/packages/${id}`, { cache: "no-store" });
       if (!res.ok) throw new Error("Package not found");
       const json = await res.json();
-      setData(json.data);
+      setItem(json.data ?? null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to load package";
       setErrorMsg(msg);
@@ -69,141 +61,112 @@ export default function PackageDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [params.id]);
+  }, [id]);
 
   useEffect(() => {
     void loadPkg();
   }, [loadPkg]);
 
-  useRealtimeFeed(loadPkg);
-
-  if (loading) {
+  if (loading) return <Skeleton className="h-96 w-full" />;
+  if (errorMsg || !item) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
+      <div className="space-y-4">
+        <Link href="/approvals">
+          <Button variant="ghost" size="sm">
+            <ArrowLeft className="h-4 w-4" />
+            <span>{t.common.back}</span>
+          </Button>
+        </Link>
+        <ErrorState message={errorMsg ?? "Package not found"} onRetry={loadPkg} />
       </div>
     );
   }
 
-  if (errorMsg) {
-    return <ErrorState message={errorMsg} onRetry={loadPkg} />;
-  }
-
-  if (!data) {
-    return (
-      <EmptyState
-        icon={<Package className="h-4 w-4" />}
-        message={t.common.empty}
-      />
-    );
-  }
-
-  const platforms: Platform[] = ["x", "instagram", "linkedin"];
+  const { home, away } = getMatchTeams(item.match.payload);
+  const score = getMatchScore(item.match.payload);
 
   return (
-    <div className="nexus-review nexus-package-detail space-y-6">
-      <div className="nexus-review-heading">
+    <div className="space-y-6">
       <PageHeader
-        title={`${t.pkg.title}: ${data.match.payload.teams.home.tag} vs ${data.match.payload.teams.away.tag}`}
-        subtitle={`${data.match.external_id} · ${data.match.payload.sponsor}`}
-        backHref={`/matches/${data.match.id}`}
-        backLabel={t.common.back}
+        title={item.moment?.title ?? item.match.external_id}
+        subtitle={`${home.name} ${score.home} - ${score.away} ${away.name} · ${item.match.external_id} · ${item.match.payload.sponsor}`}
         actions={
-          <div className="flex items-center gap-2.5">
-            <StatusPill status={data.pkg.status} />
-            <Button asChild size="sm">
-              <Link href={`/approvals?package=${encodeURIComponent(data.pkg.id)}`}>
-                {t.pkg.goToApproval}
-              </Link>
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={item.pkg.status} />
+            <Link href="/approvals">
+              <Button size="sm">{t.pkg.goToApproval}</Button>
+            </Link>
           </div>
         }
       />
 
-      </div>
-      <div className="nexus-review-metrics">
-        {[
-          [tr("Content variants", "نسخ المحتوى"), data.variants.length],
-          [tr("Verified claims", "الحقائق الموثقة"), `${data.claims.filter(c => c.verified).length}/${data.claims.length}`],
-          [tr("Design briefs", "مواصفات التصميم"), data.briefs.length],
-          [tr("Rewrite rounds", "جولات التعديل"), data.pkg.rewrite_rounds],
-        ].map(([label, value]) => <div className="nexus-review-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}
-      </div>
-      <Card className="nexus-review-surface">
+      {item.moment && (
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+              <CardTitle className="text-sm">{t.approvals.aiLabel}</CardTitle>
+              <Badge variant="outline">{item.moment.kind}</Badge>
+              {typeof item.moment.minute === "number" && (
+                <Badge variant="accent">{item.moment.minute}&apos;</Badge>
+              )}
+            </div>
+            {item.moment.scheduled_for && (
+              <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-3)]">
+                <CalendarClock className="h-3.5 w-3.5" />
+                <span>{new Date(item.moment.scheduled_for).toLocaleString()}</span>
+              </div>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {isAllowedImageUrl(item.moment.image_url) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.moment.image_url!}
+                alt={item.moment.title ?? "Moment illustration"}
+                className="aspect-video w-full max-w-2xl rounded-md border border-[var(--border)] object-cover"
+              />
+            ) : (
+              <div className="flex h-36 max-w-2xl items-center justify-center gap-2 rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--elevated)] text-xs text-[var(--text-3)]">
+                <ImageIcon className="h-4 w-4" />
+                <span>{t.approvals.generatingImage}</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
         <CardHeader>
           <CardTitle>{t.pkg.title}</CardTitle>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="x">
-            <TabsList className="nexus-review-tabs">
-              {platforms.map((pf) => (
-                <TabsTrigger key={pf} value={pf}>
-                  {t.pkg.platforms[pf]}
-                </TabsTrigger>
-              ))}
+            <TabsList>
+              <TabsTrigger value="x">{t.pkg.platforms.x}</TabsTrigger>
+              <TabsTrigger value="instagram">{t.pkg.platforms.instagram}</TabsTrigger>
+              <TabsTrigger value="linkedin">{t.pkg.platforms.linkedin}</TabsTrigger>
             </TabsList>
-
-            {platforms.map((pf) => {
-              const enVar = data.variants.find(
-                (v) => v.platform === pf && v.language === "en"
-              );
-              const arVar = data.variants.find(
-                (v) => v.platform === pf && v.language === "ar-eg"
-              );
-              const limit = PLATFORM_LIMITS[pf];
-
+            {(["x", "instagram", "linkedin"] as const).map((pf) => {
+              const en = item.variants.find((v) => v.platform === pf && v.language === "en");
+              const ar = item.variants.find((v) => v.platform === pf && v.language === "ar-eg");
               return (
-                <TabsContent key={pf} value={pf} className="nexus-review-tab-content">
-                  <div className="nexus-review-post-grid">
-                    <div className="nexus-review-post space-y-3">
-                      <div className="flex items-center justify-between text-[12px]">
-                        <span className="font-medium text-[var(--text-2)]">
-                          {t.pkg.englishCol}
-                        </span>
-                        {enVar ? (
-                          <span
-                            className={cn(
-                              "font-mono text-[11px] tabular-nums",
-                              enVar.body.length <= limit
-                                ? "text-[var(--text-3)]"
-                                : "text-[var(--danger)]"
-                            )}
-                          >
-                            {enVar.body.length}/{limit} {t.pkg.chars}
-                          </span>
-                        ) : null}
+                <TabsContent key={pf} value={pf}>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="rounded-lg border border-[var(--border)] bg-[var(--elevated)] p-4">
+                      <div className="mb-2 text-xs font-semibold text-[var(--text-2)]">
+                        {t.pkg.englishCol}
                       </div>
-                      {enVar && <div className="nexus-review-meter"><span className={enVar.body.length > limit ? "over" : ""} style={{ width: `${Math.min(100, enVar.body.length / limit * 100)}%` }} /></div>}
-                      <p dir="ltr" className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-[var(--text)]">
-                        {enVar?.body ?? t.common.empty}
+                      <p className="whitespace-pre-wrap text-[13px] text-[var(--text)]">
+                        {en?.body ?? "—"}
                       </p>
                     </div>
-
-                    <div className="nexus-review-post space-y-3">
-                      <div className="flex items-center justify-between text-[12px]">
-                        <span className="font-medium text-[var(--text-2)]">
-                          {t.pkg.arabicCol}
-                        </span>
-                        {arVar ? (
-                          <span
-                            className={cn(
-                              "font-mono text-[11px] tabular-nums",
-                              arVar.body.length <= limit
-                                ? "text-[var(--text-3)]"
-                                : "text-[var(--danger)]"
-                            )}
-                          >
-                            {arVar.body.length}/{limit} {t.pkg.chars}
-                          </span>
-                        ) : null}
+                    <div className="rounded-lg border border-[var(--border)] bg-[var(--elevated)] p-4">
+                      <div className="mb-2 text-xs font-semibold text-[var(--text-2)]">
+                        {t.pkg.arabicCol}
                       </div>
-                      {arVar && <div className="nexus-review-meter"><span className={arVar.body.length > limit ? "over" : ""} style={{ width: `${Math.min(100, arVar.body.length / limit * 100)}%` }} /></div>}
-                      <p
-                        dir="rtl"
-                        className="whitespace-pre-wrap break-words text-right font-[var(--font-arabic)] text-[14px] leading-relaxed text-[var(--text)]"
-                      >
-                        {arVar?.body ?? t.common.empty}
+                      <p dir="rtl" className="whitespace-pre-wrap text-[13px] text-[var(--text)]">
+                        {ar?.body ?? "—"}
                       </p>
                     </div>
                   </div>
@@ -214,120 +177,84 @@ export default function PackageDetailPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="nexus-review-surface">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>{t.pkg.complianceTitle}</CardTitle>
-            <Badge
-              variant={data.compliance?.passed ? "success" : "warning"}
-              dotColor={data.compliance?.passed ? "success" : "warning"}
-            >
-              {data.compliance ? (data.compliance.passed ? t.pkg.passed : t.pkg.flagged) : tr("Not recorded", "غير مسجل")}
-            </Badge>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <ShieldCheck className="h-4 w-4 text-[var(--accent)]" />
+              <span>{t.pkg.complianceTitle}</span>
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-[13px]">
-            {data.compliance ? (
-              <>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-2)]">{t.pkg.toneScore}</span>
-                  <span className="font-mono tabular-nums text-[var(--text)]">
-                    {Math.round(Number(data.compliance.tone_score) * 100)}%
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-2)]">{t.pkg.bannedFound}</span>
-                  <span>
-                    {data.compliance.banned_found.length === 0
-                      ? t.pkg.none
-                      : data.compliance.banned_found.join(", ")}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-2)]">
-                    {t.pkg.missingDisclaimers}
-                  </span>
-                  <span>
-                    {data.compliance.missing_disclaimers.length === 0
-                      ? t.pkg.none
-                      : data.compliance.missing_disclaimers.join(", ")}
-                  </span>
-                </div>
-                <p className="rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3 text-[12px] text-[var(--text-2)]">
-                  {data.compliance.notes}
-                </p>
-              </>
-            ) : (
-              <p className="text-[var(--text-3)]">{t.common.empty}</p>
-            )}
+          <CardContent className="space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[var(--text-2)]">{t.common.status}</span>
+              <Badge variant={item.compliance?.passed ? "success" : "warning"}>
+                {item.compliance ? (item.compliance.passed ? t.pkg.passed : t.pkg.flagged) : "—"}
+              </Badge>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--text-2)]">{t.pkg.toneScore}</span>
+              <span className="font-mono">
+                {item.compliance ? `${Math.round(Number(item.compliance.tone_score) * 100)}%` : "—"}
+              </span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="nexus-review-surface">
+        <Card>
           <CardHeader>
-            <CardTitle>{t.pkg.briefTitle}</CardTitle>
+            <CardTitle className="text-sm">{t.pkg.briefTitle}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {data.briefs.length === 0 ? (
-              <p className="text-[13px] text-[var(--text-3)]">{t.common.empty}</p>
-            ) : (
-              data.briefs.map((brief) => (
-                <div
-                  key={brief.id}
-                  className="space-y-2 rounded-[8px] border border-[var(--border)] bg-[var(--canvas)] p-3.5 text-[13px]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="outline" className="font-mono uppercase">
-                      {brief.platform} · {brief.width}×{brief.height}
-                    </Badge>
-                    <Badge
-                      variant={brief.ai_assisted ? "warning" : "success"}
-                      dotColor={brief.ai_assisted ? "warning" : "success"}
-                    >
-                      {brief.ai_assisted ? t.pkg.yesLabeled : t.pkg.noManual}
-                    </Badge>
-                  </div>
-                  <div className="text-[12px] text-[var(--text-2)]">
-                    {t.pkg.assetLicense}: {brief.asset_license}
-                  </div>
-                </div>
-              ))
-            )}
+          <CardContent className="space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[var(--text-2)]">{t.pkg.dimensions}</span>
+              <span className="font-mono">
+                {item.briefs[0] ? `${item.briefs[0].width}×${item.briefs[0].height}` : "—"}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--text-2)]">{t.pkg.aiAssisted}</span>
+              <span>{item.briefs[0]?.ai_assisted ? t.pkg.yesLabeled : t.pkg.noManual}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--text-2)]">{t.pkg.assetLicense}</span>
+              <span>{item.briefs[0]?.asset_license ?? "—"}</span>
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="nexus-review-surface overflow-x-auto">
-        <CardHeader>
-          <CardTitle>{t.pkg.groundingTitle}</CardTitle>
-        </CardHeader>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t.pkg.claim}</TableHead>
-              <TableHead>{t.pkg.sourcePath}</TableHead>
-              <TableHead className="text-end">{t.pkg.verification}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.claims.map((claim) => (
-              <TableRow key={claim.id}>
-                <TableCell>{claim.claim}</TableCell>
-                <TableCell className="font-mono text-[12px] text-[var(--text-2)]">
-                  {claim.source_path}
-                </TableCell>
-                <TableCell className="text-end">
-                  <Badge
-                    variant={claim.verified ? "success" : "danger"}
-                    dotColor={claim.verified ? "success" : "danger"}
-                  >
-                    {claim.verified ? t.pkg.verified : t.pkg.unsupported}
-                  </Badge>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+      {item.claims.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t.pkg.groundingTitle}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t.pkg.claim}</TableHead>
+                  <TableHead>{t.pkg.sourcePath}</TableHead>
+                  <TableHead>{t.pkg.verification}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {item.claims.map((c) => (
+                  <TableRow key={c.id}>
+                    <TableCell>{c.claim}</TableCell>
+                    <TableCell className="font-mono text-xs">{c.source_path}</TableCell>
+                    <TableCell>
+                      <Badge variant={c.verified ? "success" : "danger"}>
+                        {c.verified ? t.pkg.verified : t.pkg.unsupported}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
